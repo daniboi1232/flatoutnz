@@ -1145,6 +1145,13 @@ const Data = (() => {
     const j = typeof jobOrId === 'string' ? getJob(jobOrId) : jobOrId;
     if (!j) return 0;
     if (j.settled) return 0;
+    /* A cancelled job is worth what was kept, not what it would have
+       been — that is already how it goes into the accounts. Carrying
+       on to chase the balance of a job that is not happening
+       contradicts the same panel's own figures: it offered to chase
+       $273 on a cancelled job whose income it had just recorded as
+       $273. Nothing is owed on a job nobody is doing. */
+    if (j.status === 'cancelled') return 0;
     return rawOwing(j);
   }
 

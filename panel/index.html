@@ -3411,8 +3411,16 @@ document.addEventListener('submit', e => {
       toast(problem);
     } else if (status === 'cancelled') {
       const kept = Data.retained(id);
-      toast(kept || owed
-        ? `Cancelled — ${money(kept)} kept, ${money(owed)} owed to contractors`
+      /* The real liability, not just what was settled on this form.
+         Reading the settled total told you "$0.00 owed to contractors"
+         in the same breath as the card below said $475.00 — because an
+         order left unanswered keeps its full amount on the books, which
+         is the whole point of leaving it unanswered. */
+      const real = Data.cancelledCost(id);
+      const waiting = Data.standDownPending(id);
+      toast(kept || real
+        ? `Cancelled — ${money(kept)} kept, ${money(real)} owed to contractors`
+          + (waiting ? ` · ${waiting} order${waiting === 1 ? '' : 's'} still to settle` : '')
         : 'Job marked cancelled');
     } else {
       toast(status === 'standby' ? 'Put on standby' : 'Job marked ' + status);
