@@ -1036,6 +1036,11 @@ function docsCard(j) {
   const hasQuote = !!Data.latestDocument(j.id, 'quote');
 
   const canIssue = t => {
+    /* A staff session holds no rates at all — the server does not send
+       them — so a document issued from it would come out with zeros on
+       every line. The server refuses the write as well; this is so the
+       button says why instead of failing. */
+    if (!Data.can(owner(), 'costs')) return 'A partner issues documents';
     if (!priced) return 'Price the job first';
     if ((t === 'invoice') && !bankReady) return 'Add the bank account under Settings';
     if (t === 'invoice' && !hasQuote) return 'Send a quote first';

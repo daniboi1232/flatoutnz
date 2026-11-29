@@ -39,8 +39,8 @@ const STORE = 'flatout-panel';
 const KINDS = ['job', 'contractor', 'customer', 'document', 'acceptance', 'portal', 'template', 'alert', 'expense', 'trip', 'asset', 'hours', 'user'];
 
 export default async (req) => {
-  const denied = await checkAuth(req);
-  if (denied) return denied;
+  const who = await checkAuth(req);
+  if (who instanceof Response) return who;
 
   /* Strong consistency on every read. Blobs defaults to eventual, which
      means a read can be served an older copy of a key that was just
@@ -56,12 +56,25 @@ export default async (req) => {
     if (req.method === 'GET') {
       const action = url.searchParams.get('action');
       if (action === 'photo') return servePhoto(store, url.searchParams.get('key'));
-      if (action === 'load') return json(await loadAll(store));
+      if (action === 'load') return json(forRole(await loadAll(store), who));
       return json({ error: 'Unknown action' }, 400);
     }
 
     if (req.method === 'POST') {
       const body = await req.json();
+      /* A staff session may save a job or a customer and nothing else.
+         Hiding the Money tab in the browser never stopped anyone
+         POSTing an expense or a rate card straight at this endpoint. */
+      const refused = writeRefusedFor(body, who);
+      if (refused) return json({ error: refused }, 403);
+      /* A staff session was sent its jobs with the rates blanked, so
+         what it sends back has zeros where the real figures were.
+         Saved as-is that would wipe the locked prices off the job —
+         a note typed on site would quietly destroy the quote. Their
+         writes are merged onto the stored record instead, field by
+         field, which is also what stops a payment or a commission
+         being changed by anyone who edits the request on its way. */
+      if (!PARTNER(who.role)) await mergeStaffWrites(store, body);
       switch (body.action) {
         case 'put':   return json(await put(store, body));
         case 'putMany': return json(await putMany(store, body));
@@ -105,7 +118,175 @@ async function checkAuth(req) {
        this and sends the person to /staff/ to enter their code. */
     return json({ error: 'signed-out' }, 401);
   }
-  return null;
+  /* The session itself, not just a pass/fail: who is asking decides
+     what they are sent. */
+  return session;
+}
+
+/* ---------- what a role may see and do ------------------------------
+   The panel has had roles since the six-digit codes went in, but they
+   only ever hid things in the browser: a staff login's nav bar had no
+   Money tab while this endpoint still handed over every rate card,
+   every expense and both partners' shares to anyone who asked it
+   directly. That is not a role, it is a curtain.
+
+   A staff member runs jobs. They need the customer, the address, the
+   date, what the job consists of and what the customer is paying.
+   They do not need what the contractor charges — from that and the
+   price, the margin falls out, and that is the number least worth
+   discussing on a job site. So the costs do not leave the server at
+   all, and the price is computed here and sent instead. */
+const PARTNER = r => r === 'partner';
+
+function writeRefusedFor(body, who) {
+  if (PARTNER(who.role)) return '';
+  const kindOf = b => b.action === 'putMany'
+    ? [...new Set((b.items || []).map(i => i.kind))]
+    : [b.kind];
+  const allowed = ['job', 'customer', 'portal', 'alert'];
+  if (body.action === 'seed') return 'Only a partner can do that.';
+  if (body.action === 'del') return 'Only a partner can delete records.';
+  if (body.action === 'photo') return '';
+  const kinds = kindOf(body);
+  const bad = kinds.filter(k => !allowed.includes(k));
+  return bad.length ? `Your login cannot change ${bad.join(', ')}.` : '';
+}
+
+/* What a staff member may change on a job: the work and who it is
+   for. Not the money, not the agreed prices, not who they are. */
+async function mergeStaffWrites(store, body) {
+  const items = body.action === 'putMany' ? (body.items || []) : [body];
+  for (const it of items) {
+    if (it.kind !== 'job' || !it.id || !it.value) continue;
+    const stored = await store.get(`job/${it.id}`, { type: 'json' }).catch(() => null);
+    it.value = await mergeJob(store, stored, it.value);
+  }
+}
+
+async function mergeJob(store, stored, sent) {
+  /* A job that does not exist yet is theirs to create whole: there are
+     no agreed figures on it to protect. */
+  if (!stored) return sent;
+
+  const merged = { ...stored };
+  /* Theirs to set. */
+  ['cust', 'stage', 'status', 'statusReason', 'notes', 'log', 'visit',
+   'owner', 'quoteSentAt', 'services'].forEach(k => {
+    if (sent[k] !== undefined) merged[k] = sent[k];
+  });
+
+  /* Sections: the SCOPE is theirs — which items, how many, the notes,
+     the access ticks, the photos. The frozen rates are not, and the
+     copy they were sent has zeros in place of them. Each line keeps
+     the rate the job locked; a line they have newly added is frozen
+     here from the rate card, at the rate it has today. */
+  const sections = {};
+  for (const [k, sec] of Object.entries(sent.sections || {})) {
+    const was = (stored.sections || {})[k] || {};
+    const frozen = {};
+    for (const iid of Object.keys(sec.lines || {})) {
+      if ((was.frozen || {})[iid]) { frozen[iid] = (was.frozen || {})[iid]; continue; }
+      const c = sec.contractorId
+        ? await store.get(`contractor/${sec.contractorId}`, { type: 'json' }).catch(() => null)
+        : null;
+      const card = c && (c.items || []).find(i => i.id === iid);
+      if (card) {
+        frozen[iid] = { id: card.id, name: card.name, unit: card.unit, type: card.type,
+          rate: card.rate, section: card.section, us: !!c.isUs,
+          cat: card.cat === 'labour' ? 'labour' : 'pass' };
+      }
+    }
+    sections[k] = { ...was, ...sec, frozen };
+  }
+  merged.sections = sections;
+
+  /* Never theirs, whatever arrives in the request. */
+  merged.payments = stored.payments || [];
+  merged.commission = stored.commission;
+  merged.pos = stored.pos || [];
+  if (stored.settled) merged.settled = stored.settled; else delete merged.settled;
+  delete merged.pricedTotal;
+  return merged;
+}
+
+/* Strip the payload to what this role may have. A partner gets
+   everything, unchanged. */
+function forRole(all, who) {
+  if (PARTNER(who.role)) return all;
+
+  const price = job => {
+    /* The job's price worked out here, from the frozen rates, because
+       the staff copy will not carry them. Mirrors customerPrice in
+       panel/data.js: one-off lines at their own commission, the rest
+       at the job's. */
+    let base = 0, fixed = 0, markedCost = 0, markedPrice = 0;
+    Object.values(job.sections || {}).forEach(sec => {
+      Object.entries(sec.lines || {}).forEach(([iid, q]) => {
+        const f = (sec.frozen || {})[iid];
+        if (!f) return;
+        const amount = (Number(q) || 0) * (Number(f.rate) || 0);
+        if (f.oneoff) {
+          const r = f.comm;
+          if (typeof r === 'number' && isFinite(r) && r >= 0 && r <= 1) {
+            markedCost += amount; markedPrice += Math.round(amount * (1 + r));
+          } else fixed += amount;
+        } else base += amount;
+      });
+    });
+    const comm = typeof job.commission === 'number' ? job.commission : 0;
+    return Math.round(base * (1 + comm)) + fixed + markedPrice;
+  };
+
+  const jobs = (all.jobs || []).map(j => {
+    const sections = {};
+    Object.entries(j.sections || {}).forEach(([k, sec]) => {
+      const frozen = {};
+      Object.entries(sec.frozen || {}).forEach(([iid, f]) => {
+        /* The name and the unit stay — they are what the work IS, and
+           a crew needs to read them. The rate and the category go. */
+        frozen[iid] = { id: f.id, name: f.name, unit: f.unit, section: f.section,
+          rate: 0, oneoff: !!f.oneoff };
+      });
+      sections[k] = { ...sec, frozen, contractorId: sec.contractorId };
+    });
+    return {
+      ...j,
+      sections,
+      commission: 0,
+      pricedTotal: price(j),
+      /* Job orders: who is coming and whether they said yes, without
+         what they are being paid. */
+      pos: (j.pos || []).map(p => ({ no: p.no, key: p.key, status: p.status,
+        contractorId: p.contractorId, date: p.date, issuedAt: p.issuedAt })),
+      payments: (j.payments || []).map(p => ({ on: p.on, amount: p.amount,
+        method: p.method, refund: !!p.refund }))
+    };
+  });
+
+  return {
+    jobs,
+    customers: all.customers || [],
+    /* Who they are and how to reach them. Not what they charge. */
+    contractors: (all.contractors || []).map(c => ({
+      id: c.id, name: c.name, services: c.services, contact: c.contact,
+      phone: c.phone, email: c.email, items: [] })),
+    documents: all.documents || [],
+    acceptances: all.acceptances || [],
+    portals: all.portals || [],
+    templates: all.templates || [],
+    alerts: all.alerts || [],
+    expenses: [], trips: [], assets: [],
+    hours: (all.hours || []).filter(h => h && h.who === who.name),
+    users: (all.users || []).filter(u => u && u.id === who.uid)
+      .map(u => ({ id: u.id, name: u.name, role: u.role, active: u.active })),
+    settings: all.settings || {},
+    /* Enough to print a document and address a customer. No bank
+       details, no GST position, no rate policy. */
+    business: (({ name, tradingName, phone, email, address, nzbn, terms,
+      termsVersion, gstRegistered, pricesIncludeGst, logo }) =>
+      ({ name, tradingName, phone, email, address, nzbn, terms, termsVersion,
+         gstRegistered, pricesIncludeGst, logo }))(all.business || {})
+  };
 }
 function Deno_env(k) {
   // Works in both the Node and Deno function runtimes.

@@ -720,6 +720,12 @@ const Data = (() => {
      every existing caller correct without having to know that one-offs
      exist at all. */
   const customerPrice = (cost, job) => {
+    /* A staff session is sent its jobs with every rate blanked, so
+       there is nothing here to work a price out from. The server sends
+       the figure instead, already worked out, and this is where it
+       gets used. A partner's jobs never carry it, so the ordinary path
+       is untouched — and a genuinely unpriced job still reads zero. */
+    if (job && job.pricedTotal != null && !cost) return job.pricedTotal;
     const { fixed, markedCost, markedPrice } = oneOffTotals(job);
     /* Guard against a caller passing something other than jobCost: the
        base can never go negative. */
