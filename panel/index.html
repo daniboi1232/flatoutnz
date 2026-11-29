@@ -672,6 +672,10 @@ function nextAction(j) {
       return { waiting: `Formal quote${q ? ' ' + esc(q.no) : ''} is with the customer, sent ${fdWhen(j.quoteSentAt)}.`,
         todo: 'Invoice them when you are ready to take the money. Issuing it moves the job to Invoiced.',
         label: 'Issue the invoice', act: 'issueDoc', data: { t: 'invoice' },
+        /* Documents carry prices, so a staff login may not raise one.
+           The Documents card already said so; this button did not, and
+           pressing it was how it got found. */
+        why: Data.can(owner(), 'costs') ? '' : 'A partner issues documents',
         second: { label: "Re-send the quote", act: 'quote' } };
     }
     case 4:
@@ -751,7 +755,7 @@ function vJob(j) {
       ${na.todo ? `<p class="small muted" style="margin-top:6px">${na.todo}</p>` : ''}
     </div>
     <div class="chips">
-      ${na.label ? `<button class="btn" data-act="${na.act}" data-id="${j.id}"${dataAttrs(na.data)}>${na.label}</button>` : ''}
+      ${na.label ? `<button class="btn" data-act="${na.act}" data-id="${j.id}"${dataAttrs(na.data)}${na.why ? ' disabled title="' + esc(na.why) + '"' : ''}>${na.label}</button>` : ''}
       ${na.second ? `<button class="btn ghost" data-act="${na.second.act}" data-id="${j.id}"${dataAttrs(na.second.data)}>${na.second.label}</button>` : ''}
       ${j.stage > 0 ? `<button class="linkbtn" data-act="stepBack" data-id="${j.id}">Put it back to ${esc(Data.STAGES[j.stage - 1])}</button>` : ''}
     </div></div>

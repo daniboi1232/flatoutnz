@@ -137,6 +137,8 @@ async function checkAuth(req) {
    discussing on a job site. So the costs do not leave the server at
    all, and the price is computed here and sent instead. */
 const PARTNER = r => r === 'partner';
+/* Must match MARGIN in panel/data.js. */
+const HOUSE_MARGIN = 0.15;
 
 function writeRefusedFor(body, who) {
   if (PARTNER(who.role)) return '';
@@ -233,7 +235,13 @@ function forRole(all, who) {
         } else base += amount;
       });
     });
-    const comm = typeof job.commission === 'number' ? job.commission : 0;
+    /* A job with no commission set falls back to the house margin,
+       exactly as jobCommission does in panel/data.js. Treating a
+       missing value as zero here quietly undercharged: a $520 job
+       came through to a staff screen as $520 instead of $598, which
+       is the figure they would have quoted on site. */
+    const r = job.commission;
+    const comm = (typeof r === 'number' && isFinite(r) && r >= 0 && r <= 1) ? r : HOUSE_MARGIN;
     return Math.round(base * (1 + comm)) + fixed + markedPrice;
   };
 
@@ -249,10 +257,9 @@ function forRole(all, who) {
       });
       sections[k] = { ...sec, frozen, contractorId: sec.contractorId };
     });
-    return {
+    const out = {
       ...j,
       sections,
-      commission: 0,
       pricedTotal: price(j),
       /* Job orders: who is coming and whether they said yes, without
          what they are being paid. */
@@ -261,6 +268,10 @@ function forRole(all, who) {
       payments: (j.payments || []).map(p => ({ on: p.on, amount: p.amount,
         method: p.method, refund: !!p.refund }))
     };
+    /* Removed outright rather than zeroed: a zero would render as
+       "Commission 0%" somewhere one day and read as the truth. */
+    delete out.commission;
+    return out;
   });
 
   return {
