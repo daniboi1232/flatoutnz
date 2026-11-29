@@ -202,6 +202,20 @@ async function mergeJob(store, stored, sent) {
   }
   merged.sections = sections;
 
+  /* Standby and lost are reversible and cost nothing, so a crew may
+     record either. Cancelling is not: it decides what of the deposit
+     is kept and what each contractor is owed for standing down.
+     Reopening a cancelled job is the same decision in reverse — it
+     clears the stand-down fees a partner agreed — so the gate is on
+     cancelled in both directions. */
+  if ((sent.status === 'cancelled') !== (stored.status === 'cancelled')) {
+    merged.status = stored.status;
+    merged.statusReason = stored.statusReason;
+  }
+  /* The stand-down outcome and fee for each contractor live on the job
+     orders, which are replaced from storage below, so they need no
+     guard of their own. */
+
   /* Never theirs, whatever arrives in the request. */
   merged.payments = stored.payments || [];
   merged.commission = stored.commission;

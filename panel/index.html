@@ -797,13 +797,17 @@ function vJob(j) {
   <section class="card"><h3>Activity</h3><ul class="log" style="margin-top:10px">${j.log.slice().reverse().map(l => `<li>${esc(l)}</li>`).join('')}</ul></section>
   <section class="card"><div class="card-head"><h3>This job</h3></div>
     <div class="chips">
+      ${''/* Parking a job and marking it lost are both reversible and
+             cost nothing, so a crew on site can record either. Cancelling
+             sets the retained profit and the contractor stand-down fee,
+             which is money — so that one is a partner's call. */}
       ${j.status === 'active'
         ? `<button class="btn sm ghost" data-act="markStandby" data-id="${j.id}">Put on standby</button>
            <button class="btn sm ghost" data-act="markLost" data-id="${j.id}">Mark lost</button>
-           <button class="btn sm ghost" data-act="markCancelled" data-id="${j.id}">Mark cancelled</button>`
+           ${cancelBtn(j)}`
         : j.status === 'standby'
         ? `<button class="btn sm" data-act="retrieve" data-id="${j.id}">They got in touch \u2014 bring it back</button>
-           <button class="btn sm ghost" data-act="markCancelled" data-id="${j.id}">Mark cancelled</button>`
+           ${cancelBtn(j)}`
         : `<button class="btn sm ghost" data-act="reopen" data-id="${j.id}">Reopen this job</button>`}
       ${Data.can(owner(), 'costs')
         ? `<button class="linkbtn danger" data-act="delJob" data-id="${j.id}">Delete permanently</button>`
@@ -840,6 +844,16 @@ function vJob(j) {
    something that already happened, not an instruction to the panel. */
 /* A cancelled job is out of the pipeline but still in the accounts, so
    the banner says what it is worth rather than only that it is dead. */
+function cancelBtn(j) {
+  /* Cancelling is the one status that touches money: it decides what
+     of the deposit is kept and what the contractors are owed for
+     standing down. A staff login gets the button greyed out with the
+     reason rather than no button at all, so they know to ring a
+     partner instead of wondering where it went. */
+  const why = Data.can(owner(), 'costs') ? '' : 'A partner cancels a job — it decides the money';
+  return `<button class="btn sm ghost" data-act="markCancelled" data-id="${j.id}"${
+    why ? ' disabled title="' + esc(why) + '"' : ''}>Mark cancelled</button>`;
+}
 function cancelledNote(j) {
   const kept = Data.retained(j.id);
   const owed = Data.cancelledCost(j.id);
@@ -3144,6 +3158,8 @@ document.addEventListener('click', e => {
     case 'poMsg': { const jb = Data.getJob(d.id), po = Data.findPo(jb, d.po);
       copy(jobOrderText(jb, po)); break; }
     case 'markLost': case 'markCancelled': {
+      if (d.act === 'markCancelled' && !Data.can(owner(), 'costs')) {
+        toast('A partner cancels a job'); break; }
       ui.statusFor = { id: d.id, status: d.act === 'markLost' ? 'lost' : 'cancelled' };
       ui.retrieveFor = null;
       render(); focus('status-reason'); break; }
