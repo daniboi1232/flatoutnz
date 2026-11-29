@@ -1039,8 +1039,15 @@ const Data = (() => {
     return [...dupes];
   }
 
+  /* Deleting a job leaves its documents in storage on purpose: an
+     invoice or a receipt that has been out to a customer is a record,
+     and deleting the job it hung off should not destroy it. But they
+     must never surface on a live job again — a deleted job's paperwork
+     once turned up on a new job that happened to take the same id,
+     showing twelve documents and $2,482 belonging to nobody. The
+     orphan mark is what keeps them out. */
   const docsFor = jobId => documents
-    .filter(d => d.jobId === jobId)
+    .filter(d => d.jobId === jobId && !d.orphanedFrom)
     .sort((a, b) => String(a.issuedAt).localeCompare(String(b.issuedAt)));
   const liveDocs = jobId => docsFor(jobId).filter(d => d.status !== 'voided');
   const latestDoc = (jobId, type) => liveDocs(jobId).filter(d => d.type === type).pop() || null;
@@ -2161,8 +2168,38 @@ const Data = (() => {
     },
 
     deleteJob(id) {
+      /* Mark the paperwork before the job goes, so nothing is left
+         pointing at a job that no longer exists without saying so. */
+      const when = new Date().toISOString();
+      documents.filter(d => d.jobId === id && !d.orphanedFrom).forEach(d => {
+        d.orphanedFrom = id;
+        d.orphanedAt = when;
+        queueSave('document', d.id, d);
+      });
+      /* The nudges on Home are not records — they are things to do on a
+         job that is gone. */
+      alerts = alerts.filter(a => {
+        if (a.jobId !== id) return true;
+        removeRecord('alert', a.id);
+        return false;
+      });
       jobs = jobs.filter(j => j.id !== id);
       removeRecord('job', id);
+    },
+
+    /* The documents left behind by deleted jobs, for the day someone
+       needs to find one. Nothing in the panel shows these on a job. */
+    orphanedDocuments: () => documents.filter(d => d.orphanedFrom)
+      .map(d => ({ id: d.id, no: d.no, type: d.type, status: d.status,
+        total: d.total, issuedAt: d.issuedAt, from: d.orphanedFrom })),
+
+    /* Only for clearing out paperwork from a mock job. */
+    purgeOrphanedDocuments(fromJobId) {
+      const hit = documents.filter(d => d.orphanedFrom &&
+        (!fromJobId || d.orphanedFrom === fromJobId));
+      hit.forEach(d => removeRecord('document', d.id));
+      documents = documents.filter(d => !hit.includes(d));
+      return hit.map(d => d.no);
     },
 
     setJobOwner(id, newOwner, byOwner) {
