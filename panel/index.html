@@ -681,7 +681,14 @@ function nextAction(j) {
     case 4:
       return { waiting: `Waiting on the ${t.kind.toLowerCase()} of ${money(t.amount)}${t.due ? `, due ${fd(t.due)}` : ''}.`,
         todo: 'When the money shows up in Zoho, record it here. The job does not go ahead until it has.',
-        label: 'Payment has landed', act: 'pay' };
+        /* This used to move the stage on and log "recorded as received"
+           without writing a payment, so the job said the deposit was in
+           while the Money page said nothing had been paid, and no
+           receipt was ever raised. It now opens the same form as the
+           payments card below, prefilled with what is due. */
+        label: 'Payment has landed', act: 'takePayment',
+        data: { k: (Data.paymentPlan(j).schedule
+          .find(s => !Data.isInstalmentPaid(j.id, s.key)) || { key: 'full' }).key } };
     case 5:
       return { waiting: `${t.kind} received. Your contractors have not been told yet.`,
         todo: 'Issue the job orders, then send each contractor their message.',
@@ -3146,7 +3153,10 @@ document.addEventListener('click', e => {
       const res = Data.setCommission(d.id, pct / 100, owner());
       toast(res.error || `Commission set to ${Math.round(pct * 10) / 10}%`);
       render(); break; }
-    case 'pay': Data.markPaymentReceived(d.id); toast('Recorded: payment received'); render(); break;
+    /* 'pay' used to flip the stage and log that the money was in
+       without recording a payment or raising a receipt. Anything that
+       still sends it opens the real form instead. */
+    case 'pay': ui.payFor = { id: d.id, key: d.k || null }; render(); focus('pay-amt'); break;
     case 'issue': { const pos = Data.createPurchaseOrders(d.id);
       toast(`${pos.length} job order${pos.length === 1 ? '' : 's'} created. Send each one to the contractor.`);
       render(); break; }

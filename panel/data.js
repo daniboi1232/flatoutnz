@@ -2238,14 +2238,13 @@ const Data = (() => {
 
     /* Payment and issuing the job orders are separate now: the money
        landing doesn't mean you're ready to send contractors out. */
-    markPaymentReceived(id) {
-      const j = getJob(id);
-      j.stage = 5;
-      j.log.push(`${paymentTerms(j).kind} recorded as received`);
-      raiseAlert(j, 'pay', `${paymentTerms(j).kind} received from ${j.cust.name}.`);
-      saveJobRecord(j);
-      return j;
-    },
+    /* markPaymentReceived used to live here. It set the stage to 5 and
+       logged that the money had come in, but wrote no payment and
+       raised no receipt — so the job claimed the deposit was banked
+       while the Money page correctly showed the full amount still
+       owed, and the pipeline went on to job orders on money the
+       business did not have. recordPayment above does the real thing,
+       moves the stage itself, and issues the receipt with it. */
 
     createPurchaseOrders(jobId) {
       const j = getJob(jobId);
