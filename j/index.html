@@ -117,6 +117,15 @@ footer{text-align:center;padding:0 20px 36px;color:var(--muted);font-size:11px;l
     const [y, m, d] = String(iso).split('-').map(Number);
     return new Date(y, m - 1, d).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' });
   };
+  /* A full timestamp turned into the day it was HERE. Slicing the ISO
+     string gave the UTC day, so a customer who accepted at 11am saw
+     themselves accepting the day before. */
+  const localDay = t => {
+    if (!t) return '';
+    const d = new Date(t);
+    if (isNaN(d)) return String(t).slice(0, 10);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
   const TYPE_LABEL = { estimate: 'Estimate', quote: 'Quote', invoice: 'Invoice', receipt: 'Receipt' };
 
   /* The token rides in the fragment, after the #, so it is never sent
@@ -221,7 +230,7 @@ footer{text-align:center;padding:0 20px 36px;color:var(--muted);font-size:11px;l
       `${esc(d.job.address)}${d.job.date ? '<br>' + esc(plainDate(d.job.date)) : ''}`) +
       `<main>${shell(`
 
-      ${a.already ? `<div class="note good"><b>You accepted this quote</b> on ${esc(shortDate(String(a.acceptedOn).slice(0, 10)))}. We'll be in touch with anything you need to do.</div>` : ''}
+      ${a.already ? `<div class="note good"><b>You accepted this quote</b> on ${esc(shortDate(localDay(a.acceptedOn)))}. We'll be in touch with anything you need to do.</div>` : ''}
       ${a.expired && !a.already ? `<div class="note"><b>This quote has expired.</b> It was valid until ${esc(shortDate(a.validUntil))}. Text Dan on <a href="tel:0274086895">027 408 6895</a> for a fresh one — prices move with our contractors' rates.</div>` : ''}
       ${state.error ? `<div class="note bad">${esc(state.error)}</div>` : ''}
 

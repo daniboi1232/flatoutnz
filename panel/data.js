@@ -1354,7 +1354,11 @@ const Data = (() => {
       const notYetDue = others.filter(s => !isInstalmentPaid(job, s.key)).reduce((t, s) => t + s.amount, 0);
       return {
         quoteNo: q ? q.no : null,
-        acceptedOn: (getAcceptance(job.id) || {}).at ? getAcceptance(job.id).at.slice(0, 10) : null,
+        /* Slicing the ISO string gave the UTC day, so a customer who
+           accepted at 11am here saw yesterday's date on their own
+           acceptance, printed on the invoice. */
+        acceptedOn: (getAcceptance(job.id) || {}).at
+          ? isoDate(new Date(getAcceptance(job.id).at)) : null,
         instalmentLabel: plan.schedule.length > 1
           ? (inst.key === 'deposit' ? 'DEPOSIT · 1 OF 2' : 'BALANCE · 2 OF 2') : 'DUE IN FULL',
         amountDue: inst.amount,
