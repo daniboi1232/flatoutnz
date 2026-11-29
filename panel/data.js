@@ -418,9 +418,29 @@ const Data = (() => {
      both be handed the same number by a stale counter. Items and new
      contractors get random ids, which can't collide at all. */
   const rid = () => Math.random().toString(36).slice(2, 10);
+  /* Job numbers, like document numbers, must never come round again.
+     Taking the highest id in use meant a deleted job's number was
+     handed to the next new job — and a job's documents, portal link
+     and acceptances are all filed under its id, so the new customer's
+     page came up carrying the deleted customer's invoices, receipts
+     and credit notes. It happened on a real job: ZZ Test opened
+     showing twelve documents belonging to somebody else.
+
+     Deleting the documents with the job would be the other fix, and
+     it is the wrong one: what was sent to a customer is a record you
+     keep. So the counter only ever goes up, the orphans stay where
+     they are, and nothing reaches them again. */
   function nextJobId() {
-    const max = jobs.reduce((m, j) => Math.max(m, Number(String(j.id).replace(/\D/g, '')) || 0), 1000);
-    return 'J-' + (max + 1);
+    const seen = jobs.reduce((m, j) => Math.max(m, Number(String(j.id).replace(/\D/g, '')) || 0), 1000);
+    /* Documents outlive their job, so the highest number they mention
+       counts too — that is what a deleted job leaves behind. */
+    const inDocs = documents.reduce((m, d) =>
+      Math.max(m, Number(String(d.jobId || '').replace(/\D/g, '')) || 0), 0);
+    business.jobNo = business.jobNo || {};
+    const next = Math.max(seen, inDocs, Number(business.jobNo.J) || 0) + 1;
+    business.jobNo.J = next;
+    saveBusiness();
+    return 'J-' + next;
   }
   function nextPoNo() {
     const max = jobs.flatMap(j => j.pos).reduce((m, p) => Math.max(m, Number(String(p.no).replace(/\D/g, '')) || 0), 0);

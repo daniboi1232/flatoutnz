@@ -348,6 +348,13 @@ const fd = d => (typeof d === 'string' ? Data.parseDate(d) : new Date(d)).toLoca
    to price. Anywhere a date is shown, say so plainly rather than
    printing "Invalid Date". */
 const fdOr = (d, fallback = 'date to come') => (d ? fd(d) : fallback);
+
+/* A full timestamp formatted as a date, in NZ time rather than UTC.
+   Slicing the first ten characters off an ISO string takes the UTC
+   date, and New Zealand is thirteen hours ahead — so anything done
+   after 11am showed yesterday. A quote sent at 12:08 on Monday the
+   30th read "sent Sun, 29 Nov" on the job it was sent from. */
+const fdWhen = t => (t ? fd(Data.isoDate(new Date(t))) : '');
 const ft = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`; };
 const first = n => n.replace(/^Sample:\s*/, '').split(' ')[0];
 const iso = Data.isoDate;
@@ -662,7 +669,7 @@ function nextAction(j) {
           todo: 'Confirm the details with your contractors, then send the formal quote from Zoho.',
           label: "I've sent the formal quote", act: 'quote' };
       }
-      return { waiting: `Formal quote${q ? ' ' + esc(q.no) : ''} is with the customer, sent ${fd(String(j.quoteSentAt).slice(0, 10))}.`,
+      return { waiting: `Formal quote${q ? ' ' + esc(q.no) : ''} is with the customer, sent ${fdWhen(j.quoteSentAt)}.`,
         todo: 'Invoice them when you are ready to take the money. Issuing it moves the job to Invoiced.',
         label: 'Issue the invoice', act: 'issueDoc', data: { t: 'invoice' },
         second: { label: "Re-send the quote", act: 'quote' } };
@@ -1133,7 +1140,7 @@ function docsCard(j) {
   <div class="hrule"></div>
 
   <div class="card-head" style="margin-top:4px"><h3 style="font-size:1rem">The customer's link</h3>
-    <span class="eyebrow">${(() => { const g = Data.portalGate(j.id); return g.openedAt ? 'Opened ' + fd(String(g.openedAt).slice(0, 10)) : 'Not opened yet'; })()}</span></div>
+    <span class="eyebrow">${(() => { const g = Data.portalGate(j.id); return g.openedAt ? 'Opened ' + fdWhen(g.openedAt) : 'Not opened yet'; })()}</span></div>
   ${portal ? `<div class="rows">
     <div class="row"><div class="main"><span class="small muted">Link</span><br><b class="small" style="word-break:break-all">${esc(Data.portalUrl(j))}</b></div>
       <button class="btn sm ghost" data-act="copyPortal" data-id="${j.id}">Copy</button></div>
@@ -2391,7 +2398,7 @@ function refundSection(j) {
     const raw = Data.rawOutstanding(j.id);
     if (s) {
       return `<p class="note" style="margin-top:10px"><b>Settled.</b> Nothing more is owed on this job${
-        s.amount ? `, and ${money(s.amount)} was written off` : ''} — marked by ${esc(String(s.by).split(' ')[0])} on ${fd(String(s.at).slice(0, 10))}${
+        s.amount ? `, and ${money(s.amount)} was written off` : ''} — marked by ${esc(String(s.by).split(' ')[0])} on ${fdWhen(s.at)}${
         s.note ? `: ${esc(s.note)}` : ''}.
         <button class="linkbtn" data-act="unsettle" data-id="${j.id}">Undo</button></p>`;
     }
@@ -2453,7 +2460,7 @@ function loginsCard() {
         <div class="main"><b>${esc(u.name)}</b>${partner ? ' <span class="pill p-navy">Partner in the business</span>' : ''}
           ${hasCode ? '<span class="pill p-ok">Code set</span>' : '<span class="pill p-warn">No code — can’t sign in</span>'}<br>
           <span class="small muted">${esc(R[u.role].note)}</span>
-          ${u.lastSeen ? `<br><span class="small muted">Last signed in ${fdOr(u.lastSeen.slice(0, 10))}</span>` : ''}</div>
+          ${u.lastSeen ? `<br><span class="small muted">Last signed in ${fdWhen(u.lastSeen)}</span>` : ''}</div>
         ${ui.shownCode && ui.shownCode.id === u.id ? `
           <div class="codeshow">
             <span class="small muted">Their code, shown once</span>
