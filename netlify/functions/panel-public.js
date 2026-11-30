@@ -72,6 +72,10 @@ export default async (req) => {
     }
     const { job, business } = found;
     const gate = (await store.get(`portal/${job.id}`, { type: 'json' }).catch(() => null)) || { tries: 0, openedAt: null };
+    /* Self-describing, so the panel can find it without reconstructing
+       the id from the key. The nine gates written before this was added
+       are stamped on load instead. */
+    gate.jobId = job.id;
 
     // A code reset from the panel clears the count.
     if (job.portal.codeSetAt && gate.codeSetAt !== job.portal.codeSetAt) {

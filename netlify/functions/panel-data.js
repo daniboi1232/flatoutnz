@@ -335,7 +335,17 @@ async function loadAll(store) {
        the index missed. A record present in neither does not exist. */
     const keys = await allKeys(store, kind);
     const records = await Promise.all(
-      keys.map(k => store.get(k, { type: 'json' }).catch(() => null))
+      keys.map(async k => {
+        const rec = await store.get(k, { type: 'json' }).catch(() => null);
+        if (!rec || typeof rec !== 'object') return rec;
+        /* A portal gate is written by the customer-facing function as
+           bare state — tries, openedAt — with the job id only in its
+           key. The panel looks it up by jobId, found nothing, and so
+           told Dan "Not opened yet" about every customer who had ever
+           opened their link. The key is the id; put it back on. */
+        if (kind === 'portal' && !rec.jobId) rec.jobId = k.slice(kind.length + 1);
+        return rec;
+      })
     );
     out[PLURAL[kind]] = records.filter(Boolean);
   }
