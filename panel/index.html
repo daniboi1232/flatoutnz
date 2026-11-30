@@ -222,6 +222,37 @@ tr.total td{font-weight:700;border-top:2px solid var(--navy-deep)}
 .docview .dvbar .btn:hover{background:rgba(255,255,255,.26);color:#fff}
 .docview .dvbar .btn.x{font-size:1.05rem;line-height:1;padding:8px 12px}
 .docview .inner{background:#EEF0F1;min-height:100%;padding-bottom:40px;position:relative;z-index:0}
+
+/* The format chooser. Each card carries a live preview of this job
+   rendered by the real document renderer, so the previews are scaled
+   down rather than mocked up. */
+.fmtwrap{max-width:1180px;margin:0 auto;padding:22px 20px}
+.fmtgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+.fmtcard{display:block;background:#fff;border:2px solid var(--line);border-radius:var(--r-md);
+  padding:14px 16px;cursor:pointer;transition:border-color .12s,box-shadow .12s}
+.fmtcard:hover{border-color:var(--teal)}
+.fmtcard.on{border-color:var(--teal);box-shadow:0 0 0 3px rgba(42,122,122,.14)}
+.fmtcard input{margin-right:8px;vertical-align:-1px}
+.fmtcard .fmthead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fmtcard .small{margin-top:3px}
+/* The preview is real document HTML, which is built for an A4 page, so
+   it is scaled to fit the card rather than re-styled — anything else
+   and the preview stops being a preview. */
+/* Tall enough to show the line that tells the formats apart. The whole
+   point of one of them is a "Site attendance" row at the bottom, and a
+   fixed 240px window cut it off — leaving two previews that looked
+   identical and a choice that looked like it did nothing. */
+.fmtprev{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;
+  max-height:340px;overflow:hidden;position:relative}
+/* The scale is measured from the card, not guessed. A fixed 0.46 left
+   an A4 document 32px wider than its window — and the 32px that fell
+   off the right was the AMOUNT column, so every preview showed the
+   work and hid the price. */
+.fmtprev > *{transform:scale(var(--s,.4));transform-origin:top left;width:794px}
+/* Only a hint that there is more, and only where there is. */
+.fmtprev::after{content:"";position:absolute;inset:auto 0 0 0;height:26px;
+  background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}
+@media (max-width:640px){ .fmtprev{max-height:260px} }
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--blue);margin-top:12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 
@@ -2767,7 +2798,89 @@ function render() {
       <div class="actions" style="margin-top:14px"><button class="btn" data-act="goHome">Back to Home</button></div></section>`;
   }
   docOverlay();
+  formatOverlay();
   bell();
+}
+
+/* Choosing the shape of the document before it is issued. Every option
+   is previewed from THIS job's real numbers, with the same renderer the
+   document itself uses — a generic example would not show what the
+   choice does to the job in front of you, which is the only question
+   being asked. */
+function formatOverlay() {
+  const existing = document.getElementById('fmtpick');
+  if (existing) existing.remove();
+  if (!ui.pickFormat) return;
+  const { id, t } = ui.pickFormat;
+  const job = Data.getJob(id);
+  if (!job) { ui.pickFormat = null; return; }
+  const current = Docs.FORMATS[job.docFormat] ? job.docFormat : Docs.DEFAULT_FORMAT;
+
+  /* The document's stylesheet normally travels inside the document, so
+     the panel has never needed it. The previews are real document
+     markup, so it has to be here too — once, and only while the
+     chooser is open. Every rule in it is prefixed .fo-, so it cannot
+     reach the panel's own styling. */
+  if (!document.getElementById('fmtcss')) {
+    const st = document.createElement('style');
+    st.id = 'fmtcss';
+    st.textContent = Docs.CSS;
+    document.head.appendChild(st);
+  }
+
+  const cards = Object.entries(Docs.FORMATS).map(([key, f]) => {
+    const s = Data.formatSample(id, key);
+    return `<label class="fmtcard${key === current ? ' on' : ''}">
+      <input type="radio" name="fmt" value="${key}"${key === current ? ' checked' : ''}>
+      <div class="fmthead"><b>${esc(f.label)}</b>${key === current
+        ? '<span class="pill grey">Last used</span>' : ''}</div>
+      <div class="small muted">${esc(f.blurb)}</div>
+      <div class="fmtprev">${s
+        ? `<div class="fo-doc" style="width:794px;min-height:0;padding:0;background:#fff">${s.html}</div>`
+        : '<p class="small muted">Nothing priced yet.</p>'}</div>
+    </label>`;
+  }).join('');
+
+  const el = document.createElement('div');
+  el.className = 'docview';
+  el.id = 'fmtpick';
+  el.innerHTML = `<div class="inner">
+    <div class="dvbar">
+      <b>How should this ${esc(Data.DOC_TYPES[t].label.toLowerCase())} read?</b>
+      <span class="chips">
+        <button class="btn sm" data-act="useFormat" data-id="${id}" data-t="${t}">Issue it</button>
+        <button class="btn sm" data-act="closeFormat">Cancel</button>
+        <button class="btn sm x" data-act="closeFormat" title="Close (Esc)" aria-label="Close">&#10005;</button>
+      </span>
+    </div>
+    <div class="fmtwrap">
+      <p class="small muted" style="margin-bottom:14px">Every one of these comes to the same
+        total — ${esc(money(Data.customerPrice(Data.jobCost(job), job)))}. What changes is
+        how the charge for turning up is presented, which is the line customers ask about. The
+        previews below are this job, not an example.</p>
+      <div class="fmtgrid">${cards}</div>
+    </div></div>`;
+  el.addEventListener('click', e => { if (e.target === el) { ui.pickFormat = null; render(); } });
+  el.addEventListener('change', e => {
+    if (e.target.name !== 'fmt') return;
+    el.querySelectorAll('.fmtcard').forEach(c => c.classList.toggle('on',
+      c.querySelector('input').checked));
+  });
+  document.body.appendChild(el);
+  /* Fit each A4 preview to the card it landed in, now that the card
+     has a width to measure. Done here rather than in CSS because a
+     hardcoded scale left the page 32px wider than its window — and the
+     32px that fell off the right was the AMOUNT column, so every
+     preview showed the work and hid the price. */
+  el.querySelectorAll('.fmtprev').forEach(w => {
+    const fit = w.clientWidth / 794;
+    if (!(fit > 0)) return;
+    w.style.setProperty('--s', fit.toFixed(4));
+    /* And give the window the height the scaled page actually needs,
+       so a short format does not sit in a tall empty box. */
+    const page = w.firstElementChild;
+    if (page) w.style.height = Math.min(340, Math.ceil(page.scrollHeight * fit) + 14) + 'px';
+  });
 }
 
 /* The issued document, exactly as the customer sees it. Drawn over the
@@ -2800,6 +2913,7 @@ function docOverlay() {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (ui.viewDoc) { ui.viewDoc = null; render(); return; }
+  if (ui.pickFormat) { ui.pickFormat = null; render(); return; }
   if (ui.voidFor || ui.payFor || ui.refundFor || ui.confirmDelete || ui.confirmDelC || ui.signoffOwing) {
     ui.voidFor = ui.payFor = ui.refundFor = ui.confirmDelete = ui.confirmDelC = ui.signoffOwing = null;
     render();
@@ -2829,6 +2943,24 @@ function downloadCsv(name, csv) {
   toast('Downloaded ' + a.download);
 }
 
+/* Raise the document. Shared by the two routes in: a type that asks
+   which format first, and one that does not. */
+function issueNow(id, type, format) {
+  // Stamp the invoice with the next instalment this job's own schedule
+  // still owes — small jobs have one ("full"), larger ones two.
+  const sched = (Data.paymentPlan(id) || {}).schedule || [];
+  const inst = (sched.find(s => !Data.isInstalmentPaid(id, s.key))
+    || sched[sched.length - 1] || { key: 'full' }).key;
+  const res = Data.issueDocument(id, type, owner(),
+    Object.assign(type === 'invoice' ? { instalment: inst } : {},
+      format ? { format } : {}));
+  if (res.error) { toast(res.error); return; }
+  ui.pickFormat = null;
+  ui.viewDoc = res.document.id;
+  toast(`${res.document.no} issued — send them the link`);
+  render();
+}
+
 /* ---------- actions ----------------------------------------------- */
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-act]');
@@ -2839,17 +2971,22 @@ document.addEventListener('click', e => {
     case 'open': go('jobs', d.id); break;
     case 'goHome': openJob = null; go('home'); break;
     /* ---- documents ---- */
-    case 'issueDoc': {
-      // Stamp the invoice with the next instalment this job's own schedule
-      // still owes — small jobs have one ("full"), larger ones two.
-      const sched = (Data.paymentPlan(d.id) || {}).schedule || [];
-      const inst = (sched.find(s => !Data.isInstalmentPaid(d.id, s.key))
-        || sched[sched.length - 1] || { key: 'full' }).key;
-      const res = Data.issueDocument(d.id, d.t, owner(), d.t === 'invoice' ? { instalment: inst } : {});
-      if (res.error) { toast(res.error); break; }
-      ui.viewDoc = res.document.id;
-      toast(`${res.document.no} issued — send them the link`);
-      render(); break; }
+    /* Asking which shape it takes before issuing it, because the thing
+       being chosen is what the customer reads — and once it is issued
+       it is frozen, so the choice cannot be made afterwards. Only the
+       three documents the format changes ask; a receipt does not. */
+    case 'issueDoc':
+      /* The three documents whose shape the format changes ask first,
+         because once issued it is frozen and the choice cannot be made
+         afterwards. A receipt does not ask: nothing would change. */
+      if (Docs.FORMATTABLE.includes(d.t)) { ui.pickFormat = { id: d.id, t: d.t }; render(); }
+      else issueNow(d.id, d.t, null);
+      break;
+    case 'closeFormat': ui.pickFormat = null; render(); break;
+    case 'useFormat': {
+      const picked = document.querySelector('#fmtpick input[name="fmt"]:checked');
+      issueNow(d.id, d.t, (picked && picked.value) || Docs.DEFAULT_FORMAT);
+      break; }
     case 'viewDoc': ui.viewDoc = d.d; render(); break;
     case 'closeDoc': ui.viewDoc = null; render(); break;
     case 'printDoc': {

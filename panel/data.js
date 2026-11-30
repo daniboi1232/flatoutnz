@@ -1267,6 +1267,12 @@ const Data = (() => {
         if (!i || !q) return;
         rows.push({ key: k, name: i.name, qty: q, hourly: i.type === 'hourly',
           fixed: isFixedLine(i), own: isOneOff(i) ? oneOffComm(i) : null,
+          /* A one-off is not part of anyone's package — it is a skip,
+             a locksmith, a figure agreed on the phone. The formats
+             that fold detail into a package price keep this one
+             priced, because hiding a number the customer was told is
+             how an argument starts. */
+          oneoff: isOneOff(i),
           /* Both come off the frozen line, not the live rate card, so
              a document reprinted in six months says what it said when
              it went out. */
@@ -1304,6 +1310,18 @@ const Data = (() => {
         detail: items.map(i => i.name).join('. ') || 'As discussed at the walk-through.'
       };
     });
+  }
+
+  /* The priced lines a given format would print, for the chooser —
+     built from this job's real numbers, because a made-up example
+     cannot show what the choice does to the job in front of you.
+     Nothing is stored and no document number is taken. */
+  function formatSample(jobId, format) {
+    const job = getJob(jobId);
+    if (!job || !Docs.FORMATS[format]) return null;
+    const plan = paymentPlan(job);
+    const ctx = buildCtx(job, 'estimate', { no: '—', format }, 'preview');
+    return { html: Docs.sampleTable(ctx), total: ctx.total, plan };
   }
 
   /* Issue: build the snapshot, render it, freeze it, store it. */
@@ -1675,8 +1693,22 @@ const Data = (() => {
           j.log.push(`Commission changed from ${pct(was)} to ${pct(commission)} by ${byOwner}`);
         }
       }
+      /* Normalised on the way in. The walk-through screen always sends
+         every field, so this looked unnecessary — until a section
+         arrived without `photos` and the whole jobs list went to the
+         error card, because two places read `s.photos.length` straight.
+         Guarding each reader is a game of whack-a-mole; the records
+         themselves are the right place to be sure. */
       const kept = {};
-      Object.entries(sections).forEach(([k, sec]) => { kept[k] = sec; });
+      Object.entries(sections).forEach(([k, sec]) => {
+        kept[k] = Object.assign({}, sec, {
+          lines: sec.lines || {},
+          frozen: sec.frozen || (j.sections[k] && j.sections[k].frozen) || {},
+          access: Array.isArray(sec.access) ? sec.access : [],
+          photos: Array.isArray(sec.photos) ? sec.photos : [],
+          notes: sec.notes || ''
+        });
+      });
       j.sections = kept;
       if (j.pricedAt) freezeJob(j, true);
       const priced = Object.values(kept).some(sec => Object.keys(sec.lines).length);
@@ -1939,6 +1971,7 @@ const Data = (() => {
     latestDocument: latestDoc,
     getDocument,
     issueDocument,
+    formatSample,
     paymentPlan,
     paidTotal,
     outstanding: owingOn,

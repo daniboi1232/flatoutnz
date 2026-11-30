@@ -302,17 +302,26 @@ const Docs = (() => {
     const out = services.map(s => ({ ...s,
       work: (s.items || []).filter(i => !isAtt(i)).map(i => ({ ...i })),
       att: sum((s.items || []).filter(isAtt)) }));
+    /* A one-off carries a price that was typed, often agreed out loud.
+       Nothing is ever folded into it — itemiseJob will not even put a
+       rounding cent there, and neither will this. */
+    const canCarry = s => s.work.filter(i => !i.oneoff);
     let pool = 0;
     out.forEach(s => {
-      if (s.work.length) { s.work = spread(s.work, s.att); s.att = 0; }
-      else { pool += s.att; s.att = 0; }
+      const carriers = canCarry(s);
+      if (carriers.length) {
+        const moved = spread(carriers, s.att);
+        let n = 0;
+        s.work = s.work.map(i => (i.oneoff ? i : moved[n++]));
+      } else pool += s.att;
+      s.att = 0;
     });
     if (pool) {
-      const all = out.flatMap(s => s.work);
+      const all = out.flatMap(canCarry);
       if (!all.length) return { services: out, orphaned: pool };
       const moved = spread(all, pool);
       let n = 0;
-      out.forEach(s => { s.work = s.work.map(() => moved[n++]); });
+      out.forEach(s => { s.work = s.work.map(i => (i.oneoff ? i : moved[n++])); });
     }
     return { services: out, orphaned: 0 };
   }
@@ -327,11 +336,30 @@ const Docs = (() => {
        money off a document that still totals it. Shown for what they
        buy instead, which is the next most honest shape. */
     if (orphaned) return fmtAttendance(ctx, heading);
-    return tbl(heading, services.map(s => s.work.length
-      ? svcRow(s) + s.work.map(i => `<tr class="item">
-          <td>${esc(i.name)}${qtyTag(i)}${incLine(i)}</td>
-          <td class="num">${plain(i.amount)}</td></tr>`).join('')
-      : '').join(''));
+    /* One price per service, and the detail underneath it as what is
+       included rather than as a column of its own prices. That is what
+       makes this a package: pricing each line separately would leave
+       it identical to the absorbed format but for a footnote, which is
+       how it read before — two options that looked like one. */
+    return tbl(heading, services.map(s => {
+      if (!s.work.length) return '';
+      /* A one-off keeps its own price even here. It is not part of a
+         package — it is a skip, a locksmith, a figure agreed on the
+         phone — and hiding a number the customer was told is how an
+         argument starts. */
+      const inPkg = s.work.filter(i => !i.oneoff);
+      const apart = s.work.filter(i => i.oneoff);
+      return (inPkg.length ? `<tr class="svc"><td>${esc(s.name)}${
+        s.when ? ` <span class="qty">· ${esc(s.when)}</span>` : ''}</td>
+        <td class="num">${plain(sum(inPkg))}</td></tr>`
+        + inPkg.map(i => `<tr class="item"><td colspan="2">
+          <b>${esc(i.name)}${i.qty && i.qty !== 1 ? ` (${esc(i.qty)}${i.hourly ? ' hrs' : ''})` : ''}</b>${
+          i.desc ? `<span class="inc">${esc(i.desc)}</span>` : ''}</td></tr>`).join('') : '')
+        + (apart.length ? (inPkg.length ? '' : svcRow(s))
+          + apart.map(i => `<tr class="item">
+            <td>${esc(i.name)}${qtyTag(i)}${incLine(i)}</td>
+            <td class="num">${plain(i.amount)}</td></tr>`).join('') : '');
+    }).join(''));
   }
 
   /* 2 — One attendance line. Smallest change from what goes out today:
@@ -428,6 +456,14 @@ const Docs = (() => {
 
   function serviceTable(ctx, heading) {
     return (SHAPE[ctx.format] || SHAPE[DEFAULT_FORMAT])(ctx, heading);
+  }
+
+  /* The priced lines alone, with no document around them, for the
+     chooser. It is the same renderer the real document uses, so what
+     is being previewed is what will be issued, not an impression of
+     it. */
+  function sampleTable(ctx) {
+    return serviceTable(ctx, 'WHAT THE CUSTOMER SEES');
   }
 
   function totals(ctx, rows, grandLabel, grandValue, after) {
@@ -649,7 +685,7 @@ const Docs = (() => {
 
   return {
     TYPES,
-    FORMATS, DEFAULT_FORMAT,
+    FORMATS, DEFAULT_FORMAT, sampleTable,
     /* Which document types the format actually changes. A receipt and a
        credit note say what was paid or given back, not how the job was
        scoped, so offering a choice on those would be a choice that
