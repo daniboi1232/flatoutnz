@@ -174,6 +174,12 @@ async function view(store, job, business) {
     documents: docs.map(d => ({
       no: d.no, type: d.type, issuedOn: d.issuedOn, status: d.status,
       amountDue: d.amountDue, dueDate: d.dueDate, validUntil: d.validUntil,
+      /* A paid invoice was still telling the customer an amount was due
+         on a date now past, which is how someone pays twice or rings up
+         confused. The instalment is what a payment is recorded against,
+         so it is what says whether this particular invoice is settled. */
+      paidOff: d.type === 'invoice' && (job.payments || [])
+        .some(p => !p.refund && p.instalment === d.instalment),
       html: d.html
     })),
     /* Trade and arrival window only. The contractor's NAME appears on

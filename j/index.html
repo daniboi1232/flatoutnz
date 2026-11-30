@@ -126,7 +126,10 @@ footer{text-align:center;padding:0 20px 36px;color:var(--muted);font-size:11px;l
     if (isNaN(d)) return String(t).slice(0, 10);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   };
-  const TYPE_LABEL = { estimate: 'Estimate', quote: 'Quote', invoice: 'Invoice', receipt: 'Receipt' };
+  /* 'credit' was missing, so a customer's own page labelled it with the
+     bare key: "credit CRN-0003" beside "Invoice" and "Receipt". */
+  const TYPE_LABEL = { estimate: 'Estimate', quote: 'Quote', invoice: 'Invoice',
+    receipt: 'Receipt', credit: 'Credit note' };
 
   /* The token rides in the fragment, after the #, so it is never sent
      to the server in a request line and never lands in a server log or
@@ -267,7 +270,11 @@ footer{text-align:center;padding:0 20px 36px;color:var(--muted);font-size:11px;l
           <div class="d-main">
             <b>${esc(TYPE_LABEL[x.type] || x.type)} ${esc(x.no)}</b>
             ${x.status === 'voided' ? ' <span class="pill grey">Cancelled</span>' : ''}
-            <br><span class="small muted">${esc(shortDate(x.issuedOn))}${x.dueDate ? ' · ' + esc(money(x.amountDue)) + ' due ' + esc(shortDate(x.dueDate)) : ''}</span>
+            ${x.paidOff ? ' <span class="pill ok">Paid</span>' : ''}
+            <br><span class="small muted">${esc(shortDate(x.issuedOn))}${
+              x.paidOff ? ' · ' + esc(money(x.amountDue)) + ' paid'
+              : x.dueDate ? ' · ' + esc(money(x.amountDue)) + ' due ' + esc(shortDate(x.dueDate))
+              : ''}</span>
           </div>
           <button class="btn ghost noprint" style="width:auto;padding:9px 14px;min-height:40px" data-doc="${i}">View</button>
         </div>`).join('')}
