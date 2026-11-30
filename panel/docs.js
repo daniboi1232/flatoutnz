@@ -95,6 +95,13 @@ const Docs = (() => {
 .fo-doc tr.item td{padding-top:9px;padding-bottom:9px}
 .fo-doc tr.item td:first-child{padding-left:28px}
 .fo-doc .qty{color:#5A6B78;font-size:12px}
+.fo-doc .inc{color:#3B4A58;font-size:12px;line-height:1.5;display:block;margin-top:3px}
+.fo-doc tr.item td .inc{max-width:470px}
+.fo-doc tr.sub td{padding-top:6px;padding-bottom:10px;font-weight:700;border-bottom:1px solid #E7EAEC}
+.fo-doc tr.sub td:first-child{padding-left:28px}
+.fo-doc .toprice{color:#A8562A;font-weight:700}
+.fo-doc .fo-scope h4{font-family:Fraunces,Georgia,serif;font-size:14px;font-weight:600;margin:16px 0 0;
+  padding-bottom:4px;border-bottom:1.5px solid #14283A}
 .fo-sum{margin-top:20px;display:flex;justify-content:flex-end}
 .fo-sum>div{width:340px}
 .fo-sum .line{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;color:#3B4A58}
@@ -218,17 +225,209 @@ const Docs = (() => {
      include the margin — and they are allocated so they add up to the
      total exactly, because a document whose lines do not reconcile is
      the first thing anyone queries. Contractor rates never appear. */
-  function serviceTable(ctx, heading) {
-    return `<div class="fo-tbl"><table>
+  /* ===================================================================
+     THE FIVE FORMATS
+
+     All five render the same job and come to the same total. What
+     differs is how the charge for turning up is presented, because
+     that is the line customers query — "it stands out at $400 to come
+     out and do the job" — and the one a Tenancy Tribunal adjudicator
+     is least patient with when there are several of them.
+
+       packages   no fee line at all; it is folded into the price of
+                  the service it belongs to, and the detail moves from
+                  priced rows into what is included
+       attendance every fee becomes one line that says what it buys
+       absorbed   the fee is spread across the priced lines, so the
+                  per-unit prices stop being true — included because
+                  Dan asked for it, and it shows its own cost
+       schedule   a clean package front with the full priced schedule
+                  underneath, for a job that may end up in front of a
+                  property manager
+       scope      every item with a cost against it, the fee renamed to
+                  say what it buys — a scope of works
+
+     A format only ever moves money between lines. The grand total is
+     computed upstream and is the same whichever is chosen.
+     =================================================================== */
+
+  const FORMATS = {
+    packages:   { label: 'Scoped packages',  blurb: 'No fee line. Detail as what is included.' },
+    attendance: { label: 'One attendance line', blurb: 'Every call-out becomes one honest line.' },
+    absorbed:   { label: 'Absorbed into every line', blurb: 'Fee spread across the prices. Per-unit prices stop being true.' },
+    schedule:   { label: 'Package front, priced schedule', blurb: 'Clean front, full schedule underneath.' },
+    scope:      { label: 'Scope of works',   blurb: 'Every item with a cost against it.' }
+  };
+  const DEFAULT_FORMAT = 'packages';
+
+  const isAtt = i => !!i.attendance;
+  const qtyTag = i => i.qty && i.qty !== 1
+    ? ` <span class="qty">× ${esc(i.qty)}${i.hourly ? ' hrs' : ''}</span>` : '';
+  const incLine = i => i.desc ? `<span class="inc">${esc(i.desc)}</span>` : '';
+  const sum = a => a.reduce((t, i) => t + (i.amount || 0), 0);
+  const svcRow = s => `<tr class="svc"><td>${esc(s.name)}${
+    s.when ? ` <span class="qty">· ${esc(s.when)}</span>` : ''}</td><td class="num"></td></tr>`;
+  const tbl = (heading, body, cls) => `<div class="fo-tbl ${cls || ''}"><table>
       <thead><tr><th>${esc(heading)}</th><th class="num" style="width:120px">AMOUNT</th></tr></thead>
-      <tbody>${ctx.services.map(s => `
-        <tr class="svc"><td>${esc(s.name)}${s.when ? ` <span class="qty">· ${esc(s.when)}</span>` : ''}</td>
-          <td class="num"></td></tr>
-        ${(s.items || []).map(i => `<tr class="item">
-          <td>${esc(i.name)}${i.qty && i.qty !== 1 ? ` <span class="qty">× ${esc(i.qty)}${i.hourly ? ' hrs' : ''}</span>` : ''}</td>
-          <td class="num">${plain(i.amount)}</td></tr>`).join('')}
-      `).join('')}
+      <tbody>${body}</tbody></table></div>`;
+
+  /* Spread `extra` across `items` in proportion to what they already
+     cost, putting any leftover cent on the largest, so the lines still
+     add up to the total exactly. */
+  function spread(items, extra) {
+    const base = sum(items);
+    if (!items.length || extra <= 0) return items.map(i => ({ ...i }));
+    const out = items.map(i => ({ ...i,
+      amount: base ? Math.round(i.amount + extra * (i.amount / base))
+                   : Math.round(i.amount + extra / items.length) }));
+    const drift = (base + extra) - sum(out);
+    if (drift) {
+      const big = out.reduce((a, b) => (b.amount > a.amount ? b : a), out[0]);
+      big.amount += drift;
+    }
+    return out;
+  }
+
+  /* Fold every attendance charge into the work lines, section by
+     section — a cleaning call-out belongs on the cleaning lines, not
+     spread across a move. A section holding nothing but a charge has
+     no lines of its own to carry it, so that money joins a job-wide
+     pool and goes onto every work line there is.
+
+     Returns the services with attendance lines removed and the work
+     lines carrying the money, still summing to the same total. Shared
+     by the two formats that hide the charge, so neither can drift from
+     the other or lose a cent. */
+  function foldAttendance(services) {
+    const out = services.map(s => ({ ...s,
+      work: (s.items || []).filter(i => !isAtt(i)).map(i => ({ ...i })),
+      att: sum((s.items || []).filter(isAtt)) }));
+    let pool = 0;
+    out.forEach(s => {
+      if (s.work.length) { s.work = spread(s.work, s.att); s.att = 0; }
+      else { pool += s.att; s.att = 0; }
+    });
+    if (pool) {
+      const all = out.flatMap(s => s.work);
+      if (!all.length) return { services: out, orphaned: pool };
+      const moved = spread(all, pool);
+      let n = 0;
+      out.forEach(s => { s.work = s.work.map(() => moved[n++]); });
+    }
+    return { services: out, orphaned: 0 };
+  }
+
+  /* 1 — Scoped packages. The charge disappears into the price of the
+     service it belongs to and the priced rows carry their inclusions
+     instead of a list of fees. */
+  function fmtPackages(ctx, heading) {
+    const { services, orphaned } = foldAttendance(ctx.services);
+    /* Nothing but attendance charges on the whole job: there is no
+       service to fold them into, and leaving them off would take the
+       money off a document that still totals it. Shown for what they
+       buy instead, which is the next most honest shape. */
+    if (orphaned) return fmtAttendance(ctx, heading);
+    return tbl(heading, services.map(s => s.work.length
+      ? svcRow(s) + s.work.map(i => `<tr class="item">
+          <td>${esc(i.name)}${qtyTag(i)}${incLine(i)}</td>
+          <td class="num">${plain(i.amount)}</td></tr>`).join('')
+      : '').join(''));
+  }
+
+  /* 2 — One attendance line. Smallest change from what goes out today:
+     the fees become one line that says what it is for. */
+  function fmtAttendance(ctx, heading) {
+    const all = ctx.services.flatMap(s => s.items || []);
+    const att = all.filter(isAtt);
+    const body = ctx.services.map(s => svcRow(s) + (s.items || [])
+      .filter(i => !isAtt(i))
+      .map(i => `<tr class="item"><td>${esc(i.name)}${qtyTag(i)}${incLine(i)}</td>
+        <td class="num">${plain(i.amount)}</td></tr>`).join('')).join('')
+      + (att.length ? `<tr class="svc"><td>Site attendance</td><td class="num"></td></tr>
+        <tr class="item"><td>Crews, vehicles, equipment and materials to site and away again
+          <span class="inc">One charge for the whole job, however many visits it takes.</span></td>
+          <td class="num">${plain(sum(att))}</td></tr>` : '');
+    return tbl(heading, body);
+  }
+
+  /* 3 — Absorbed into every line. Dan's own idea. It hides the fee at
+     the cost of the per-unit prices being true, and the document says
+     so rather than quietly pretending otherwise. */
+  function fmtAbsorbed(ctx, heading) {
+    const { services, orphaned } = foldAttendance(ctx.services);
+    /* With no work to absorb into there is nothing to hide the charge
+       inside, and dropping it would take the money off the page while
+       leaving it in the total — the document would not add up. */
+    if (orphaned) return fmtAttendance(ctx, heading);
+    const any = ctx.services.flatMap(s => s.items || []).some(isAtt);
+    return tbl(heading, services.map(s => s.work.length
+      ? svcRow(s) + s.work.map(i => `<tr class="item">
+          <td>${esc(i.name)}${qtyTag(i)}${incLine(i)}</td>
+          <td class="num">${plain(i.amount)}</td></tr>`).join('')
+      : '').join(''))
+      + (any ? `<div class="fo-small" style="margin-top:8px">Prices above include
+        everything needed to carry out the work, including getting crews and equipment to the
+        property.</div>` : '');
+  }
+
+  /* 4 — Package front, priced schedule. The front page reads as
+     packages; the schedule underneath prices every line. */
+  function fmtSchedule(ctx, heading) {
+    const folded = foldAttendance(ctx.services);
+    const front = tbl(heading, folded.services.map(s => {
+      /* Only the folded work. A section left with nothing is handled
+         once, below, or its money would be printed twice. */
+      const rows = s.work;
+      if (!rows.length) return '';
+      return `<tr class="svc"><td>${esc(s.name)}${s.when ? ` <span class="qty">· ${esc(s.when)}</span>` : ''}</td>
+        <td class="num">${plain(sum(rows))}</td></tr>
+        <tr class="item"><td colspan="2"><span class="inc">${
+          esc(rows.map(i => i.desc || i.name + (i.qty && i.qty !== 1 ? ` × ${i.qty}` : '')).join('. '))}.</span></td></tr>`;
+    }).join('')
+      /* A charge with no work anywhere to carry it still has to appear,
+         or the front page does not add up to the total under it. */
+      + (folded.orphaned ? `<tr class="svc"><td>Site attendance</td>
+        <td class="num">${plain(folded.orphaned)}</td></tr>
+        <tr class="item"><td colspan="2"><span class="inc">Crews, vehicles, equipment and
+          materials to site and away again.</span></td></tr>` : ''));
+    const sched = `<div class="fo-tbl"><table>
+      <thead><tr><th>SCHEDULE OF WORKS</th><th class="num" style="width:120px">AMOUNT</th></tr></thead>
+      <tbody>${ctx.services.map(s => svcRow(s) + (s.items || []).map(i => `<tr class="item">
+        <td>${esc(isAtt(i) ? i.name + ' — crews and equipment to site' : i.name)}${qtyTag(i)}</td>
+        <td class="num">${plain(i.amount)}</td></tr>`).join('')).join('')}
       </tbody></table></div>`;
+    return front + sched;
+  }
+
+  /* 5 — Scope of works. What Anne asked for: every item with a cost
+     against it, each section subtotalled, the fee named for what it
+     buys and shown once at the end. */
+  function fmtScope(ctx, heading) {
+    const all = ctx.services.flatMap(s => s.items || []);
+    const att = all.filter(isAtt);
+    const body = ctx.services.map((s, n) => {
+      const work = (s.items || []).filter(i => !isAtt(i));
+      if (!work.length) return '';
+      return `<tr class="svc"><td>${n + 1} &nbsp;${esc(s.name)}${
+        s.when ? ` <span class="qty">· ${esc(s.when)}</span>` : ''}</td><td class="num"></td></tr>`
+        + work.map(i => `<tr class="item">
+          <td>${esc(i.name)}${qtyTag(i)}${incLine(i)}</td>
+          <td class="num">${plain(i.amount)}</td></tr>`).join('')
+        + `<tr class="sub"><td>${esc(s.name)}</td><td class="num">${plain(sum(work))}</td></tr>`;
+    }).join('')
+      + (att.length ? `<tr class="svc"><td>${ctx.services.length + 1} &nbsp;Site attendance</td>
+        <td class="num"></td></tr>
+        <tr class="item"><td>Crews, vehicles, equipment and materials to site and away again
+          <span class="inc">One charge for the whole job, however many visits it takes.</span></td>
+          <td class="num">${plain(sum(att))}</td></tr>` : '');
+    return tbl(heading, body, 'fo-scope');
+  }
+
+  const SHAPE = { packages: fmtPackages, attendance: fmtAttendance,
+    absorbed: fmtAbsorbed, schedule: fmtSchedule, scope: fmtScope };
+
+  function serviceTable(ctx, heading) {
+    return (SHAPE[ctx.format] || SHAPE[DEFAULT_FORMAT])(ctx, heading);
   }
 
   function totals(ctx, rows, grandLabel, grandValue, after) {
@@ -450,6 +649,12 @@ const Docs = (() => {
 
   return {
     TYPES,
+    FORMATS, DEFAULT_FORMAT,
+    /* Which document types the format actually changes. A receipt and a
+       credit note say what was paid or given back, not how the job was
+       scoped, so offering a choice on those would be a choice that
+       changes nothing. */
+    FORMATTABLE: ['estimate', 'quote', 'invoice'],
     CSS,
     /* The one entry point. ctx is a snapshot — see data.js buildCtx. */
     render(type, ctx) {

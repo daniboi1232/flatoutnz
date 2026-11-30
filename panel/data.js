@@ -663,8 +663,15 @@ const Data = (() => {
       /* `us` and `cat` are locked with the rate, so what counts as our
          own labour on this job is settled now and cannot be changed
          later by editing the rate card. */
+      /* The customer-facing wording and the attendance flag freeze with
+         the rate for the same reason the rate does: a document that
+         went out describing a bedroom clean one way must not start
+         describing it another way because the rate card was reworded
+         afterwards. */
       if (i) frozen[iid] = { id: i.id, name: i.name, unit: i.unit, type: i.type, rate: i.rate,
-        section: i.section, us: isUsContractor(s.contractorId), cat: itemCat(i) };
+        section: i.section, us: isUsContractor(s.contractorId), cat: itemCat(i),
+        ...(i.desc ? { desc: i.desc } : {}),
+        ...(i.attendance ? { attendance: true } : {}) };
     });
     s.frozen = frozen;
   }
@@ -1234,6 +1241,12 @@ const Data = (() => {
       job: { id: job.id, address: job.cust.address, date: job.cust.moveDate },
       seen: !!(job.cust.address && job.cust.moveDate),
       services: itemiseJob(job),
+      /* Which of the five shapes this document takes. Frozen with the
+         rest of the snapshot, so reprinting an estimate issued as a
+         scope of works does not quietly turn it into packages because
+         the job's preference moved on since. */
+      format: Docs.FORMATS[opts.format] ? opts.format
+        : (Docs.FORMATS[job.docFormat] ? job.docFormat : Docs.DEFAULT_FORMAT),
       total: plan.total,
       payment: plan,
       voided: false
@@ -1254,6 +1267,11 @@ const Data = (() => {
         if (!i || !q) return;
         rows.push({ key: k, name: i.name, qty: q, hourly: i.type === 'hourly',
           fixed: isFixedLine(i), own: isOneOff(i) ? oneOffComm(i) : null,
+          /* Both come off the frozen line, not the live rate card, so
+             a document reprinted in six months says what it said when
+             it went out. */
+          desc: i.desc || '', attendance: !!i.attendance,
+          unit: i.unit || '',
           cost: q * i.rate, amount: 0 });
       });
     });
@@ -1312,7 +1330,13 @@ const Data = (() => {
     ensurePortal(job);
     const no = nextDocNo(type);
     const plan = paymentPlan(job);
-    const ctx = buildCtx(job, type, { no, ctx: documentExtras(job, type, plan, extra) }, byOwner);
+    /* The format chosen for this document sticks to the job, so the
+       next one on the same customer comes up the same way — a property
+       manager who got a scope of works does not get packages next. */
+    if (extra.format && Docs.FORMATS[extra.format] &&
+        Docs.FORMATTABLE.includes(type)) job.docFormat = extra.format;
+    const ctx = buildCtx(job, type, { no, format: extra.format,
+      ctx: documentExtras(job, type, plan, extra) }, byOwner);
     // Frozen means frozen: the stylesheet travels with the document,
     // so it still renders exactly like this when docs.js has moved on.
     const html = '<style>' + Docs.CSS + '</style>' + Docs.render(type, ctx);
@@ -2814,12 +2838,23 @@ const Data = (() => {
       contractors = contractors.filter(c => c.id !== id);
       removeRecord('contractor', id);
     },
-    addRateItem(cid, { section, name, unit, type, rate, cat }) {
+    addRateItem(cid, { section, name, unit, type, rate, cat, desc, attendance }) {
       const c = getContractor(cid);
       /* Pass-through unless told otherwise. A new item wrongly counted
          as our own labour would overstate the partners' profit, which
          is the error worth avoiding. */
       const i = { id: 'i' + rid(), section, name, unit, type, rate: Math.max(0, Number(rate) || 0) };
+      /* What the customer is told this line buys, in their language —
+         "walls spot-cleaned, skirtings and door frames, wardrobes
+         inside and out" rather than "Bedroom". The documents that
+         explain a job read this; the ones that just price it ignore it. */
+      if (desc) i.desc = String(desc).slice(0, 400);
+      /* A charge for turning up rather than for work done: a call-out
+         fee, a minimum charge, a truck to site. These are what the
+         customer queries — "$400 to come out and do the job" — so the
+         formats need to know which lines they are in order to fold
+         them in, group them, or name them honestly. */
+      if (attendance) i.attendance = true;
       if (c && c.isUs) i.cat = cat === 'labour' ? 'labour' : 'pass';
       c.items.push(i);
       saveContractor(c);
@@ -2837,6 +2872,33 @@ const Data = (() => {
       if (!i) return { error: 'That rate item no longer exists.' };
       if (!ITEM_CATS[cat]) return { error: 'Choose our labour or pass-through.' };
       i.cat = cat;
+      saveContractor(c);
+      return { item: i };
+    },
+
+    /* What this line buys, told to the customer. Jobs already priced
+       keep the wording they froze: a document that went out saying one
+       thing must not start saying another because the rate card was
+       tidied up afterwards. */
+    setItemDesc(cid, iid, desc) {
+      const c = getContractor(cid);
+      if (!c) return { error: 'That contractor no longer exists.' };
+      const i = getRateItem(cid, iid);
+      if (!i) return { error: 'That rate item no longer exists.' };
+      const t = String(desc || '').trim().slice(0, 400);
+      if (t) i.desc = t; else delete i.desc;
+      saveContractor(c);
+      return { item: i };
+    },
+
+    /* Whether this line is a charge for turning up rather than for
+       work done. */
+    setItemAttendance(cid, iid, on) {
+      const c = getContractor(cid);
+      if (!c) return { error: 'That contractor no longer exists.' };
+      const i = getRateItem(cid, iid);
+      if (!i) return { error: 'That rate item no longer exists.' };
+      if (on) i.attendance = true; else delete i.attendance;
       saveContractor(c);
       return { item: i };
     },
