@@ -839,7 +839,7 @@ function vJob(j) {
     </form>` : ''}
     ${ui.confirmDelete === j.id ? `<div class="formbox">
       <p class="small"><b>Delete ${esc(j.cust.name)} (${j.id}) for good?</b></p>
-      <p class="small muted">Everything goes — the walk-through, the job orders, the notes and the photos. There is no undo. If you just want it out of the way, mark it lost or cancelled instead.</p>
+      <p class="small muted">The walk-through, the job orders, the notes and the photos all go, and there is no undo. Anything already issued to the customer — invoices, receipts, credit notes — is kept: it has been out of the building and deleting the job is not a way to unsay it. If you just want this out of the way, mark it lost or cancelled instead.</p>
       <div class="chips"><button class="btn sm" style="background:var(--red)" data-act="reallyDelJob" data-id="${j.id}">Yes, delete it</button><button class="btn sm ghost" data-act="cancelDelete">Keep it</button></div>
     </div>` : ''}
     <p class="small muted" style="margin-top:10px">Standby, lost and cancelled jobs keep their record but drop out of your pipeline. Nothing on standby is ever deleted on its own \u2014 Home asks you once their date comes round. Deleting cannot be undone.</p>
