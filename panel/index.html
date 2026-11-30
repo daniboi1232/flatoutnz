@@ -1075,7 +1075,12 @@ function docsCard(j) {
   const priced = !!Data.jobCost(j) || !!j.pricedTotal;
   const bankReady = Data.bankReady();
   const portal = j.portal || null;
-  const hasQuote = !!Data.latestDocument(j.id, 'quote');
+  /* Quotes go out of Zoho, not out of here, so most jobs never carry a
+     quote document — the panel records that one was sent instead. This
+     gate read the document alone and so told you to "send a quote
+     first" on a job whose quote had gone out days ago, while the stage
+     card happily offered the invoice on the same screen. */
+  const hasQuote = !!Data.latestDocument(j.id, 'quote') || !!j.quoteSentAt;
 
   const canIssue = t => {
     /* A staff session holds no rates at all — the server does not send
@@ -2437,7 +2442,12 @@ function refundSection(j) {
         s.note ? `: ${esc(s.note)}` : ''}.
         <button class="linkbtn" data-act="unsettle" data-id="${j.id}">Undo</button></p>`;
     }
-    if (!raw) return '';
+    /* raw is the figure to quote; whether anything is owed at all is
+       owingOn's call, and on a cancelled job that is nothing — the job
+       is worth what was kept. Offering to settle a debt the panel has
+       already decided does not exist is how this box ended up on a
+       cancelled job next to the income it had just booked. */
+    if (!raw || !Data.outstanding(j.id)) return '';
     return `<div class="formbox" style="margin-top:10px">
       <p class="small"><b>${money(raw)} still shows as owing on this job.</b></p>
       <p class="small muted">If you have settled up with them — a refund you agreed on the phone, or a few dollars you are not going to chase — say so here. It stops the job being chased and lets it sign off, and it goes in the history with your name on it.</p>
