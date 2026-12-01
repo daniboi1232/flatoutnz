@@ -993,6 +993,34 @@ function standDownRow(j, p) {
   </form>`;
 }
 
+/* What has gone out to this contractor, on the job itself. Same form
+   and same rules as the Money page's list — this is the view you want
+   standing in front of the job, that one is the view you want when you
+   sit down to pay everybody. */
+function poPayRow(j, p) {
+  if (p.status !== 'accepted' && p.status !== 'done') return '';
+  const owed = Data.poOwedOn(j.id, p.no);
+  if (!owed && !Data.poPaidTotal(j.id, p.no)) return '';
+  const paid = Data.poPaidTotal(j.id, p.no);
+  const left = Data.poLeftToPay(j.id, p.no);
+  const open = ui.payPo && ui.payPo.jobId === j.id && ui.payPo.po === p.no;
+  const r = { jobId: j.id, po: p.no, contractor: cName(p.contractorId),
+    owed, paid, amount: left };
+  return `<div class="small" style="margin-top:8px">
+    ${left === 0
+      ? `<b style="color:var(--teal)">Paid in full</b> — ${money(paid)} went out${
+          paid > owed ? `, ${money(paid - owed)} more than the order` : ''}.`
+      : paid > 0
+        ? `<b>${money(paid)} of ${money(owed)} paid.</b> ${money(left)} still to go.`
+        : `<b>Not paid yet.</b> ${money(owed)} owed to them.`}
+    ${canPay()
+      ? ` <button class="linkbtn" data-act="payPo" data-id="${j.id}" data-po="${p.no}">${
+          open ? 'Close' : (left === 0 ? 'Record another payment' : 'Record a payment')}</button>`
+      : ''}
+  </div>
+  ${open ? payPoForm(r) : ''}`;
+}
+
 function posCard(j) {
   return `<section class="card"><div class="card-head"><h3>Job orders</h3><span class="eyebrow">You send these · record their answer</span></div><div class="rows">
   ${j.pos.map(p => {
@@ -1020,6 +1048,7 @@ function posCard(j) {
     </div>` : ''}
     ${p.status === 'accepted' && j.status !== 'cancelled' ? `<div class="chips"><button class="btn sm ghost" data-act="poDone" data-id="${j.id}" data-po="${p.no}">They've finished it</button></div>` : ''}
     ${j.status === 'cancelled' && (p.status === 'accepted' || p.status === 'done') ? standDownRow(j, p) : ''}
+    ${poPayRow(j, p)}
     ${p.status === 'awaiting' || p.status === 'accepted' ? `<button class="linkbtn" data-act="poFix" data-id="${j.id}" data-po="${p.no}">Something changed \u2014 re-issue this order</button>` : ''}
     ${ui.poFixFor === p.no ? `<form class="formbox" data-form="poFix" data-id="${j.id}" data-po="${p.no}">
       <p class="small"><b>Re-issue ${p.no} to ${esc(cName(p.contractorId))}</b></p>
@@ -1958,12 +1987,14 @@ function cashCard() {
   return `<section class="card"><div class="card-head"><h3>Cash position</h3>
     <span class="eyebrow">Right now</span></div>
   <div class="stat-row" style="margin-top:12px">
-    <div class="stat"><span class="small muted">Banked</span><b>${money(c.banked)}</b></div>
+    <div class="stat"><span class="small muted">Taken in from customers</span><b>${money(c.banked)}</b></div>
+    <div class="stat"><span class="small muted">Paid out to contractors</span><b>${money(c.paidOut)}</b></div>
     <div class="stat"><span class="small muted">Customers owe you</span><b>${money(c.owedToYou)}</b></div>
-    <div class="stat"><span class="small muted">You owe contractors</span><b>${money(c.owedByYou)}</b></div>
+    <div class="stat"><span class="small muted">You still owe contractors</span><b>${money(c.owedByYou)}</b></div>
     <div class="stat" style="background:${tight ? 'var(--red-wash)' : 'var(--teal-wash)'}">
       <span class="small muted">Left if nobody pays you</span><b>${money(c.worstCase)}</b></div>
   </div>
+  <p class="small muted" style="margin-top:8px">You are holding <b>${money(c.inHand)}</b> — what customers have paid you, less what has gone out to contractors.</p>
   <p class="small muted" style="margin-top:12px">${tight
     ? `<b style="color:var(--red)">You owe contractors more than you're holding.</b> Under the principal model they get paid whether or not the customer does, so that gap is real money you'd have to find. ${c.dueThisWeek ? `${money(c.dueThisWeek)} of it falls due within a week.` : ''}`
     : `Covered even if every customer paid late. ${c.dueThisWeek ? `${money(c.dueThisWeek)} due to contractors within a week.` : 'Nothing due to contractors this week.'}`}</p>
@@ -2002,23 +2033,88 @@ function debtorsCard() {
    purpose: under the principal model these are owed regardless. */
 function payablesCard() {
   const p = Data.payables();
-  if (!p.rows.length) return '';
-  return `<section class="card"><div class="card-head"><h3>What you owe contractors</h3>
-    <span class="eyebrow">${money(p.total)}${p.overdue ? ` · ${money(p.overdue)} overdue` : ''}</span></div>
-  <p class="small muted" style="margin-top:4px">From accepted job orders, on each contractor's own terms. Owed whether or not the customer has paid you.</p>
-  <div class="tablewrap" style="margin-top:12px"><table>
-    <thead><tr><th>Contractor</th><th>For</th><th>Due</th><th class="num">Amount</th></tr></thead>
-    <tbody>${p.rows.map(r => `<tr>
-      <td><b>${esc(r.contractor)}</b><br><span class="small muted">${esc(r.po)}</span></td>
+  if (!p.rows.length) return `<section class="card"><div class="card-head">
+    <h3>What you owe contractors</h3><span class="eyebrow">nothing outstanding</span></div>
+    <p class="small muted" style="margin-top:4px">Every accepted job order has been paid.</p></section>`;
+
+  /* Finished work first — that is the list you sit down with to pay
+     people. Then the overdue, then by date. */
+  const rows = p.rows.slice().sort((a, b) =>
+    (b.done - a.done) || (b.overdue - a.overdue) || String(a.due).localeCompare(String(b.due)));
+  const doneCount = rows.filter(r => r.done).length;
+
+  const payRow = r => {
+    const open = ui.payPo && ui.payPo.jobId === r.jobId && ui.payPo.po === r.po;
+    return `<tr${r.done ? ' class="hi"' : ''}>
+      <td><b>${esc(r.contractor)}</b><br><span class="small muted">${esc(r.po)}${
+        r.done ? ' · <b style="color:var(--teal)">job complete</b>' : ''}</span></td>
       <td>${esc(r.service)} — ${esc(r.customer)}<br><span class="small muted">${esc(r.jobId)}${
         r.cancelled ? ' · job cancelled' : ''}${r.fee ? ' · cancellation fee' : ''}</span></td>
       <td>${fdOr(r.due)}${r.overdue ? ' <span class="pill p-bad">Overdue</span>' : ''}</td>
-      <td class="num">${money(r.amount)}${r.unsettled
-        ? '<br><span class="small" style="color:var(--red)">not settled</span>' : ''}</td></tr>`).join('')}
-      <tr class="total"><td colspan="3">Total owed</td><td class="num">${money(p.total)}</td></tr>
+      <td class="num">${money(r.amount)}${r.part
+        ? `<br><span class="small muted">${money(r.paid)} of ${money(r.owed)} paid</span>` : ''}${
+        r.unsettled ? '<br><span class="small" style="color:var(--red)">not settled</span>' : ''}</td>
+      <td class="num">${canPay()
+        ? `<button class="btn sm${r.done ? '' : ' ghost'}" data-act="payPo" data-id="${r.jobId}" data-po="${esc(r.po)}">${
+            open ? 'Close' : 'Paid them'}</button>`
+        : '<span class="small muted">partner only</span>'}</td></tr>
+    ${open ? `<tr><td colspan="5">${payPoForm(r)}</td></tr>` : ''}`;
+  };
+
+  return `<section class="card"><div class="card-head"><h3>What you owe contractors</h3>
+    <span class="eyebrow">${money(p.total)}${p.overdue ? ` · ${money(p.overdue)} overdue` : ''}</span></div>
+  <p class="small muted" style="margin-top:4px">What is still to pay on accepted job orders, on each contractor's own terms. Owed whether or not the customer has paid you. Record a payment here and it comes off this list.</p>
+  ${doneCount ? `<p class="small" style="margin-top:8px"><b>${doneCount} ${
+    doneCount === 1 ? 'order is' : 'orders are'} on a job marked complete</b> — those are the ones to sign off first.</p>` : ''}
+  <div class="tablewrap" style="margin-top:12px"><table>
+    <thead><tr><th>Contractor</th><th>For</th><th>Due</th><th class="num">Still to pay</th><th></th></tr></thead>
+    <tbody>${rows.map(payRow).join('')}
+      <tr class="total"><td colspan="3">Total still to pay</td><td class="num">${money(p.total)}</td><td></td></tr>
     </tbody></table></div>
   ${p.thisWeek ? `<p class="small muted" style="margin-top:10px"><b>${money(p.thisWeek)}</b> falls due within the next seven days.</p>` : ''}
   </section>`;
+}
+
+/* Paying a contractor is money going out, so it is a partner's call —
+   the same test the rest of the money screens use. The server refuses
+   it regardless of what a browser sends, because a staff write never
+   touches a job's orders. */
+const canPay = () => Data.can(owner(), 'costs');
+
+/* The one form, used from the Money page and from the job itself, so
+   there is only one set of rules about what a contractor payment is. */
+function payPoForm(r) {
+  const left = r.amount;
+  const paid = Data.poPayments(r.jobId, r.po);
+  return `<div class="formbox" data-form="paypo">
+    <p class="small"><b>Pay ${esc(r.contractor)} on ${esc(r.po)}.</b>
+      ${money(r.owed)} ordered${r.paid ? `, ${money(r.paid)} already paid` : ''}, <b>${money(left)} to go</b>.
+      Only record this once the money has actually gone out.</p>
+    <div class="form-grid">
+      <div class="field"><label for="cp-amt">Amount paid (NZD)</label>
+        <input class="input" id="cp-amt" type="number" min="0" step="0.01" value="${left.toFixed(2)}"></div>
+      <div class="field"><label for="cp-on">Date it went out</label>
+        <input class="input" id="cp-on" type="date" value="${esc(Data.isoDate(Data.today()))}"></div>
+      <div class="field"><label for="cp-how">How</label>
+        <select class="select" id="cp-how">
+          <option>Bank transfer</option><option>Cash</option><option>Other</option>
+        </select></div>
+      <div class="field"><label for="cp-note">Note (optional)</label>
+        <input class="input" id="cp-note" type="text" maxlength="200" placeholder="Invoice number, month covered…"></div>
+    </div>
+    <p class="small muted">Pay it in instalments if you need to — storage is billed monthly against one order, so record each month as it goes out.</p>
+    <div class="chips" style="margin-top:10px">
+      <button class="btn sm" data-act="savePoPay" data-id="${r.jobId}" data-po="${esc(r.po)}">Record the payment</button>
+      <button class="btn sm ghost" data-act="payPo" data-id="${r.jobId}" data-po="${esc(r.po)}">Cancel</button>
+    </div>
+    ${paid.length ? `<div style="margin-top:12px">
+      <div class="small muted" style="margin-bottom:4px">Already paid on this order</div>
+      ${paid.map(x => `<div class="row small">
+        <span>${money(x.amount)} on ${fdOr(x.on)} · ${esc(x.method)} · by ${esc(x.by)}${
+          x.note ? ` · ${esc(x.note)}` : ''}</span>
+        <button class="linkbtn" data-act="unpayPo" data-id="${r.jobId}" data-po="${esc(r.po)}" data-pay="${esc(x.id)}">Remove</button>
+      </div>`).join('')}</div>` : ''}
+  </div>`;
 }
 
 /* Everything the business spends that is not a contractor. The form
@@ -2926,6 +3022,7 @@ function refreshJobs() {
   if (c) c.firstChild.textContent = `${filteredJobs().length} of ${Data.listJobs().length} jobs${c.querySelector('button') ? ' · ' : ''}`;
 }
 const focus = id => setTimeout(() => document.getElementById(id)?.focus());
+const val = id => ((document.getElementById(id) || {}).value || '');
 
 /* Hand the browser a file. A BOM goes on the front so Excel opens it as
    UTF-8 rather than mangling anything with an accent in it. */
@@ -2982,6 +3079,35 @@ document.addEventListener('click', e => {
       if (Docs.FORMATTABLE.includes(d.t)) { ui.pickFormat = { id: d.id, t: d.t }; render(); }
       else issueNow(d.id, d.t, null);
       break;
+    case 'payPo': {
+      if (!canPay()) { toast('A partner records contractor payments'); break; }
+      const same = ui.payPo && ui.payPo.jobId === d.id && ui.payPo.po === d.po;
+      ui.payPo = same ? null : { jobId: d.id, po: d.po };
+      render();
+      if (!same) focus('cp-amt');
+      break; }
+    case 'savePoPay': {
+      if (!canPay()) { toast('A partner records contractor payments'); break; }
+      const res = Data.payContractor(d.id, d.po, {
+        amount: val('cp-amt'), on: val('cp-on'),
+        method: val('cp-how'), note: val('cp-note')
+      }, owner());
+      if (res.error) { toast(res.error); break; }
+      ui.payPo = null;
+      toast(res.left === 0
+        ? `${money(res.paid)} recorded — ${esc(d.po)} paid in full`
+        : `${money(res.paid)} recorded — ${money(res.left)} still to go`);
+      /* Said out loud rather than refused: storage runs longer than the
+         order it was written against, so paying more is legitimate and
+         a typo looks exactly the same. */
+      if (res.over) toast(`That is ${money(res.over)} more than ${esc(d.po)} was for`);
+      render(); break; }
+    case 'unpayPo': {
+      if (!canPay()) { toast('A partner records contractor payments'); break; }
+      const res = Data.unpayContractor(d.id, d.po, d.pay, owner());
+      if (res.error) { toast(res.error); break; }
+      toast('Payment removed — it is owed again');
+      render(); break; }
     case 'closeFormat': ui.pickFormat = null; render(); break;
     case 'useFormat': {
       const picked = document.querySelector('#fmtpick input[name="fmt"]:checked');

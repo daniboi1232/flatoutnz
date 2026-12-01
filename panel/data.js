@@ -1196,6 +1196,17 @@ const Data = (() => {
     return full;
   }
 
+  /* What has actually gone out to a contractor on this order. Kept as
+     a list rather than a flag, because storage is billed monthly and a
+     single order gets paid several times over a summer. */
+  const poPaid = (j, p) => (p.paid || [])
+    .reduce((t, x) => t + (Number(x.amount) || 0), 0);
+
+  /* What is still to pay. Storage can run longer than the order was
+     written for, so paying more than the order is legitimate and shows
+     as nothing outstanding rather than a negative. */
+  const poLeft = (j, p) => Math.max(0, poOwed(j, p) - poPaid(j, p));
+
   /* The rate item a frozen line came from. Ids survive, so that is the
      first try; a renamed or re-created item is matched on name and
      section instead. Only the CATEGORY is ever taken from here — the
@@ -2008,6 +2019,103 @@ const Data = (() => {
       saveJobRecord(j);
       return { job: j, owing: rawOwing(j) };
     },
+
+    /* ---------- paying contractors ---------------------------------------
+       Until this existed the panel said you owed a contractor the full
+       amount for ever, however much had gone out, so "You owe
+       contractors" was wrong the moment you paid anybody and there was
+       no record of who had been paid.
+
+       Several payments per order on purpose: storage is billed monthly
+       against one order. One full payment is the same thing with a
+       single entry. */
+    payContractor(jobId, poNo, { amount, on, method, note } = {}, byOwner) {
+      const j = getJob(jobId);
+      if (!j) return { error: 'That job no longer exists.' };
+      const p = findPo(j, poNo);
+      if (!p) return { error: 'That job order no longer exists.' };
+
+      const amt = Math.round((Number(amount) || 0) * 100) / 100;
+      if (!isFinite(amt) || amt <= 0) return { error: 'Enter an amount above $0.' };
+      if (amt > 100000) return { error: 'That looks wrong. Enter it in dollars, not cents.' };
+
+      /* Matched whole, not truncated: cutting a bad value down to ten
+         characters is how nonsense gets accepted quietly. */
+      const when = on ? String(on).trim() : isoDate(today());
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(when)) return { error: 'Pick the date it went out.' };
+      /* Checked by round trip, not by parsing alone: a Date rolls over,
+         so 2026-13-45 parses happily into February and would be stored
+         as a real date nobody typed. */
+      const d = parseDate(when);
+      if (!d || isoDate(d) !== when) return { error: 'That is not a real date.' };
+
+      const how = ['Bank transfer', 'Cash', 'Other'].includes(method) ? method : 'Bank transfer';
+      const owed = poOwed(j, p);
+      const before = poPaid(j, p);
+
+      p.paid = p.paid || [];
+      p.paid.push({ id: 'cp' + rid(), amount: amt, on: when, method: how,
+        by: byOwner, note: String(note || '').slice(0, 200) });
+
+      const after = before + amt;
+      const c = getContractor(p.contractorId);
+      const who = c ? c.name : 'contractor';
+      j.log.push(`${fmtMoney(amt)} paid to ${who} on ${p.no} by ${byOwner}` +
+        (after >= owed && owed > 0 ? ' — paid in full' : owed > 0
+          ? ` — ${fmtMoney(Math.max(0, owed - after))} still to go` : '') +
+        (note ? `: ${String(note).slice(0, 200)}` : ''));
+      saveJobRecord(j);
+      return { job: j, po: p, paid: after, owed,
+        left: poLeft(j, p),
+        /* Flagged rather than refused: a storage order paid over several
+           months legitimately exceeds what the order was written for. */
+        over: after > owed ? Math.round((after - owed) * 100) / 100 : 0 };
+    },
+
+    /* One tap to record, one to take it back. */
+    unpayContractor(jobId, poNo, payId, byOwner) {
+      const j = getJob(jobId);
+      if (!j) return { error: 'That job no longer exists.' };
+      const p = findPo(j, poNo);
+      if (!p) return { error: 'That job order no longer exists.' };
+      const x = (p.paid || []).find(y => y.id === payId);
+      if (!x) return { error: 'That payment is no longer there.' };
+      p.paid = p.paid.filter(y => y.id !== payId);
+      const c = getContractor(p.contractorId);
+      j.log.push(`${fmtMoney(x.amount)} paid to ${c ? c.name : 'contractor'} on ` +
+        `${p.no} removed by ${byOwner} — it is owed again`);
+      saveJobRecord(j);
+      return { job: j, left: poLeft(j, p) };
+    },
+
+    /* What this order is owed in the first place — the section cost,
+       or whatever the stand-down settled it at on a cancelled job. */
+    poOwedOn(jobId, poNo) {
+      const j = getJob(jobId);
+      const p = j && findPo(j, poNo);
+      return p ? poOwed(j, p) : 0;
+    },
+    poPaidTotal(jobId, poNo) {
+      const j = getJob(jobId);
+      const p = j && findPo(j, poNo);
+      return p ? poPaid(j, p) : 0;
+    },
+    poLeftToPay(jobId, poNo) {
+      const j = getJob(jobId);
+      const p = j && findPo(j, poNo);
+      return p ? poLeft(j, p) : 0;
+    },
+    poPayments(jobId, poNo) {
+      const j = getJob(jobId);
+      const p = j && findPo(j, poNo);
+      return p ? (p.paid || []).slice().sort((a, b) =>
+        String(a.on).localeCompare(String(b.on))) : [];
+    },
+
+    /* Everything paid out to contractors, all time. The counterpart to
+       what customers have paid in. */
+    paidOutTotal: () => jobs.reduce((t, j) =>
+      t + (j.pos || []).reduce((s, p) => s + poPaid(j, p), 0), 0),
 
     isInstalmentPaid: (jobId, key) => isInstalmentPaid(getJob(jobId), key),
     portalUrl,
@@ -3597,7 +3705,12 @@ const Data = (() => {
       jobs.filter(j => j.status === 'active' || j.status === 'cancelled').forEach(j => {
         livePos(j).filter(p => p.status === 'accepted' || p.status === 'done').forEach(p => {
           const c = getContractor(p.contractorId);
-          const amount = poOwed(j, p);
+          /* What is LEFT to pay, not what the order was for. This list
+             said you owed the full amount for ever, however much had
+             already gone out. */
+          const owed = poOwed(j, p);
+          const paid = poPaid(j, p);
+          const amount = Math.max(0, owed - paid);
           if (!amount) return;
           /* Their terms run from the job, since that is when they
              invoice. 1 month and 14 days are the two we offer. */
@@ -3606,7 +3719,8 @@ const Data = (() => {
           const due = new Date(base); due.setDate(due.getDate() + days);
           rows.push({ jobId: j.id, po: p.no, customer: j.cust.name,
             contractor: c ? c.name : 'Contractor removed', contractorId: p.contractorId,
-            service: sectionLabel(p.key), amount, due: isoDate(due),
+            service: sectionLabel(p.key), amount, owed, paid, due: isoDate(due),
+            part: paid > 0,
             overdue: due < now, done: p.status === 'done',
             cancelled: j.status === 'cancelled',
             /* Flagged when the job is cancelled and nobody has said yet
@@ -3633,12 +3747,18 @@ const Data = (() => {
         t + (j.payments || []).reduce((s, p) => s + Number(p.amount || 0), 0), 0);
       const owedToYou = this.agedDebtors().total;
       const owedByYou = this.payables();
-      return { banked, owedToYou,
+      /* Money that has actually left for contractors. Without this the
+         worst case was computed from customer money in against the full
+         contractor bill, counting payments already made on both sides
+         and flattering the figure. */
+      const paidOut = this.paidOutTotal();
+      const inHand = banked - paidOut;
+      return { banked, paidOut, inHand, owedToYou,
         owedByYou: owedByYou.total, dueThisWeek: owedByYou.thisWeek,
-        /* What is left if everyone you owe is paid and nobody who owes
-           you has yet. The pessimistic number, deliberately. */
-        worstCase: banked - owedByYou.total,
-        expected: banked + owedToYou - owedByYou.total };
+        /* What is left if everyone you still owe is paid and nobody who
+           owes you has yet. The pessimistic number, deliberately. */
+        worstCase: inHand - owedByYou.total,
+        expected: inHand + owedToYou - owedByYou.total };
     },
 
     /* ---------- vehicle log ---------------------------------------------
