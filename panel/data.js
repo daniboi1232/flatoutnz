@@ -3445,6 +3445,12 @@ const Data = (() => {
         note: 'Still the business’s money until it is spent. What is left over is owed back.' },
       return:  { label: 'Paid back in', dir: 1, needsWho: true,
         note: 'A partner putting money back, including what is left of a float.' },
+      /* The business settling up with a partner who paid for something
+         off their own card. Money out, and it clears what they are
+         owed — not a drawing, which is them taking profit. Keeping the
+         two apart is the whole point of tracking who has drawn what. */
+      reimburse: { label: 'Paid a partner back', dir: -1, needsWho: true,
+        note: 'Settling up for something they paid for themselves. Not a drawing — it is their own money coming back.' },
       fee:     { label: 'Bank fee or charge', dir: -1, needsWho: false,
         note: 'What the account does on its own. Nobody enters these until the balance will not line up.' }
     },
@@ -3500,9 +3506,13 @@ const Data = (() => {
         .reduce((t, m) => t + m.amount, 0);
       const back = movements.filter(m => m.who === name && m.kind === 'return')
         .reduce((t, m) => t + m.amount, 0);
+      /* Settling up for what they paid out of their own pocket clears
+         the debt, so it counts the same way a float does. */
+      const paidBack = movements.filter(m => m.who === name && m.kind === 'reimburse')
+        .reduce((t, m) => t + m.amount, 0);
       const theirs = expenses.filter(x => x.paidBy === name)
         .reduce((t, x) => t + Number(x.amount || 0), 0);
-      return Math.round((floats - back - theirs) * 100) / 100;
+      return Math.round((floats + paidBack - back - theirs) * 100) / 100;
     },
 
     partnerBalances() {
