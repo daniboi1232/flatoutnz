@@ -1187,7 +1187,12 @@ const Data = (() => {
      is the expensive mistake. */
   function poOwed(j, p) {
     const sec = j.sections[p.key];
-    const full = sec ? sectionCost(sec) : 0;
+    /* Your own time is never owed to anybody. The P&L has counted US
+       labour as partner profit since Dan's spec; the payables side had
+       not caught up, so a $150 job order to US showed $150 owed when
+       $90 of van hire was the only money that would ever leave. The
+       split is the same one the profit figures use. */
+    const full = sec ? sectionSplit(sec).pass : 0;
     if (j.status !== 'cancelled') return full;
     const s = p.standDown;
     if (!s) return full;
