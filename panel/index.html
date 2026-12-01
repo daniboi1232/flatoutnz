@@ -2001,6 +2001,78 @@ function cashCard() {
   </section>`;
 }
 
+/* The GST threshold, watched rather than remembered.
+
+   $60,000 of turnover in any twelve months and registration stops
+   being optional. The trap is that turnover is the WHOLE job price,
+   not the margin: a $600 job where $500 goes to a contractor counts
+   $600 towards the threshold while putting $100 in the business. So
+   the figure that matters is one nobody has a reason to look at, and
+   the panel is the only thing in a position to notice.
+
+   It warns from halfway, because registering changes what every rate
+   card has to say and is not a thing to find out about in arrears. */
+function gstThresholdCard() {
+  const g = Data.gstThreshold();
+  const peak = Math.max(1, ...g.monthly.map(m => m.amount));
+  const tone = { over: 'red', projected: 'orange', close: 'orange',
+    watch: 'teal', ok: 'teal' }[g.level];
+
+  const headline = {
+    over: `<b style="color:var(--red)">You have passed $60,000.</b> Registration is no longer
+      optional — IRD expects it within 21 days of the month you went over. Talk to your
+      accountant now, and read the note below before quoting anything else.`,
+    projected: `<b style="color:var(--orange)">On the last three months you would pass $60,000
+      inside a year.</b> That is the second half of the IRD test — you must register once you
+      <em>expect</em> to go over, not only once you have. Worth a conversation with your
+      accountant before the next busy month rather than after it.`,
+    close: `<b>You are within ${money(g.headroom)} of the threshold.</b> Decide how you want to
+      handle it before you get there, because registering changes every price on every rate card.`,
+    watch: `Past halfway. Nothing to do yet, but this is the number to keep an eye on.`,
+    ok: `Well clear of the threshold.`
+  }[g.level];
+
+  return `<section class="card"><div class="card-head"><h3>The GST threshold</h3>
+    <span class="eyebrow">Rolling 12 months</span></div>
+
+  <div class="stat-row" style="margin-top:12px">
+    <div class="stat" style="background:var(--${tone}-wash)">
+      <span class="small muted">Turnover, last 12 months</span><b>${money(g.rolling)}</b></div>
+    <div class="stat"><span class="small muted">Threshold</span><b>${money(g.limit)}</b></div>
+    <div class="stat"><span class="small muted">${g.headroom >= 0 ? 'Headroom left' : 'Over by'}</span>
+      <b>${money(Math.abs(g.headroom))}</b></div>
+    <div class="stat"><span class="small muted">A year at the recent rate</span>
+      <b>${money(g.projected)}</b></div>
+  </div>
+
+  <div style="margin-top:14px;height:10px;border-radius:6px;background:var(--line);overflow:hidden">
+    <div style="height:100%;width:${g.pct}%;background:var(--${tone})"></div>
+  </div>
+  <p class="small muted" style="margin-top:6px">${g.pct}% of the way there.</p>
+
+  <p class="small" style="margin-top:12px">${headline}</p>
+
+  <div class="tablewrap" style="margin-top:14px"><table>
+    <thead><tr><th>Month</th><th class="num">Turnover</th><th></th></tr></thead>
+    <tbody>${g.monthly.map(m => `<tr>
+      <td>${esc(m.label)}${m.partial ? ' <span class="small muted">part month</span>' : ''}</td>
+      <td class="num">${m.amount ? money(m.amount) : '—'}</td>
+      <td style="width:45%"><div style="height:8px;border-radius:4px;background:var(--line)">
+        <div style="height:100%;width:${Math.round((m.amount / peak) * 100)}%;border-radius:4px;background:var(--teal)"></div>
+      </div></td></tr>`).join('')}
+      <tr class="total"><td>Twelve months</td><td class="num">${money(g.rolling)}</td><td></td></tr>
+    </tbody></table></div>
+
+  <p class="small muted" style="margin-top:12px"><b>Turnover is the whole job, not what you keep.</b>
+    On a job you charge $600 for and pay a contractor $500 on, all $600 counts here even
+    though $100 reached you. That is why this number is so much larger than anything else
+    on this page, and why it can pass $60,000 in a year where the partnership made a few
+    thousand. Counted by job date, from ${esc(new Date(g.from + 'T00:00:00')
+      .toLocaleDateString('en-NZ', { day: 'numeric', month: 'long', year: 'numeric' }))}.
+    A working figure, not advice — your accountant decides.</p>
+  </section>`;
+}
+
 /* Everything that moves the bank balance and is neither a customer
    nor a contractor: a partner drawing their share, a float transferred
    out to spend, money handed back, a bank fee. Without these the
@@ -2618,6 +2690,7 @@ function vMoney() {
   </div>
 
   ${cashCard()}
+  ${gstOn ? '' : gstThresholdCard()}
   ${plCard()}
   ${debtorsCard()}
   ${payablesCard()}

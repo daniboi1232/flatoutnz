@@ -4053,6 +4053,105 @@ const Data = (() => {
       return { rows, total: rows.reduce((t, r) => t + r.thisYear, 0) };
     },
 
+    /* ---------- the GST threshold -------------------------------------
+       You must register for GST once turnover passes $60,000 in any
+       twelve months, or once you expect it to. Turnover is the WHOLE
+       job price the customer pays — not what the partnership keeps
+       after paying contractors. That distinction is the trap: on a job
+       where $500 of a $600 price goes straight to a contractor, the
+       threshold counts $600. So the panel has to watch the figure
+       nobody looks at, and say something well before it matters,
+       because registering is a decision with a lead time on it.
+
+       Dated by the job's move date — when the work was done. */
+    GST_THRESHOLD: 60000,
+
+    turnoverIn(fromISO, toISO) {
+      const inPeriod = d => d && d >= fromISO && d <= toISO;
+      let gross = 0;
+      jobs.filter(j => j.status === 'active' && inPeriod(j.cust.moveDate)).forEach(j => {
+        const cost = jobCost(j);
+        if (cost) gross += customerPrice(cost, j);
+      });
+      /* A cancelled job supplied nothing, but a deposit you kept is
+         still a taxable supply, so it counts the same way it does in
+         the P&L. */
+      jobs.filter(j => j.status === 'cancelled' && inPeriod(j.cust.moveDate))
+        .forEach(j => { gross += retained(j); });
+      gross -= creditsIn(fromISO, toISO);
+      return Math.round(Math.max(0, gross) * 100) / 100;
+    },
+
+    /* The twelve months ending today, the twelve months of this tax
+       year so far, and what the recent rate would add up to over a
+       year if it held. The projection is the part IRD cares about
+       second — "or you expect to" — and the part that gives warning,
+       so it is offered as an estimate and labelled as one. */
+    gstThreshold(asOfISO) {
+      const limit = this.GST_THRESHOLD;
+      const asOf = asOfISO || isoDate(new Date());
+      const back = months => {
+        const d = new Date(asOf + 'T00:00:00');
+        d.setMonth(d.getMonth() - months);
+        d.setDate(d.getDate() + 1);
+        return isoDate(d);
+      };
+
+      const rolling = this.turnoverIn(back(12), asOf);
+
+      /* The last three months, annualised. Three is long enough to
+         ride over one quiet fortnight and short enough that it still
+         reflects what is happening now. */
+      const recent = this.turnoverIn(back(3), asOf);
+      const projected = Math.round(recent * 4 * 100) / 100;
+
+      /* Month by month, oldest first, so the trend is visible rather
+         than inferred from one number.
+
+         The rows tile the rolling window exactly rather than being
+         twelve tidy calendar months, so they add up to the figure
+         above them. A window that starts mid-month therefore has a
+         part-month at each end, and says so — a table whose total
+         disagrees with the headline is worse than one with thirteen
+         rows in it. */
+      const monthly = [];
+      let cursor = back(12);
+      while (cursor <= asOf) {
+        const d = new Date(cursor + 'T00:00:00');
+        const monthEnd = isoDate(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+        const endISO = monthEnd > asOf ? asOf : monthEnd;
+        monthly.push({
+          month: cursor.slice(0, 7),
+          label: d.toLocaleDateString('en-NZ', { month: 'short', year: '2-digit' }),
+          partial: cursor.slice(8) !== '01' || endISO !== monthEnd,
+          from: cursor, to: endISO,
+          amount: this.turnoverIn(cursor, endISO)
+        });
+        cursor = isoDate(new Date(d.getFullYear(), d.getMonth() + 1, 1));
+      }
+
+      /* The bar measures what has actually happened, so it agrees with
+         the headroom figure beside it. The projection decides how
+         loudly to say it, but it does not move the bar — a bar that
+         ran ahead of the turnover it claims to show would be the same
+         kind of lie the rest of this panel exists to stop. */
+      const pct = Math.round((rolling / limit) * 100);
+      const worst = Math.max(rolling, projected);
+      const level = rolling >= limit ? 'over'
+        : worst >= limit ? 'projected'
+        : pct >= 80 ? 'close'
+        : pct >= 50 ? 'watch' : 'ok';
+
+      return {
+        limit, rolling, recent, projected, monthly,
+        from: back(12), to: asOf,
+        headroom: Math.round((limit - rolling) * 100) / 100,
+        pct: Math.min(100, pct),
+        level,
+        registered: !!business.gstRegistered
+      };
+    },
+
     /* ---------- profit and loss ----------------------------------------
        Income is the job work done in the period, GST stripped out.
        Contractor cost comes off the jobs. Everything else comes from
