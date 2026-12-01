@@ -172,8 +172,11 @@ async function mergeJob(store, stored, sent) {
 
   const merged = { ...stored };
   /* Theirs to set. */
+  /* `aftercare` is in here because the person who hears whether the
+     flat got its bond back is as often the one who did the job as the
+     one who priced it. It holds no money the business is owed. */
   ['cust', 'stage', 'status', 'statusReason', 'notes', 'log', 'visit',
-   'owner', 'quoteSentAt', 'services'].forEach(k => {
+   'owner', 'quoteSentAt', 'services', 'aftercare'].forEach(k => {
     if (sent[k] !== undefined) merged[k] = sent[k];
   });
 

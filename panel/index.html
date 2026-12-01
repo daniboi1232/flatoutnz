@@ -406,7 +406,7 @@ const ui = { jf: { q: '', stage: 'all', who: 'all', suburb: 'all', status: 'acti
   cust: { q: '', open: null, edit: null, add: false, mergeFrom: null, migrate: null },
   visitAsk: null, gstPeriod: 0, addUser: false, shownCode: null,
   audit: { q: '', who: 'all', from: '', to: '' }, plYear: 0, addExp: false, expCat: 'advertising', expDate: null,
-  addTrip: false, addHours: false, addAsset: false,
+  addTrip: false, addHours: false, addAsset: false, bondFor: null, bondPick: '',
   cal: { y: 2026, m: 10 }, day: '2026-11-14' };
 /* Who is signed in. The edge function injects this from the verified
    session cookie; there is no switcher, because the code you typed
@@ -575,6 +575,31 @@ function tomorrowCard() {
   </section>`;
 }
 
+/* Signed-off jobs with the review or the bond still unrecorded. A
+   signed-off job leaves the pipeline, so without a list of its own
+   this is work nobody would ever be reminded of — which is exactly
+   what was happening to both of them. */
+function aftercareDueCard() {
+  const due = Data.aftercareDue();
+  if (!due.length) return '';
+  const B = Data.BOND_OUTCOMES;
+  return `<section class="card"><div class="card-head"><h3>Afterwards</h3>
+    <span class="eyebrow">${due.length} job${due.length === 1 ? '' : 's'} · done, not closed off</span></div>
+  <div class="rows" style="margin-top:12px">${due.slice(0, 6).map(({ job: j, care }) => `
+    <div class="row"><div class="main">
+      <b>${esc(j.cust.name)}</b> <span class="muted small">${j.id} · ${fdOr(j.cust.moveDate)}</span><br>
+      <span class="small muted">${[
+        care.asked ? '' : 'review not asked for',
+        !care.bond ? 'bond outcome unknown' : care.bond === 'unknown' ? 'still waiting on the bond' : ''
+      ].filter(Boolean).join(' · ')}</span>
+      ${care.caution ? `<br><span class="small" style="color:var(--orange)">${esc(care.caution)}</span>` : ''}
+    </div>
+      <button class="btn sm ghost" data-act="open" data-id="${j.id}">Open</button>
+    </div>`).join('')}</div>
+  ${due.length > 6 ? `<p class="small muted" style="margin-top:10px">And ${due.length - 6} more.</p>` : ''}
+  </section>`;
+}
+
 function vHome() {
   const jobs = Data.listJobs();
   const live = jobs.filter(j => j.status === 'active');
@@ -588,6 +613,7 @@ function vHome() {
     <p class="muted small" style="margin-top:4px">${fd(new Date())} · ${live.length} live job${live.length === 1 ? '' : 's'}${standby.length ? ` · <button class="linkbtn" data-act="showStandby">${standby.length} on standby</button>` : ''} · ${attention.length === 0 ? 'nothing needs you right now' : `${attention.length} thing${attention.length === 1 ? '' : 's'} needing you${urgent ? `, ${urgent} urgent` : ''}`}</p></div>
 
   ${tomorrowCard()}
+  ${aftercareDueCard()}
 
   <section class="card" ${urgent ? 'style="box-shadow:inset 0 0 0 2px var(--orange),var(--shadow-card)"' : ''}>
     <div class="card-head"><h3>Needs you</h3><span class="eyebrow">Worst first</span></div>
@@ -806,6 +832,7 @@ function vJob(j) {
       <p class="small muted" style="margin-top:6px">The stages above are where it got to. ${j.status === 'standby' ? 'Bring it back' : 'Reopen it'} at the bottom of the page to carry on.</p>
     </div></div>`}</section>
   ${allDone ? signoffCard(j) : ''}
+  ${j.stage >= 7 && j.status === 'active' ? aftercareCard(j) : ''}
   ${customerCard(j)}
   ${ui.editJob === j.id ? jobDetailsForm(j) : ''}
   <div class="grid2">
@@ -1103,7 +1130,7 @@ function signoffCard(j) {
   return `<section class="card"><div class="card-head"><h3>Completion check</h3><span class="eyebrow">Signed off by ${esc(owner())}</span></div>
   <p class="small muted" style="margin-bottom:12px">Review each contractor's photos in the job orders below, then confirm with the customer.</p>
   <div class="options">${checks.map((s, i) => `<label class="option"><input type="checkbox" id="so-${j.id}-${i}" data-act="signTick" data-id="${j.id}" value="${i}" ${ticks.includes(i) ? 'checked' : ''}><span>${s}</span></label>`).join('')}</div>
-  <div class="chips" style="margin-top:14px"><button class="btn" data-act="signoff" data-id="${j.id}" ${ready ? '' : 'disabled'}>Sign off job</button><span class="small muted">${ready ? 'Ready to sign off. The review request is set up next.' : `${checks.length - ticks.length} check${checks.length - ticks.length === 1 ? '' : 's'} left`}</span></div>
+  <div class="chips" style="margin-top:14px"><button class="btn" data-act="signoff" data-id="${j.id}" ${ready ? '' : 'disabled'}>Sign off job</button><span class="small muted">${ready ? 'Ready to sign off. The review ask and the bond outcome come next.' : `${checks.length - ticks.length} check${checks.length - ticks.length === 1 ? '' : 's'} left`}</span></div>
   ${ui.signoffOwing === j.id ? `<div class="formbox">
     <p class="small"><b>${money(Data.outstanding(j.id))} is still owing on this job.</b></p>
     <p class="small muted">Signing off is the last time anyone looks at a job, so a balance left here is a balance that never gets chased. Record the payment first if it has landed. If you have agreed something with them, sign it off anyway — it goes in the job's history either way.</p>
@@ -1113,6 +1140,88 @@ function signoffCard(j) {
       <button class="btn sm ghost" data-act="cancelSignoff">Leave it</button></div>
   </div>` : ''}</section>`;
 }
+/* What happens after the job is done, written down instead of
+   remembered.
+
+   The review ask had a message template and a line on the sign-off
+   card promising it was "set up next", and then nothing recorded
+   whether it ever went. So the honest state of it was: sometimes.
+   Worse, a flat of five who book again got asked twice, which reads
+   as spam rather than as a thank-you.
+
+   The bond outcome is the only measure of whether an end-of-tenancy
+   clean actually worked. Without it a cleaner whose flats keep losing
+   bond looks exactly like one whose flats don't. */
+function aftercareCard(j) {
+  const a = Data.aftercare(j.id);
+  const B = Data.BOND_OUTCOMES, R = Data.REVIEW_RESULTS;
+  const openBond = ui.bondFor === j.id;
+  const chosen = ui.bondPick || a.bond || '';
+  const done = a.asked && a.bond && a.bond !== 'unknown';
+
+  return `<section class="card"><div class="card-head"><h3>Afterwards</h3>
+    <span class="eyebrow">${done ? 'Nothing left' : 'Two things'}</span></div>
+
+  <div class="rows" style="margin-top:10px">
+    <div class="row"><div class="main">
+      <b>The review</b><br>
+      <span class="small muted">${a.asked
+        ? 'Asked ' + fd(Data.isoDate(new Date(a.askedAt))) + ' by ' + esc(a.askedBy) +
+          (a.result ? ' · ' + esc(R[a.result].label.toLowerCase()) : ' · no answer recorded yet')
+        : 'Not asked yet. The message is under Send a message, above.'}</span>
+    </div>
+      ${a.asked
+        ? `<select class="select inline" id="rv-${j.id}" aria-label="What came of it">
+             <option value="">What came of it?</option>
+             ${Object.entries(R).map(([k, v]) =>
+               `<option value="${k}"${a.result === k ? ' selected' : ''}>${esc(v.label)}</option>`).join('')}
+           </select>
+           <button class="btn sm" data-act="reviewResult" data-id="${j.id}">Save</button>
+           <button class="linkbtn" data-act="reviewAsk" data-id="${j.id}" data-undo="yes">Not asked after all</button>`
+        : `<button class="btn sm" data-act="reviewAsk" data-id="${j.id}">I have asked them</button>`}
+    </div>
+
+    <div class="row"><div class="main">
+      <b>The bond</b><br>
+      <span class="small muted">${a.bond
+        ? esc(B[a.bond].label) + (a.bondAmount ? ' — ' + money(a.bondAmount) : '') +
+          ' · recorded ' + fd(Data.isoDate(new Date(a.bondAt)))
+        : 'Not recorded. This is the only thing that says whether the clean worked.'}</span>
+      ${a.bondNote ? `<br><span class="small">${esc(a.bondNote)}</span>` : ''}
+    </div>
+      <button class="btn sm ${a.bond ? 'ghost' : ''}" data-act="showBond" data-id="${j.id}">${a.bond ? 'Change it' : 'Record it'}</button>
+    </div>
+  </div>
+
+  ${a.caution ? `<p class="note" style="margin-top:12px">${esc(a.caution)}</p>` : ''}
+
+  ${a.askedBefore.length ? `<p class="small muted" style="margin-top:10px">Already asked on
+    ${a.askedBefore.map(x => `<b>${x.jobId}</b> (${fdOr(Data.isoDate(new Date(x.at)))}${
+      x.result ? ', ' + esc(R[x.result].label.toLowerCase()) : ''})`).join(', ')}.</p>` : ''}
+
+  ${openBond ? `<div class="formbox" data-form="bond">
+    <p class="small"><b>How did the bond go at ${esc(j.cust.address)}?</b></p>
+    <div class="options" style="margin-top:8px">${Object.entries(B).map(([k, v]) =>
+      `<label class="option"><input type="radio" name="bond-${j.id}" value="${k}"
+        data-act="bondPick" ${chosen === k ? 'checked' : ''}><span>${esc(v.label)}</span></label>`).join('')}</div>
+    ${(B[chosen] || {}).amount ? `<div class="field" style="margin-top:10px">
+      <label for="bond-amt">How much was withheld?</label>
+      <input class="input" id="bond-amt" type="number" min="0" step="0.01" inputmode="decimal"
+        value="${a.bondAmount || ''}" placeholder="0.00"></div>` : ''}
+    <div class="field" style="margin-top:10px">
+      <label for="bond-note">Anything worth knowing${(B[chosen] || {}).amount ? ' — what was it for?' : ''}</label>
+      <input class="input" id="bond-note" maxlength="300" value="${esc(a.bondNote || '')}"
+        placeholder="${(B[chosen] || {}).amount ? 'Oven, carpet in the back room…' : 'Optional'}"></div>
+    <p class="small muted" style="margin-top:10px">${(B[chosen] || {}).amount
+      ? 'This lands against whoever cleaned it. A cleaner whose flats keep losing bond is worth a conversation before it is worth a rate change.'
+      : 'Counted against whoever cleaned the flat, so the cleaning that works is the cleaning you can point at.'}</p>
+    <div class="chips" style="margin-top:12px">
+      <button class="btn sm" data-act="saveBond" data-id="${j.id}">Save it</button>
+      <button class="btn sm ghost" data-act="hideBond">Leave it</button></div>
+  </div>` : ''}
+  </section>`;
+}
+
 /* Notes you type. The activity log underneath only records what the
    panel did; this is for what actually happened — the phone call, the
    change of plan, the thing you'd otherwise forget by Thursday. */
@@ -3686,9 +3795,30 @@ document.addEventListener('click', e => {
       if (r.blocked) { ui.signoffOwing = d.id; render(); break; }
       ui.signoffOwing = null;
       ui.tpl[d.id] = 'review';
-      toast(r.owing ? 'Signed off, with money still owing' : 'Job signed off. Review request is ready below');
+      toast(r.owing ? 'Signed off, with money still owing' : 'Job signed off. Two things left, under Afterwards');
       render(); break; }
     case 'cancelSignoff': ui.signoffOwing = null; render(); break;
+
+    /* Afterwards: the review ask and the bond outcome. */
+    case 'reviewAsk': {
+      const r = Data.recordReviewAsk(d.id, owner(), d.undo === 'yes');
+      if (r.error) { toast(r.error); break; }
+      toast(d.undo === 'yes' ? 'Taken back off the record' : 'Recorded. Nobody will be asked twice');
+      render(); break; }
+    case 'reviewResult': {
+      const r = Data.recordReviewResult(d.id, val('rv-' + d.id), owner());
+      if (r.error) { toast(r.error); break; }
+      toast('Saved');
+      render(); break; }
+    case 'showBond': ui.bondFor = d.id; ui.bondPick = Data.aftercare(d.id).bond || ''; render(); break;
+    case 'hideBond': ui.bondFor = null; ui.bondPick = ''; render(); break;
+    case 'saveBond': {
+      const r = Data.recordBond(d.id, { outcome: ui.bondPick,
+        amount: val('bond-amt'), note: val('bond-note') }, owner());
+      if (r.error) { toast(r.error); break; }
+      ui.bondFor = null; ui.bondPick = '';
+      toast('Bond outcome recorded');
+      render(); break; }
     case 'poStandDown': ui.standDownFor = d.po; render(); break;
     case 'cancelStandDown': ui.standDownFor = null; render(); break;
     case 'settle': {
@@ -4062,6 +4192,10 @@ document.addEventListener('change', e => {
     s.contractorId = t.value; s.lines = {};
     toast('Items cleared for the new contractor'); render();
   }
+  /* A radio, same reason as the checkbox below — and the form has to
+     redraw, because two of the five outcomes need an amount and the
+     other three must not ask for one. */
+  if (d.act === 'bondPick') { ui.bondPick = t.value; render(); }
   /* A checkbox, so it belongs on change rather than click: clicking
      the label text fires on the label, and reading .checked from that
      gives the wrong answer. */

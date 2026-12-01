@@ -2597,6 +2597,167 @@ const Data = (() => {
       return { job: j, owing };
     },
 
+    /* ---------- aftercare -------------------------------------------
+       The two things that happen after a job is signed off and that
+       nobody writes down.
+
+       The review ask, because a review you meant to ask for is worth
+       nothing, and because asking the same person twice is worse than
+       not asking at all — a flat of five who each get two messages
+       remembers that, not the clean.
+
+       The bond outcome, because it is the only honest measure of
+       whether an end-of-tenancy clean worked. A contractor whose
+       flats keep losing bond is a contractor with a problem, and
+       without this nobody would ever notice. It also decides whether
+       asking for a review is a good idea this week. */
+    BOND_OUTCOMES: {
+      returned: { label: 'They got the whole bond back', good: true },
+      partial:  { label: 'Part of it was withheld', amount: true },
+      withheld: { label: 'The bond was withheld', amount: true },
+      na:       { label: 'No bond in play' },
+      unknown:  { label: "They haven't heard yet", open: true }
+    },
+
+    REVIEW_RESULTS: {
+      left:     { label: 'They left one' },
+      declined: { label: 'They said no' },
+      silent:   { label: 'No answer' }
+    },
+
+    /* Everything the sign-off screen needs to know, in one call: what
+       has been recorded on this job, and whether this customer has
+       already been asked on another one. */
+    aftercare(jobId) {
+      const j = getJob(jobId);
+      if (!j) return null;
+      const a = j.aftercare || {};
+
+      /* The same person can be a different job. Matched on the
+         customer record first, then on email, because a flat that
+         books twice in a year is not always linked up. */
+      const key = emailKey(j.cust.email || '');
+      const elsewhere = jobs.filter(o => o.id !== j.id
+          && ((j.custId && o.custId === j.custId)
+            || (key && emailKey(o.cust.email || '') === key))
+          && o.aftercare && o.aftercare.askedAt)
+        .map(o => ({ jobId: o.id, at: o.aftercare.askedAt,
+          result: (o.aftercare.result || ''),
+          address: o.cust.address }))
+        .sort((x, y) => String(y.at).localeCompare(String(x.at)));
+
+      /* A flat that lost bond is not a flat to ask for a review this
+         week. Not a rule, because sometimes it was nothing to do with
+         us — but it should have to be a decision. */
+      /* Only worth saying before the ask goes out. Afterwards it is
+         advice about a decision already made, which is just noise. */
+      const sore = !a.askedAt && (a.bond === 'partial' || a.bond === 'withheld');
+
+      return {
+        asked: !!a.askedAt, askedAt: a.askedAt || '', askedBy: a.askedBy || '',
+        result: a.result || '', resultAt: a.resultAt || '',
+        bond: a.bond || '', bondAmount: Number(a.bondAmount || 0),
+        bondAt: a.bondAt || '', bondNote: a.bondNote || '',
+        signedOff: j.stage >= 7,
+        askedBefore: elsewhere,
+        /* Said as a caution, never as a block — the panel does not get
+           to decide who Dan talks to. */
+        caution: elsewhere.length
+          ? 'This customer was already asked on ' + elsewhere[0].jobId +
+            '. Asking again is how a thank-you turns into spam.'
+          : sore ? 'They did not get all of their bond back. Worth sorting that out before you ask them to say something nice.'
+          : ''
+      };
+    },
+
+    recordReviewAsk(jobId, byOwner, undo) {
+      const j = getJob(jobId);
+      if (!j) return { error: 'That job no longer exists.' };
+      j.aftercare = j.aftercare || {};
+      if (undo) {
+        delete j.aftercare.askedAt; delete j.aftercare.askedBy;
+        delete j.aftercare.result; delete j.aftercare.resultAt;
+        j.log.push('Review ask un-recorded by ' + byOwner);
+      } else {
+        j.aftercare.askedAt = new Date().toISOString();
+        j.aftercare.askedBy = byOwner;
+        j.log.push('Review asked for by ' + byOwner);
+      }
+      saveJobRecord(j);
+      return { aftercare: this.aftercare(jobId) };
+    },
+
+    recordReviewResult(jobId, result, byOwner) {
+      const j = getJob(jobId);
+      if (!j) return { error: 'That job no longer exists.' };
+      if (result && !this.REVIEW_RESULTS[result]) return { error: 'Not one of the options.' };
+      j.aftercare = j.aftercare || {};
+      if (!j.aftercare.askedAt && result) {
+        return { error: 'Record that you asked them first.' };
+      }
+      if (result) {
+        j.aftercare.result = result;
+        j.aftercare.resultAt = new Date().toISOString();
+        j.log.push('Review: ' + this.REVIEW_RESULTS[result].label.toLowerCase() +
+          ', recorded by ' + byOwner);
+      } else {
+        delete j.aftercare.result; delete j.aftercare.resultAt;
+      }
+      saveJobRecord(j);
+      return { aftercare: this.aftercare(jobId) };
+    },
+
+    recordBond(jobId, fields, byOwner) {
+      const j = getJob(jobId);
+      if (!j) return { error: 'That job no longer exists.' };
+      const outcome = String(fields.outcome || '');
+      if (!this.BOND_OUTCOMES[outcome]) return { error: 'Say how the bond went.' };
+      const needs = !!this.BOND_OUTCOMES[outcome].amount;
+      let amount = 0;
+      if (needs) {
+        amount = Math.round(Number(fields.amount) * 100) / 100;
+        if (!(amount > 0)) return { error: 'How much was withheld?' };
+        if (amount > 100000) return { error: 'That looks like too much to be a bond.' };
+      }
+      j.aftercare = j.aftercare || {};
+      Object.assign(j.aftercare, { bond: outcome, bondAmount: amount,
+        bondAt: new Date().toISOString(), bondBy: byOwner,
+        bondNote: String(fields.note || '').trim().slice(0, 300) });
+      j.log.push('Bond outcome: ' + this.BOND_OUTCOMES[outcome].label.toLowerCase() +
+        (amount ? ' (' + fmtMoney(amount) + ')' : '') + ', recorded by ' + byOwner);
+      saveJobRecord(j);
+      return { aftercare: this.aftercare(jobId) };
+    },
+
+    /* Jobs signed off with aftercare still to do, so it is a list
+       rather than something you have to remember a job to find. */
+    aftercareDue() {
+      return jobs.filter(j => j.status === 'active' && j.stage >= 7)
+        .map(j => ({ job: j, care: this.aftercare(j.id) }))
+        .filter(x => !x.care.asked || !x.care.bond || x.care.bond === 'unknown')
+        .sort((a, b) => String(b.job.cust.moveDate).localeCompare(String(a.job.cust.moveDate)));
+    },
+
+    /* How the cleans are actually going, by contractor. The number a
+       rate-card conversation should start from. */
+    bondRecord(fromISO, toISO) {
+      const rows = {};
+      jobs.filter(j => j.stage >= 7 && j.aftercare && j.aftercare.bond
+          && j.aftercare.bond !== 'na' && j.aftercare.bond !== 'unknown'
+          && (!fromISO || (j.cust.moveDate >= fromISO && j.cust.moveDate <= toISO)))
+        .forEach(j => {
+          const sec = j.sections.cleaning;
+          const c = sec && sec.contractorId ? getContractor(sec.contractorId) : null;
+          const id = c ? c.id : 'none';
+          const row = rows[id] || (rows[id] = { id, name: c ? c.name : 'No cleaner on the job',
+            jobs: 0, back: 0, short: 0, withheld: 0 });
+          row.jobs++;
+          if (j.aftercare.bond === 'returned') row.back++;
+          else { row.short++; row.withheld += Number(j.aftercare.bondAmount || 0); }
+        });
+      return Object.values(rows).sort((a, b) => b.jobs - a.jobs);
+    },
+
     newSection(key) {
       return { contractorId: contractorsCovering(key)[0]?.id || null, lines: {}, access: [], notes: '', photos: [] };
     },
