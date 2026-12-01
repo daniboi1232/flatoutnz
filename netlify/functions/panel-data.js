@@ -34,9 +34,12 @@
 import { getStore } from '@netlify/blobs';
 import { readSession, readCookie, SESSION_COOKIE } from '../shared/session.js';
 import { addToIndex, removeFromIndex, allKeys } from '../shared/store.js';
+/* One reader for the whole store, shared with the nightly snapshot so
+   the two can never drift apart. */
+import { KINDS, loadAll, listSnapshots, SNAPSHOT_PREFIX } from '../shared/records.js';
+
 
 const STORE = 'flatout-panel';
-const KINDS = ['job', 'contractor', 'customer', 'document', 'acceptance', 'portal', 'template', 'alert', 'expense', 'trip', 'asset', 'hours', 'user', 'movement'];
 
 export default async (req) => {
   const who = await checkAuth(req);
@@ -57,6 +60,25 @@ export default async (req) => {
       const action = url.searchParams.get('action');
       if (action === 'photo') return servePhoto(store, url.searchParams.get('key'));
       if (action === 'load') return json(forRole(await loadAll(store), who));
+      /* The nightly snapshots. Partner only: a snapshot is the whole
+         business in one file, including the sign-in hashes, which is
+         precisely what a staff session is not sent. */
+      if (action === 'snapshots') {
+        if (!PARTNER(who.role)) return json({ error: 'Partners only.' }, 403);
+        const ids = await listSnapshots(store);
+        const latest = await store.get('snapshot-latest', { type: 'json' }).catch(() => null);
+        /* Counts only, so the list can be shown without shipping
+           several megabytes of job records to draw a table. */
+        return json({ snapshots: ids, latest });
+      }
+      if (action === 'snapshot') {
+        if (!PARTNER(who.role)) return json({ error: 'Partners only.' }, 403);
+        const id = url.searchParams.get('at') || '';
+        if (!/^[0-9T-]{1,32}$/.test(id)) return json({ error: 'Bad snapshot.' }, 400);
+        const snap = await store.get(SNAPSHOT_PREFIX + id, { type: 'json' }).catch(() => null);
+        if (!snap) return json({ error: 'That snapshot is no longer kept.' }, 404);
+        return json(snap);
+      }
       return json({ error: 'Unknown action' }, 400);
     }
 
@@ -326,47 +348,6 @@ function Deno_env(k) {
 }
 
 /* ---------- reads ------------------------------------------------- */
-async function loadAll(store) {
-  const out = { jobs: [], contractors: [], customers: [], documents: [], acceptances: [], portals: [],
-    templates: [], alerts: [], expenses: [], trips: [], assets: [], hours: [], users: [],
-    settings: null, business: null };
-  const PLURAL = { job: 'jobs', contractor: 'contractors', customer: 'customers',
-    document: 'documents', acceptance: 'acceptances', portal: 'portals',
-    template: 'templates', alert: 'alerts', expense: 'expenses',
-    trip: 'trips', asset: 'assets', hours: 'hours', user: 'users',
-    /* Money in and out of the bank that is neither a customer nor a
-       contractor: a partner drawing their share, a float transferred
-       out to spend, money handed back, a bank fee. Without these the
-       panel's idea of the balance drifts from the bank and nothing
-       explains why. */
-    movement: 'movements' };
-
-  for (const kind of KINDS) {
-    /* Both sources, unioned. The index carries what was written in the
-       last minute, which list() cannot see yet; list carries anything
-       the index missed. A record present in neither does not exist. */
-    const keys = await allKeys(store, kind);
-    const records = await Promise.all(
-      keys.map(async k => {
-        const rec = await store.get(k, { type: 'json' }).catch(() => null);
-        if (!rec || typeof rec !== 'object') return rec;
-        /* A portal gate is written by the customer-facing function as
-           bare state — tries, openedAt — with the job id only in its
-           key. The panel looks it up by jobId, found nothing, and so
-           told Dan "Not opened yet" about every customer who had ever
-           opened their link. The key is the id; put it back on. */
-        if (kind === 'portal' && !rec.jobId) rec.jobId = k.slice(kind.length + 1);
-        return rec;
-      })
-    );
-    out[PLURAL[kind]] = records.filter(Boolean);
-  }
-
-  out.settings = await store.get('settings', { type: 'json' }).catch(() => null);
-  out.business = await store.get('business', { type: 'json' }).catch(() => null);
-  return out;
-}
-
 async function servePhoto(store, key) {
   if (!key || !key.startsWith('photo/')) return json({ error: 'Bad key' }, 400);
   const blob = await store.getWithMetadata(key, { type: 'arrayBuffer' });

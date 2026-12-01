@@ -4628,26 +4628,49 @@ const Data = (() => {
        One wrong setting and there is no copy anywhere, so there needs
        to be a way to take one. */
     backup() {
-      /* Version 2 adds the money records and the logins. A version 1
-         file restores fine — the newer collections simply come back
-         empty, which is what they were when it was taken.
+      /* Version 2 adds the money records and the logins. Version 3
+         adds `movements` — which restore() had always known how to put
+         back and backup() had never written, so every drawing, float
+         and reimbursement went missing from a file that reported
+         itself complete. An older file restores fine; the newer
+         collections simply come back empty, which is what they were
+         when it was taken.
 
          Code hashes travel with the users, so restoring a backup
          restores everybody's sign-in too. They are hashes, not codes,
          but the file is still worth treating as sensitive. */
       return {
         format: 'flatout-panel-backup',
-        version: 2,
+        version: 3,
         takenAt: new Date().toISOString(),
         counts: { jobs: jobs.length, customers: customers.length,
           contractors: contractors.length, documents: documents.length,
           expenses: expenses.length, trips: trips.length,
-          assets: assets.length, hours: hoursLog.length, users: users.length },
+          assets: assets.length, hours: hoursLog.length,
+          movements: movements.length, users: users.length },
         jobs, customers, contractors, documents, acceptances,
         portals: portalGates, templates, alerts,
-        expenses, trips, assets, hours: hoursLog, users,
+        expenses, trips, assets, hours: hoursLog, movements, users,
         settings: alertSettings, business
       };
+    },
+
+    /* ---- the nightly snapshots ------------------------------------
+       Taken by a scheduled function, not by anybody remembering. The
+       panel only reads them; it never writes one. */
+    async listSnapshots() {
+      const res = await fetch(API + '?action=snapshots');
+      if (signedOut(res)) return { snapshots: [], latest: null };
+      if (!res.ok) return { error: 'Could not read the snapshots.', snapshots: [], latest: null };
+      return res.json();
+    },
+
+    async getSnapshot(at) {
+      const res = await fetch(API + '?action=snapshot&at=' + encodeURIComponent(at));
+      if (signedOut(res)) return { error: 'Signed out.' };
+      if (!res.ok) return { error: (await res.json().catch(() => ({}))).error
+        || 'That snapshot could not be read.' };
+      return res.json();
     },
 
     /* Put a backup back. Everything currently stored is replaced, so
@@ -4668,6 +4691,7 @@ const Data = (() => {
       (data.trips || []).forEach(x => put('trip', x.id, x));
       (data.assets || []).forEach(x => put('asset', x.id, x));
       (data.hours || []).forEach(x => put('hours', x.id, x));
+      (data.movements || []).forEach(x => put('movement', x.id, x));
       (data.users || []).forEach(x => put('user', x.id, x));
       if (data.settings) put('settings', '', data.settings);
       if (data.business) put('business', '', data.business);
@@ -4678,13 +4702,30 @@ const Data = (() => {
       documents = data.documents || [];
       acceptances = data.acceptances || [];
       portalGates = data.portals || [];
+      /* The money records used to keep whatever was already loaded
+         when the file did not carry them, while jobs and customers
+         were replaced outright. So a restore replaced half the panel
+         and merged the other half, leaving expenses and drawings from
+         the discarded state attached to the restored books — and
+         saying nothing about it. Every record collection is now
+         replaced, and the ones the file did not carry are named in
+         what comes back so the screen can say so.
+
+         Templates are the exception: they are seeded settings rather
+         than business records, so a file without them keeps the ones
+         already there rather than leaving the panel with no messages
+         to send. */
+      const RECORDS = { expenses: 'expenses', trips: 'trips', assets: 'assets',
+        hours: 'hours', movements: 'movements' };
+      const missing = Object.keys(RECORDS).filter(k => !Array.isArray(data[k]));
       templates = data.templates || templates;
-      expenses = data.expenses || expenses;
-      trips = data.trips || trips; assets = data.assets || assets; hoursLog = data.hours || hoursLog;
-      movements = data.movements || movements;
+      expenses = data.expenses || [];
+      trips = data.trips || []; assets = data.assets || []; hoursLog = data.hours || [];
+      movements = data.movements || [];
       if (data.settings) alertSettings = data.settings;
       if (data.business) business = Object.assign({}, BUSINESS_DEFAULTS, data.business);
-      return { restored: data.counts || {}, by: byOwner };
+      return { restored: data.counts || {}, by: byOwner, missing,
+        version: data.version || 1 };
     },
 
     /* ---- export --------------------------------------------------

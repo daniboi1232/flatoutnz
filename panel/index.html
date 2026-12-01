@@ -407,6 +407,7 @@ const ui = { jf: { q: '', stage: 'all', who: 'all', suburb: 'all', status: 'acti
   visitAsk: null, gstPeriod: 0, addUser: false, shownCode: null,
   audit: { q: '', who: 'all', from: '', to: '' }, plYear: 0, addExp: false, expCat: 'advertising', expDate: null,
   addTrip: false, addHours: false, addAsset: false, bondFor: null, bondPick: '',
+  snaps: { loaded: false, list: [], latest: null }, rollBackTo: null,
   cal: { y: 2026, m: 10 }, day: '2026-11-14' };
 /* Who is signed in. The edge function injects this from the verified
    session cookie; there is no switcher, because the code you typed
@@ -3064,6 +3065,8 @@ function vSettings() {
     <div class="chips" style="margin-top:14px"><button class="btn" type="submit">Save</button></div>
   </form>
 
+  ${snapshotsCard()}
+
   <section class="card">
     <div class="card-head"><h3>Backup</h3><span class="eyebrow">Do this before November</span></div>
     <p class="small" style="margin-top:10px">Everything in the panel lives with the Netlify site and nowhere else. One wrong setting, one deleted store, and there is no copy. This takes one.</p>
@@ -3158,6 +3161,66 @@ function vContractors() {
       <div class="chips"><button class="btn sm" type="submit">Add item</button><button class="btn sm ghost" type="button" data-act="hideAddItem">Cancel</button></div></form>`
       : `<div style="margin-top:12px"><button class="btn sm ghost" data-act="showAddItem" data-c="${c.id}">+ Add item</button></div>`}
   </section>`; }).join('')}</div></div>`;
+}
+
+/* The nightly snapshots.
+
+   The Download a backup button below means the business was backed up
+   exactly as often as somebody remembered to press it, which on a
+   quiet Tuesday in March is never. A scheduled function now takes a
+   dated copy every night and keeps the last thirty.
+
+   This card is careful about what it claims. A snapshot lives in the
+   same Netlify store as the thing it is a copy of, so it protects
+   against the failure that actually happens — a record deleted by
+   mistake, a bad edit nobody noticed for a week — and not against
+   losing the account. Saying so is the point: a green tick that
+   implies a safety which isn't there is worse than no tick. */
+const SHOW_SNAPS = 10;   // the rest are older than anyone rolls back to
+function snapshotsCard() {
+  const s = ui.snaps;
+  return `<section class="card">
+    <div class="card-head"><h3>Nightly snapshots</h3>
+      <span class="eyebrow">${s.loaded ? (s.list.length + ' kept') : 'Taken at 3am'}</span></div>
+
+  <p class="small" style="margin-top:10px">A complete copy of everything is taken every night and the last
+    thirty are kept, so there is always a yesterday to go back to without anyone
+    having to remember to press anything.</p>
+
+  <p class="note" style="margin-top:12px"><b>This is not an off-site backup.</b>
+    A snapshot sits in the same Netlify store as the records it copies. It covers a record
+    deleted by mistake or a bad edit nobody spotted for a week. It does not cover losing
+    the Netlify account itself — for that, download a backup below and keep it somewhere
+    that has nothing to do with Netlify.</p>
+
+  ${s.loaded ? (s.list.length ? `
+    ${s.latest ? `<p class="small muted" style="margin-top:12px">Last one
+      ${esc(fd(Data.isoDate(new Date(s.latest.at))))}: ${esc(Object.entries(s.latest.counts || {})
+        .filter(([, n]) => n).map(([k, n]) => n + ' ' + k).join(', ') || 'nothing in it')}.</p>` : ''}
+    <div class="tablewrap" style="margin-top:12px"><table>
+      <thead><tr><th>Taken</th><th></th></tr></thead>
+      <tbody>${s.list.slice(0, SHOW_SNAPS).map(id => `<tr>
+        <td>${esc(fdOr(snapDay(id)))} <span class="small muted">${esc(snapTime(id))}</span></td>
+        <td class="num">
+          <button class="btn sm ghost" data-act="getSnap" data-at="${esc(id)}">Download</button>
+          <button class="btn sm ghost" data-act="rollBack" data-at="${esc(id)}">Roll back to this</button>
+        </td></tr>`).join('')}
+      </tbody></table></div>
+    ${s.list.length > SHOW_SNAPS ? `<p class="small muted" style="margin-top:8px">And ${s.list.length - SHOW_SNAPS} older.</p>` : ''}`
+    : `<p class="small muted" style="margin-top:12px">None yet. The first one is taken tonight.</p>`)
+    : `<div class="chips" style="margin-top:12px"><button class="btn ghost" data-act="loadSnaps">Show what has been kept</button></div>`}
+
+  ${ui.rollBackTo ? `<form class="formbox" data-form="rollback">
+    <p class="small"><b>Roll the whole panel back to ${esc(fdOr(snapDay(ui.rollBackTo)))}?</b></p>
+    <p class="small muted">Everything recorded since that snapshot is replaced by what was there at the
+      time — jobs, payments, expenses, the lot. There is no undo. Download a backup first if there is
+      anything from since then worth keeping. Type <b>roll back</b> to confirm.</p>
+    <div class="field" style="margin-top:10px"><label for="rb-ok">Type roll back</label>
+      <input class="input" id="rb-ok" placeholder="roll back"></div>
+    <div class="chips"><button class="btn sm" style="background:var(--red)" type="button" data-act="doRollBack">Replace everything</button>
+      <button class="btn sm ghost" type="button" data-act="cancelRollBack">Cancel</button></div>
+  </form>` : ''}
+  </section>`;
 }
 
 /* ---------- render ------------------------------------------------ */
@@ -3351,7 +3414,30 @@ function issueNow(id, type, format) {
 }
 
 /* ---------- actions ----------------------------------------------- */
-document.addEventListener('click', e => {
+/* A snapshot id is already a local date and time — the function that
+   writes it builds it in Christchurch time for exactly this reason —
+   so these split it rather than parsing a timestamp. */
+const snapDay = id => String(id || '').split('T')[0];
+const snapTime = id => {
+  const t = String(id || '').split('T')[1] || '';
+  return t.length >= 4 ? t.slice(0, 2) + ':' + t.slice(2, 4) : '';
+};
+
+/* Hand the browser a JSON file to save. Used by the backup button and
+   by downloading a nightly snapshot, which are the same kind of file
+   and so should arrive the same way. */
+function saveJson(data, name) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+}
+
+/* async because a handful of actions — the snapshots — have to go
+   and ask the server before they can do anything. Everything else in
+   here is synchronous and unaffected. */
+document.addEventListener('click', async e => {
   const b = e.target.closest('button[data-act]');
   if (!b) return;
   const d = b.dataset, j = d.id ? Data.getJob(d.id) : null;
@@ -3834,16 +3920,41 @@ document.addEventListener('click', e => {
       render(); break; }
     case 'downloadBackup': {
       const data = Data.backup();
-      const name = `flatout-backup-${Data.isoDate(Data.today())}.json`;
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = name; document.body.appendChild(a); a.click();
-      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+      saveJson(data, `flatout-backup-${Data.isoDate(Data.today())}.json`);
       toast(`${data.counts.jobs} jobs, ${data.counts.customers} customers, ${data.counts.documents} documents`);
       break; }
     case 'showRestore': ui.restoring = true; render(); break;
     case 'cancelRestore': ui.restoring = false; render(); break;
+
+    /* ---- the nightly snapshots ---- */
+    case 'loadSnaps': {
+      const r = await Data.listSnapshots();
+      if (r.error) { toast(r.error); break; }
+      ui.snaps = { loaded: true, list: r.snapshots || [], latest: r.latest || null };
+      render(); break; }
+    case 'getSnap': {
+      const snap = await Data.getSnapshot(d.at);
+      if (snap.error) { toast(snap.error); break; }
+      saveJson(snap, `flatout-snapshot-${d.at}.json`);
+      toast(`${snap.counts.jobs} jobs, ${snap.counts.customers} customers, as at ${fdOr(snapDay(d.at))}`);
+      break; }
+    case 'rollBack': ui.rollBackTo = d.at; render(); break;
+    case 'cancelRollBack': ui.rollBackTo = null; render(); break;
+    case 'doRollBack': {
+      /* Spelt out in full, because this is the one button in the panel
+         that can lose a week of work. */
+      if (val('rb-ok').trim().toLowerCase() !== 'roll back') {
+        toast('Type "roll back" to confirm'); break;
+      }
+      const at = ui.rollBackTo;
+      const snap = await Data.getSnapshot(at);
+      if (snap.error) { toast(snap.error); break; }
+      toast('Rolling back…');
+      const r = await Data.restore(snap, owner());
+      if (r.error) { toast(r.error); break; }
+      ui.rollBackTo = null;
+      toast(`Rolled back to ${fdOr(snapDay(at))} — ${r.restored.jobs || 0} jobs`);
+      render(); break; }
     case 'remindCust': {
       const j2 = Data.getJob(d.id);
       copy(fill(Data.getTemplate('daybefore').body, jobCtx(j2)), 'Reminder copied — send it to ' + first(j2.cust.name));
@@ -4090,7 +4201,13 @@ document.addEventListener('submit', e => {
       .then(res => {
         if (res.error) { toast(res.error); return; }
         ui.restoring = false;
-        toast(`Restored ${res.restored.jobs || 0} jobs and ${res.restored.documents || 0} documents`);
+        /* An older file carries fewer collections than this version
+           of the panel keeps. Saying which ones came back empty is
+           the difference between a restore and a quiet data loss. */
+        toast(`Restored ${res.restored.jobs || 0} jobs and ${res.restored.documents || 0} documents`
+          + (res.missing && res.missing.length
+            ? `. That file was taken before ${res.missing.join(', ')} were included, so those are now empty`
+            : ''));
         go('home');
       })
       .catch(() => toast("That file could not be read. Is it the backup .json?"));
