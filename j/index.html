@@ -234,6 +234,7 @@ footer{text-align:center;padding:0 20px 36px;color:var(--muted);font-size:11px;l
       `<main>${shell(`
 
       ${a.already ? `<div class="note good"><b>You accepted this quote</b> on ${esc(shortDate(localDay(a.acceptedOn)))}. We'll be in touch with anything you need to do.</div>` : ''}
+      ${a.sentElsewhere ? `<div class="note"><b>Your quote was emailed to you separately.</b> Reply to that email to accept it, or text Dan on <a href="tel:0274086895">027 408 6895</a>.</div>` : ''}
       ${a.expired && !a.already ? `<div class="note"><b>This quote has expired.</b> It was valid until ${esc(shortDate(a.validUntil))}. Text Dan on <a href="tel:0274086895">027 408 6895</a> for a fresh one — prices move with our contractors' rates.</div>` : ''}
       ${state.error ? `<div class="note bad">${esc(state.error)}</div>` : ''}
 

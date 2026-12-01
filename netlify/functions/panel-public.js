@@ -197,6 +197,14 @@ async function view(store, job, business) {
       already: !!acc,
       acceptedOn: acc ? acc.at : null,
       expired: !!expired,
+      /* Most quotes are issued here and appear on this page. Some go
+         out of Zoho instead, and the panel records only that one was
+         sent. Those customers used to arrive at a page with no quote,
+         no Accept button and nothing saying why — which reads as
+         "they have forgotten about me". It cannot offer acceptance of
+         a document that is not on the page, but it can say where the
+         quote actually is. */
+      sentElsewhere: !quote && !acc && !!job.quoteSentAt && job.status === 'active',
       quoteNo: quote ? quote.no : null,
       validUntil: quote ? quote.validUntil : null
     },
