@@ -36,7 +36,7 @@ import { readSession, readCookie, SESSION_COOKIE } from '../shared/session.js';
 import { addToIndex, removeFromIndex, allKeys } from '../shared/store.js';
 
 const STORE = 'flatout-panel';
-const KINDS = ['job', 'contractor', 'customer', 'document', 'acceptance', 'portal', 'template', 'alert', 'expense', 'trip', 'asset', 'hours', 'user'];
+const KINDS = ['job', 'contractor', 'customer', 'document', 'acceptance', 'portal', 'template', 'alert', 'expense', 'trip', 'asset', 'hours', 'user', 'movement'];
 
 export default async (req) => {
   const who = await checkAuth(req);
@@ -300,7 +300,10 @@ function forRole(all, who) {
     portals: all.portals || [],
     templates: all.templates || [],
     alerts: all.alerts || [],
-    expenses: [], trips: [], assets: [],
+    /* Movements are drawings, floats and bank fees — the partners' own
+       money and the business's balance. A staff session never sees
+       them, for the same reason it never sees expenses. */
+    expenses: [], trips: [], assets: [], movements: [],
     hours: (all.hours || []).filter(h => h && h.who === who.name),
     users: (all.users || []).filter(u => u && u.id === who.uid)
       .map(u => ({ id: u.id, name: u.name, role: u.role, active: u.active })),
@@ -327,7 +330,13 @@ async function loadAll(store) {
   const PLURAL = { job: 'jobs', contractor: 'contractors', customer: 'customers',
     document: 'documents', acceptance: 'acceptances', portal: 'portals',
     template: 'templates', alert: 'alerts', expense: 'expenses',
-    trip: 'trips', asset: 'assets', hours: 'hours', user: 'users' };
+    trip: 'trips', asset: 'assets', hours: 'hours', user: 'users',
+    /* Money in and out of the bank that is neither a customer nor a
+       contractor: a partner drawing their share, a float transferred
+       out to spend, money handed back, a bank fee. Without these the
+       panel's idea of the balance drifts from the bank and nothing
+       explains why. */
+    movement: 'movements' };
 
   for (const kind of KINDS) {
     /* Both sources, unioned. The index carries what was written in the

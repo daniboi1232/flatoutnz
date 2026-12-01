@@ -2001,6 +2001,107 @@ function cashCard() {
   </section>`;
 }
 
+/* Everything that moves the bank balance and is neither a customer
+   nor a contractor: a partner drawing their share, a float transferred
+   out to spend, money handed back, a bank fee. Without these the
+   panel's balance drifts from the bank and nobody can say why — which
+   is how a $78 gap took four conversations to find. */
+function movementsCard() {
+  const K = Data.MOVEMENT_KINDS;
+  const e = Data.expectedBalance();
+  const b = Data.getBusiness();
+  const actual = b.bankActual;
+  const diff = actual ? Math.round((actual.amount - e.expected) * 100) / 100 : null;
+  const list = Data.listMovements();
+  const owed = Data.partnerBalances();
+  const kind = ui.moveKind && K[ui.moveKind] ? ui.moveKind : 'drawing';
+
+  return `<section class="card"><div class="card-head"><h3>The business account</h3>
+    <span class="eyebrow">${money(e.expected)} expected</span></div>
+
+  <div class="tablewrap" style="margin-top:10px"><table>
+    <tbody>
+      <tr><td>In from customers</td><td class="num">${money(e.inFromCustomers)}</td></tr>
+      <tr><td>Out to contractors</td><td class="num">−${money(e.toContractors)}</td></tr>
+      <tr><td>Expenses the business account paid</td><td class="num">−${money(e.ownExpenses)}</td></tr>
+      ${e.drawings ? `<tr><td>Drawings</td><td class="num">−${money(e.drawings)}</td></tr>` : ''}
+      ${e.floatsOut ? `<tr><td>Transferred out to spend, not yet accounted for</td>
+        <td class="num">−${money(e.floatsOut)}</td></tr>` : ''}
+      <tr class="total"><td>Should be in the account</td><td class="num">${money(e.expected)}</td></tr>
+    </tbody></table></div>
+
+  ${actual ? `<p class="small" style="margin-top:10px">${diff === 0
+    ? `<b style="color:var(--teal)">Matches the bank</b> as at ${fdOr(actual.on)}.`
+    : `<b style="color:var(--red)">${money(Math.abs(diff))} ${diff < 0 ? 'missing' : 'more than expected'}.</b>
+       The bank said ${money(actual.amount)} on ${fdOr(actual.on)}. Something that moved the account is not in here — a transfer, a fee, or a payment recorded at the invoiced amount rather than what landed.`}
+    <button class="linkbtn" data-act="showActual">Update</button></p>`
+    : `<p class="small muted" style="margin-top:10px">Put in what your bank actually says and the panel will tell you if it has drifted. <button class="linkbtn" data-act="showActual">Enter the bank balance</button></p>`}
+
+  ${ui.showActual ? `<div class="formbox" style="margin-top:10px">
+    <div class="form-grid">
+      <div class="field"><label for="bank-actual">What the bank says</label>
+        <input class="input" id="bank-actual" type="number" step="0.01"
+          value="${actual ? actual.amount : ''}" placeholder="0.00"></div>
+      <div class="field"><label for="bank-on">As at</label>
+        <input class="input" id="bank-on" type="date" value="${esc((actual && actual.on) || Data.isoDate(Data.today()))}"></div>
+    </div>
+    <div class="chips" style="margin-top:10px">
+      <button class="btn sm" data-act="saveActual">Save</button>
+      <button class="btn sm ghost" data-act="hideActual">Cancel</button></div>
+  </div>` : ''}
+
+  ${owed.length ? `<div style="margin-top:14px">
+    <div class="small muted" style="margin-bottom:6px">Between the business and the two of you</div>
+    ${owed.map(o => `<div class="row small"><span>${o.balance < 0
+      ? `The business owes <b>${esc(o.name)}</b> ${money(-o.balance)}`
+      : `<b>${esc(o.name)}</b> is holding ${money(o.balance)} of the business’s money`}</span></div>`).join('')}
+    <p class="small muted" style="margin-top:6px">Floats transferred out, less what was spent on the business from a personal card.</p>
+  </div>` : ''}
+
+  <div class="chips" style="margin-top:14px">
+    <button class="btn sm${ui.addMove ? ' ghost' : ''}" data-act="${ui.addMove ? 'hideMove' : 'showMove'}">${
+      ui.addMove ? 'Cancel' : 'Record a transfer'}</button></div>
+
+  ${ui.addMove ? `<div class="formbox" style="margin-top:10px">
+    <div class="form-grid">
+      <div class="field"><label for="m-kind">What was it</label>
+        <select class="select" id="m-kind" data-act="moveKind">
+          ${Object.entries(K).map(([k, v]) => `<option value="${k}"${
+            k === kind ? ' selected' : ''}>${esc(v.label)}</option>`).join('')}
+        </select></div>
+      <div class="field"><label for="m-amt">Amount</label>
+        <input class="input" id="m-amt" type="number" min="0" step="0.01" placeholder="0.00"
+          value="${esc((ui.moveKeep && ui.moveKeep.amount) || '')}"></div>
+      <div class="field"><label for="m-date">Date</label>
+        <input class="input" id="m-date" type="date" value="${
+          esc((ui.moveKeep && ui.moveKeep.date) || Data.isoDate(Data.today()))}"></div>
+      ${K[kind].needsWho ? `<div class="field"><label for="m-who">Which of you</label>
+        <select class="select" id="m-who">
+          ${Data.OWNERS.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
+        </select></div>` : ''}
+      <div class="field"><label for="m-note">Note (optional)</label>
+        <input class="input" id="m-note" maxlength="200" placeholder="What it was for"
+          value="${esc((ui.moveKeep && ui.moveKeep.note) || '')}"></div>
+    </div>
+    <p class="small muted">${esc(K[kind].note)}</p>
+    <div class="chips" style="margin-top:10px">
+      <button class="btn sm" data-act="saveMove">Record it</button>
+      <button class="btn sm ghost" data-act="hideMove">Cancel</button></div>
+  </div>` : ''}
+
+  ${list.length ? `<div class="tablewrap" style="margin-top:14px"><table>
+    <thead><tr><th>Date</th><th>What</th><th>Who</th><th class="num">Amount</th><th></th></tr></thead>
+    <tbody>${list.map(m => `<tr>
+      <td>${fdOr(m.date)}</td>
+      <td>${esc(K[m.kind] ? K[m.kind].label : m.kind)}${m.note ? `<br><span class="small muted">${esc(m.note)}</span>` : ''}</td>
+      <td>${m.who ? esc(m.who) : '<span class="muted">—</span>'}</td>
+      <td class="num">${(K[m.kind] || {}).dir === 1 ? '+' : '−'}${money(m.amount)}</td>
+      <td class="num"><button class="linkbtn" data-act="delMove" data-m="${esc(m.id)}">Remove</button></td>
+    </tr>`).join('')}</tbody></table></div>`
+    : '<p class="small muted" style="margin-top:12px">Nothing recorded yet. A drawing, a transfer out to buy something, or a bank fee all belong here.</p>'}
+  </section>`;
+}
+
 /* Who owes you, by how overdue. The buckets are the point — a flat
    list of names hides which one is actually a problem. */
 function debtorsCard() {
@@ -2152,7 +2253,13 @@ function expensesCard() {
       <div class="field"><label for="x-share">Business share</label>
         <input class="input" id="x-share" type="number" min="0" max="100" step="5" value="${Math.round(cat.share * 100)}">
       </div>
+      <div class="field"><label for="x-paid">Which account paid</label>
+        <select class="select" id="x-paid">
+          <option value="business">The business account</option>
+          ${Data.OWNERS.map(n => `<option value="${esc(n)}">${esc(n)} — own card</option>`).join('')}
+        </select></div>
     </div>
+    <p class="small muted">It is deductible either way. Which account paid decides whether the business is down by it, or owes it back to one of you.</p>
     ${cat.note ? `<p class="small muted">${esc(cat.note)}</p>` : ''}
     ${cat.rate < 1 ? `<p class="note">Only ${pct(cat.rate)} of this category is deductible, so the panel will halve it for you. Enter what you actually paid.</p>` : ''}
     ${Data.getBusiness().gstRegistered ? `<label class="option" for="x-gst">
@@ -2168,7 +2275,9 @@ function expensesCard() {
       const v = Data.expenseValue(x);
       return `<tr>
         <td>${fdOr(x.date)}</td>
-        <td><b>${esc(x.what)}</b>${x.supplier ? `<br><span class="small muted">${esc(x.supplier)}</span>` : ''}</td>
+        <td><b>${esc(x.what)}</b>${x.supplier ? `<br><span class="small muted">${esc(x.supplier)}</span>` : ''}${
+          x.paidBy && x.paidBy !== 'business'
+            ? `<br><span class="small" style="color:var(--amber,#9a6b00)">${esc(x.paidBy.split(' ')[0])}’s own card</span>` : ''}</td>
         <td class="small">${esc(cats[x.category] ? cats[x.category].label : x.category)}${
           x.share < 1 ? ` <span class="pill p-grey">${Math.round(x.share * 100)}% business</span>` : ''}${
           v.halved ? ' <span class="pill p-grey">50%</span>' : ''}</td>
@@ -2512,6 +2621,7 @@ function vMoney() {
   ${plCard()}
   ${debtorsCard()}
   ${payablesCard()}
+  ${movementsCard()}
   ${expensesCard()}
   ${vehicleCard(taxYears(3)[ui.plYear || 0])}
   ${hoursCard(taxYears(3)[ui.plYear || 0], Data.profitAndLoss(taxYears(3)[ui.plYear || 0].from, taxYears(3)[ui.plYear || 0].to))}
@@ -3292,12 +3402,43 @@ document.addEventListener('click', e => {
         category: val('x-cat'), date: val('x-date'), amount: val('x-amt'),
         what: val('x-what'), supplier: val('x-supplier'),
         share: val('x-share') === '' ? '' : Number(val('x-share')) / 100,
+        paidBy: val('x-paid'),
         hasGst: gstBox ? gstBox.checked : undefined
       }, owner());
       if (r.error) { toast(r.error); break; }
       const v = Data.expenseValue(r.expense);
-      toast(`Saved. ${money(v.deductible)} comes off your profit.`);
+      toast(`Saved. ${money(v.deductible)} comes off your profit.`
+        + (r.expense.paidBy && r.expense.paidBy !== 'business'
+          ? ` The business owes ${esc(r.expense.paidBy.split(' ')[0])} ${money(r.expense.amount)}.` : ''));
       ui.addExp = false; render(); break; }
+    /* ---- money in and out of the account ---------------------------- */
+    case 'showMove': ui.addMove = true; ui.moveKeep = null; ui.moveKind = 'drawing';
+      render(); focus('m-amt'); break;
+    case 'hideMove': ui.addMove = false; ui.moveKeep = null; render(); break;
+    case 'moveKind': ui.moveKind = d.k || val('m-kind'); render(); break;
+    case 'saveMove': {
+      const r = Data.saveMovement({
+        kind: val('m-kind'), amount: val('m-amt'), date: val('m-date'),
+        who: val('m-who'), note: val('m-note')
+      }, owner());
+      if (r.error) { toast(r.error); break; }
+      toast('Recorded.');
+      ui.addMove = false; ui.moveKeep = null; render(); break; }
+    case 'delMove': {
+      Data.deleteMovement(d.m);
+      toast('Removed.');
+      render(); break; }
+    case 'showActual': ui.showActual = true; render(); focus('bank-actual'); break;
+    case 'hideActual': ui.showActual = false; render(); break;
+    case 'saveActual': {
+      const r = Data.setBankActual(val('bank-actual'), val('bank-on'), owner());
+      if (r.error) { toast(r.error); break; }
+      ui.showActual = false;
+      const e = Data.expectedBalance();
+      const diff = Math.round((r.bankActual.amount - e.expected) * 100) / 100;
+      toast(diff === 0 ? 'The panel matches your bank.'
+        : `${money(Math.abs(diff))} ${diff < 0 ? 'missing' : 'more than expected'}.`);
+      render(); break; }
     case 'delExp': {
       Data.deleteExpense(d.x);
       toast('Expense removed.');
@@ -3920,6 +4061,16 @@ document.addEventListener('change', e => {
   if (d.act === 'expCat') {
     ui.expCat = t.value;
     ui.expDate = (document.getElementById('x-date') || {}).value || null;
+    render();
+  }
+  /* A bank fee has nobody attached to it, a drawing does, and the note
+     under the form changes with the kind — so this one redraws too,
+     keeping what has been typed. */
+  if (d.act === 'moveKind') {
+    ui.moveKind = t.value;
+    ui.moveKeep = { amount: (document.getElementById('m-amt') || {}).value || '',
+      date: (document.getElementById('m-date') || {}).value || '',
+      note: (document.getElementById('m-note') || {}).value || '' };
     render();
   }
   if (d.act === 'nset') Data.setAlertType(owner(), t.value, t.checked);

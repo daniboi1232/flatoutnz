@@ -337,7 +337,7 @@ const Data = (() => {
 
   /* ---------- in-memory model, filled by init() -------------------- */
   let contractors = [], jobs = [], templates = [], alerts = [], customers = [], documents = [];
-  let expenses = [], trips = [], assets = [], hoursLog = [];
+  let expenses = [], trips = [], assets = [], hoursLog = [], movements = [];
   let acceptances = [], portalGates = [];
   let alertSettings = {};
   let ready = false;
@@ -1547,6 +1547,7 @@ const Data = (() => {
       trips = (d.trips || []).sort((a, b) => String(b.date).localeCompare(String(a.date)));
       assets = (d.assets || []).sort((a, b) => String(b.date).localeCompare(String(a.date)));
       hoursLog = (d.hours || []).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      movements = (d.movements || []).sort((a, b) => String(b.date).localeCompare(String(a.date)));
       if (d.users && d.users.length) {
         const extra = d.users.filter(u => OWNERS.indexOf(u.name) === -1);
         users = users.filter(u => OWNERS.indexOf(u.name) !== -1).concat(extra);
@@ -1843,6 +1844,7 @@ const Data = (() => {
       if (d.trips) trips = d.trips.sort((a, b) => String(b.date).localeCompare(String(a.date)));
       if (d.assets) assets = d.assets.sort((a, b) => String(b.date).localeCompare(String(a.date)));
       if (d.hours) hoursLog = d.hours.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      if (d.movements) movements = d.movements.sort((a, b) => String(b.date).localeCompare(String(a.date)));
       if (d.users) {
         const extra = d.users.filter(u => OWNERS.indexOf(u.name) === -1);
         users = users.filter(u => OWNERS.indexOf(u.name) !== -1).concat(extra);
@@ -2226,6 +2228,22 @@ const Data = (() => {
       return { business: JSON.parse(JSON.stringify(business)), by: byOwner };
     },
     bankReady: () => !!(business.bank.accountName && business.bank.accountNumber),
+
+    /* What the bank actually says, typed in from a statement. The
+       panel cannot see the account, so the only way to know it has
+       drifted is for someone to tell it the real number once in a
+       while — and a drift you can see is a drift you can chase. */
+    setBankActual(amount, onISO, byOwner) {
+      const n = Number(amount);
+      if (!isFinite(n)) return { error: 'Enter what the bank says.' };
+      const date = String(onISO || '').trim();
+      business.bankActual = { amount: Math.round(n * 100) / 100,
+        on: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : isoDate(today()),
+        by: byOwner };
+      saveBusiness();
+      return { bankActual: business.bankActual };
+    },
+    clearBankActual() { delete business.bankActual; saveBusiness(); return { ok: true }; },
 
     /* ---- the customer accepting a quote ---------------------------
        Called from the panel when they ring, and by the public function
@@ -3386,8 +3404,13 @@ const Data = (() => {
 
       const existing = fields.id ? expenses.find(x => x.id === fields.id) : null;
       const x = existing || { id: 'E-' + Date.now().toString(36), createdAt: new Date().toISOString() };
+      /* Which account the money actually came out of. It changes
+         nothing about the deduction — a cost is a cost whoever's card
+         it went on — but it decides whether the business account is
+         down by it, and whether the business owes a partner for it. */
+      const paidBy = OWNERS.includes(fields.paidBy) ? fields.paidBy : 'business';
       Object.assign(x, {
-        date, what, amount, share,
+        date, what, amount, share, paidBy,
         category: fields.category,
         supplier: String(fields.supplier || '').trim().slice(0, 80),
         hasGst: fields.hasGst === undefined ? cat.gst : !!fields.hasGst,
@@ -3397,6 +3420,118 @@ const Data = (() => {
       expenses.sort((a, b) => String(b.date).localeCompare(String(a.date)));
       queueSave('expense', x.id, x);
       return { expense: x, created: !existing };
+    },
+
+    /* ---------- money in and out of the account -----------------------
+       Customer payments and contractor payments are tracked on the
+       jobs. Everything else that moves the bank balance had nowhere to
+       live, so the panel's idea of the balance drifted from the bank
+       and nothing explained the difference. Four shapes cover it:
+
+         drawing  a partner taking their share of the profit. Not a
+                  cost and not deductible — it is them taking money
+                  that was already theirs.
+         float    money transferred out to a partner to spend on the
+                  business. Still the business's money until it is
+                  spent, so what has not been spent is owed back.
+         return   a partner putting money back, including the leftover
+                  of a float.
+         fee      bank fees, interest, anything else the account does
+                  on its own. */
+    MOVEMENT_KINDS: {
+      drawing: { label: 'Drawing', dir: -1, needsWho: true,
+        note: 'A partner taking their share. Not an expense and not deductible.' },
+      float:   { label: 'Transferred out to spend', dir: -1, needsWho: true,
+        note: 'Still the business’s money until it is spent. What is left over is owed back.' },
+      return:  { label: 'Paid back in', dir: 1, needsWho: true,
+        note: 'A partner putting money back, including what is left of a float.' },
+      fee:     { label: 'Bank fee or charge', dir: -1, needsWho: false,
+        note: 'What the account does on its own. Nobody enters these until the balance will not line up.' }
+    },
+
+    listMovements(fromISO, toISO) {
+      return movements
+        .filter(m => (!fromISO || m.date >= fromISO) && (!toISO || m.date <= toISO))
+        .slice()
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    },
+
+    saveMovement(fields, byOwner) {
+      const kind = this.MOVEMENT_KINDS[fields.kind];
+      if (!kind) return { error: 'Pick what the transfer was.' };
+
+      const amount = Math.round((Number(fields.amount) || 0) * 100) / 100;
+      if (!isFinite(amount) || amount <= 0) return { error: 'Enter an amount above $0.' };
+      if (amount > 1000000) return { error: 'That amount looks wrong. Enter it in dollars.' };
+
+      const date = String(fields.date || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: 'Pick a date.' };
+      const d = parseDate(date);
+      if (!d || isoDate(d) !== date) return { error: 'That is not a real date.' };
+
+      const who = String(fields.who || '').trim();
+      if (kind.needsWho && !OWNERS.includes(who)) {
+        return { error: 'Say which of you it was.' };
+      }
+
+      const existing = fields.id ? movements.find(m => m.id === fields.id) : null;
+      const m = existing || { id: 'M-' + rid(), createdAt: new Date().toISOString() };
+      Object.assign(m, { kind: fields.kind, amount, date,
+        who: kind.needsWho ? who : '',
+        note: String(fields.note || '').trim().slice(0, 200), by: byOwner });
+      if (!existing) movements.push(m);
+      movements.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      queueSave('movement', m.id, m);
+      return { movement: m, created: !existing };
+    },
+
+    deleteMovement(id) {
+      movements = movements.filter(m => m.id !== id);
+      removeRecord('movement', id);
+      return { ok: true };
+    },
+
+    /* What each partner owes the business, or is owed by it. A float
+       they are holding is the business's money; an expense they paid
+       off their own card is theirs. Positive means they owe the
+       business, negative means the business owes them. */
+    partnerBalance(name) {
+      const floats = movements.filter(m => m.who === name && m.kind === 'float')
+        .reduce((t, m) => t + m.amount, 0);
+      const back = movements.filter(m => m.who === name && m.kind === 'return')
+        .reduce((t, m) => t + m.amount, 0);
+      const theirs = expenses.filter(x => x.paidBy === name)
+        .reduce((t, x) => t + Number(x.amount || 0), 0);
+      return Math.round((floats - back - theirs) * 100) / 100;
+    },
+
+    partnerBalances() {
+      return OWNERS.map(name => ({ name, balance: this.partnerBalance(name) }))
+        .filter(x => x.balance !== 0);
+    },
+
+    /* What should be sitting in the business account: every movement
+       the panel knows about, netted. The number to hold a bank
+       statement against. */
+    expectedBalance() {
+      const inFromCustomers = jobs.reduce((t, j) =>
+        t + (j.payments || []).reduce((s, p) => s + Number(p.amount || 0), 0), 0);
+      const toContractors = this.paidOutTotal();
+      /* Only what the business account actually paid for. An expense a
+         partner put on their own card is a real cost, and is in the
+         P&L, but it never left this account. */
+      const ownExpenses = expenses.filter(x => !x.paidBy || x.paidBy === 'business')
+        .reduce((t, x) => t + Number(x.amount || 0), 0);
+      const moved = movements.reduce((t, m) =>
+        t + m.amount * ((this.MOVEMENT_KINDS[m.kind] || {}).dir || 0), 0);
+      const expected = Math.round(
+        (inFromCustomers - toContractors - ownExpenses + moved) * 100) / 100;
+      return { inFromCustomers, toContractors, ownExpenses, moved, expected,
+        drawings: movements.filter(m => m.kind === 'drawing')
+          .reduce((t, m) => t + m.amount, 0),
+        floatsOut: movements.filter(m => m.kind === 'float')
+          .reduce((t, m) => t + m.amount, 0) -
+          movements.filter(m => m.kind === 'return').reduce((t, m) => t + m.amount, 0) };
     },
 
     deleteExpense(id) {
@@ -4276,6 +4411,7 @@ const Data = (() => {
       templates = data.templates || templates;
       expenses = data.expenses || expenses;
       trips = data.trips || trips; assets = data.assets || assets; hoursLog = data.hours || hoursLog;
+      movements = data.movements || movements;
       if (data.settings) alertSettings = data.settings;
       if (data.business) business = Object.assign({}, BUSINESS_DEFAULTS, data.business);
       return { restored: data.counts || {}, by: byOwner };
