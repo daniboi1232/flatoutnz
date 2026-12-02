@@ -412,7 +412,7 @@ const XKEY = Data.EXTRAS_KEY;
 let view = 'home', openJob = null, draft = null;
 const ui = { jf: { q: '', stage: 'all', who: 'all', suburb: 'all', status: 'active' }, addC: false, editC: null,
   statusFor: null, retrieveFor: null, repriceFor: null, editJob: null, stepBackFor: null, poFixFor: null,
-  acceptBy: null,
+  acceptBy: null, coverWarn: null,
   voidFor: null, payFor: null, refundFor: null, viewDoc: null, signoffOwing: null, restoring: false, confirmDelete: null, confirmDelC: null, calWeek: false,
   paste: { kind: 'tenant', parsed: null, dup: null, match: null, useMatch: true },
   addItemFor: null, bookFor: null, tpl: {}, editTpl: null, signoff: {},
@@ -868,6 +868,7 @@ function vJob(j) {
       ${na.second ? `<button class="btn ghost" data-act="${na.second.act}" data-id="${j.id}"${dataAttrs(na.second.data)}>${na.second.label}</button>` : ''}
       ${j.stage > 0 ? `<button class="linkbtn" data-act="stepBack" data-id="${j.id}">Put it back to ${esc(Data.STAGES[j.stage - 1])}</button>` : ''}
     </div></div>
+    ${ui.coverWarn === j.id ? coverWarning(j) : ''}
     ${ui.stepBackFor === j.id ? `<div class="formbox">
       <p class="small"><b>Put ${j.id} back from ${esc(Data.STAGES[j.stage])} to ${esc(Data.STAGES[j.stage - 1])}?</b></p>
       <p class="small muted">Use this when a stage was ticked by mistake. Nothing else is undone and the change is written into the job's history.${Data.stepBackWarning(j) ? ' ' + esc(Data.stepBackWarning(j)) : ''}</p>
@@ -1107,7 +1108,12 @@ function posCard(j) {
       : p.status === 'accepted' ? 'Accepted · booked for ' + fdOr(j.cust.moveDate)
       : overdue ? `No answer yet. Reply was due ${fd(p.due)}` : 'Sent. Reply due ' + fd(p.due);
     return `<div class="row"><div class="main">
-      <b>${p.no}</b> · ${esc(c?.name || 'Contractor removed')} <span class="muted small">(${S[p.key]})</span><br>
+      <b>${p.no}</b> · ${esc(c?.name || 'Contractor removed')} <span class="muted small">(${S[p.key]})</span>${
+        /* What was true when this went out, not what is true now. */
+        p.coverWas ? ` <span class="pill p-bad" title="${esc(p.coverWas === 'none'
+          ? 'No certificate was on file when this order was sent'
+          : 'Their cover had expired on ' + fd(p.coverExpiry) + ' when this order was sent')
+          }">Sent without cover</span>` : ''}<br>
       <span class="small muted">${money(Data.sectionCost(j.sections[p.key] || { lines: {}, contractorId: null }))} · ${sub}</span>
       ${p.status === 'done' ? `<div class="photos" style="margin-top:8px">${Array.from({ length: p.photos }, (_, n) => `<span class="ph">Photo ${n + 1}</span>`).join('')}</div>` : ''}
       ${p.status === 'awaiting' ? `<div class="chips" style="margin-top:10px">
@@ -1475,6 +1481,36 @@ function jobDetailsForm(j) {
     ${holding.length ? `<p class="note">Moving the date changes when payment is due. ${holding.length === 1 ? 'One contractor is' : holding.length + ' contractors are'} holding a job order with the old date on it — ${esc(holding.map(p => cName(p.contractorId)).join(', '))} — and the panel can't tell them. You'll need to.</p>` : ''}
     <div class="chips" style="margin-top:12px"><button class="btn" type="submit">Save changes</button><button class="btn ghost" type="button" data-act="cancelEditJob">Cancel</button></div>
   </form></section>`;
+}
+
+/* Sending someone to a job without current public liability cover.
+
+   This stops you once and then gets out of the way, because a Saturday
+   move-out does not wait for a certificate. What it will not do is let
+   it happen quietly: the names are on the screen, and the fact is
+   written onto the job order, where a certificate renewed next week
+   cannot erase it. */
+function coverWarning(j) {
+  const { problems } = Data.coverCheck(j.id);
+  return `<div class="formbox" style="border-color:var(--red)">
+    <p class="small"><b>${problems.length === 1 ? 'One contractor on this job has no current cover'
+      : problems.length + ' contractors on this job have no current cover'}.</b></p>
+    <ul class="small" style="margin:8px 0 0 18px">
+      ${problems.map(x => `<li><b>${esc(x.name)}</b> — ${x.state === 'none'
+        ? 'no certificate on file'
+        : 'expired ' + esc(fd(x.expiry)) + ', ' + Math.abs(x.days)
+          + ' day' + (Math.abs(x.days) === 1 ? '' : 's') + ' ago'}
+        · <button class="linkbtn" data-act="goContractor" data-c="${esc(x.id)}">Open their record</button></li>`).join('')}
+    </ul>
+    <p class="small muted" style="margin-top:10px">If something goes wrong at the
+      property, the cover is what stands between the customer's claim and FlatOut.
+      Chase the certificate if you can. If the job has to go ahead, it can — this
+      will be written onto the job order and into the job's history.</p>
+    <div class="chips" style="margin-top:10px">
+      <button class="btn sm" data-act="issue" data-id="${j.id}">Send them anyway</button>
+      <button class="btn sm ghost" data-act="cancelCoverWarn">Not yet</button>
+    </div>
+  </div>`;
 }
 
 /* A job an agency asked for through the portal.
@@ -4446,9 +4482,18 @@ document.addEventListener('click', async e => {
        without recording a payment or raising a receipt. Anything that
        still sends it opens the real form instead. */
     case 'pay': ui.payFor = { id: d.id, key: d.k || null }; render(); focus('pay-amt'); break;
-    case 'issue': { const pos = Data.createPurchaseOrders(d.id);
+    /* Cover is checked here rather than inside createPurchaseOrders,
+       so the warning is a stop on the screen and not a refusal in the
+       data layer. You can always go ahead; you cannot do it without
+       being told. */
+    case 'issue': {
+      const cover = Data.coverCheck(d.id);
+      if (!cover.ok && ui.coverWarn !== d.id) { ui.coverWarn = d.id; render(); break; }
+      ui.coverWarn = null;
+      const pos = Data.createPurchaseOrders(d.id);
       toast(`${pos.length} job order${pos.length === 1 ? '' : 's'} created. Send each one to the contractor.`);
       render(); break; }
+    case 'cancelCoverWarn': ui.coverWarn = null; render(); break;
     case 'scope': { const jb = Data.getJob(d.id);
       draft = { jobId: jb.id, cust: jb.cust, commission: Data.jobCommission(jb),
         sections: JSON.parse(JSON.stringify(jb.sections)) };
@@ -4694,6 +4739,10 @@ document.addEventListener('click', async e => {
     case 'showAddC': ui.addC = true; render(); focus('f-name-new'); break;
     case 'hideAddC': ui.addC = false; render(); break;
     case 'editC': ui.editC = d.c; render(); focus('f-name-' + d.c); break;
+    /* From the cover warning: leave the job, land on that contractor
+       with their details open so the new expiry can go straight in. */
+    case 'goContractor': ui.coverWarn = null; ui.editC = d.c; go('contractors');
+      focus('f-ins-' + d.c); break;
     case 'hideEditC': ui.editC = null; render(); break;
     case 'showAddItem': ui.addItemFor = d.c; render(); focus('ni-name-' + d.c); break;
     case 'hideAddItem': ui.addItemFor = null; render(); break;

@@ -1047,6 +1047,31 @@ const Data = (() => {
      not been seen before. Same shape as attachCustomer, and for the
      same reason: there is no such thing as a job without an address,
      so there is no reason for a job without a property. */
+  /* One contractor's public liability cover, as of today. Returns null
+     when it is current, and otherwise what is wrong with it in a shape
+     the screen and the job order can both use. A certificate on file
+     with no expiry date counts as missing: an undated certificate
+     proves nothing about today. */
+  function coverProblem(c) {
+    if (!c) return null;
+    /* One field, the same one the contractor screen edits and insPill
+       reads. A second source of truth here would mean the pill and the
+       warning could disagree. */
+    const raw = c.insurance || '';
+    if (!raw) return { id: c.id, name: c.name, state: 'none', expiry: '', days: null };
+    const when = parseDate(raw);
+    if (!when || isNaN(when)) {
+      return { id: c.id, name: c.name, state: 'none', expiry: '', days: null };
+    }
+    /* Measured against the start of today, so a certificate expiring
+       today is still current all day. */
+    const days = Math.round((when - startOfDay(new Date())) / 864e5);
+    if (days < 0) {
+      return { id: c.id, name: c.name, state: 'expired', expiry: raw, days };
+    }
+    return null;
+  }
+
   /* Where an acceptance came from, in words rather than a code. The
      three doors are the customer's own job page, the manager portal,
      and you taking it verbally. */
@@ -2700,19 +2725,53 @@ const Data = (() => {
        business did not have. recordPayment above does the real thing,
        moves the stage itself, and issues the receipt with it. */
 
+    /* Public liability cover on everyone about to be sent to this job,
+       as it stands today.
+
+       It does not block anything. Dan's call was to warn loudly and
+       still let the order go, because a job that has to happen on
+       Saturday happens on Saturday — but the warning has to be there,
+       and what was known at the time has to be written down. */
+    coverCheck(jobId) {
+      const j = getJob(jobId);
+      if (!j) return { ok: true, problems: [] };
+      const seen = new Set(), problems = [];
+      for (const s of Object.values(j.sections || {})) {
+        const c = s && s.contractorId ? getContractor(s.contractorId) : null;
+        if (!c || seen.has(c.id)) continue;
+        seen.add(c.id);
+        const bad = coverProblem(c);
+        if (bad) problems.push(bad);
+      }
+      return { ok: problems.length === 0, problems };
+    },
+
     createPurchaseOrders(jobId) {
       const j = getJob(jobId);
       const made = [];
       for (const [k, s] of Object.entries(j.sections)) {
-        made.push({
+        const c = s.contractorId ? getContractor(s.contractorId) : null;
+        const bad = coverProblem(c);
+        made.push(Object.assign({
           no: nextPoNoFor(j, made), key: k, contractorId: s.contractorId,
           status: 'awaiting', issued: isoDate(new Date()),
           due: isoDate(addBusinessDays(new Date(), 2)), photos: 0
-        });
+        }, /* What was true about their cover when this went out. Kept on
+              the order itself, because a certificate renewed next week
+              would otherwise erase the fact that it was not in place on
+              the day. */
+        bad ? { coverWas: bad.state, coverExpiry: bad.expiry || '' } : {}));
       }
       j.pos = made;
       j.stage = 6;
       j.log.push(`Job orders issued: ${made.map(p => p.no + ' to ' + (getContractor(p.contractorId)?.name || '?')).join(', ')}`);
+      const sentBad = made.filter(p => p.coverWas);
+      if (sentBad.length) {
+        j.log.push('Sent without current public liability cover: '
+          + sentBad.map(p => (getContractor(p.contractorId)?.name || '?')
+            + ' (' + (p.coverWas === 'none' ? 'no certificate on file'
+              : 'expired ' + fmtDate(p.coverExpiry)) + ')').join(', '));
+      }
       saveJobRecord(j);
       return j.pos;
     },
