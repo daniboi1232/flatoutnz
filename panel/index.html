@@ -2216,15 +2216,22 @@ function movementsCard() {
   ${actual ? `<p class="small" style="margin-top:10px">${diff === 0
     ? `<b style="color:var(--teal)">Matches the bank</b> as at ${fdOr(actual.on)}.`
     : `<b style="color:var(--red)">${money(Math.abs(diff))} ${diff < 0 ? 'missing' : 'more than expected'}.</b>
-       The bank said ${money(actual.amount)} on ${fdOr(actual.on)}. Something that moved the account is not in here — a transfer, a fee, or a payment recorded at the invoiced amount rather than what landed.`}
+       The bank said ${money(actual.amount)} on ${fdOr(actual.on)}.${
+         actual.on < Data.isoDate(Data.today())
+           ? ` That figure is from ${fdOr(actual.on)}, so check it is still current before chasing it — anything recorded since then has moved the expected balance and not that number.`
+           : ''} Otherwise something that moved the account is not in here — a transfer between your own accounts, a fee, an account left out of the total, or a payment recorded at the invoiced amount rather than what landed.`}
     <button class="linkbtn" data-act="showActual">Update</button></p>`
-    : `<p class="small muted" style="margin-top:10px">Put in what your bank actually says and the panel will tell you if it has drifted. <button class="linkbtn" data-act="showActual">Enter the bank balance</button></p>`}
+    : `<p class="small muted" style="margin-top:10px">Put in what your bank actually says — every business account added together — and the panel will tell you if it has drifted. <button class="linkbtn" data-act="showActual">Enter the bank balance</button></p>`}
 
   ${ui.showActual ? `<div class="formbox" style="margin-top:10px">
     <div class="form-grid">
-      <div class="field"><label for="bank-actual">What the bank says</label>
+      <div class="field"><label for="bank-actual">What the bank says, all accounts added up</label>
         <input class="input" id="bank-actual" type="number" step="0.01"
-          value="${actual ? actual.amount : ''}" placeholder="0.00"></div>
+          value="${actual ? actual.amount : ''}" placeholder="0.00">
+        <p class="small muted" style="margin-top:4px">One figure for the whole business. If money
+          is sitting in separate accounts for GST, tax or savings, add those in — the panel is
+          comparing against every dollar the business has taken in and paid out, so leaving an
+          account out shows up as money missing.</p></div>
       <div class="field"><label for="bank-on">As at</label>
         <input class="input" id="bank-on" type="date" value="${esc((actual && actual.on) || Data.isoDate(Data.today()))}"></div>
     </div>
