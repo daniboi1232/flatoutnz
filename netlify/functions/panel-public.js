@@ -39,13 +39,16 @@
    ===================================================================== */
 
 import { getStore } from '@netlify/blobs';
+import { allKeys } from '../shared/store.js';
 
 const STORE = 'flatout-panel';
 const MAX_TRIES = 8;
 
 export default async (req) => {
   try {
-    const store = getStore(STORE);
+    /* Strong reads: a customer opening their link right after a quote
+       was issued has to see it. */
+    const store = getStore({ name: STORE, consistency: 'strong' });
     const url = new URL(req.url);
 
     if (req.method === 'GET') {
@@ -69,6 +72,10 @@ export default async (req) => {
     }
     const { job, business } = found;
     const gate = (await store.get(`portal/${job.id}`, { type: 'json' }).catch(() => null)) || { tries: 0, openedAt: null };
+    /* Self-describing, so the panel can find it without reconstructing
+       the id from the key. The nine gates written before this was added
+       are stamped on load instead. */
+    gate.jobId = job.id;
 
     // A code reset from the panel clears the count.
     if (job.portal.codeSetAt && gate.codeSetAt !== job.portal.codeSetAt) {
@@ -116,9 +123,12 @@ export default async (req) => {
 
 /* ---------- finding the one job --------------------------------- */
 async function findByToken(store, token) {
-  const { blobs } = await store.list({ prefix: 'job/' });
-  for (const b of blobs) {
-    const job = await store.get(b.key, { type: 'json' }).catch(() => null);
+  /* Both the index and the list: a job created in the last minute is
+     not in the list yet, and a customer sent their link straight away
+     would be told the link was dead. */
+  const keys = await allKeys(store, 'job');
+  for (const k of keys) {
+    const job = await store.get(k, { type: 'json' }).catch(() => null);
     if (job && job.portal && job.portal.token && timingSafeEqual(String(job.portal.token), token)) {
       const business = await store.get('business', { type: 'json' }).catch(() => null);
       return { job, business: business || {} };
@@ -129,10 +139,11 @@ async function findByToken(store, token) {
 
 /* ---------- what the customer is allowed to see ------------------ */
 async function view(store, job, business) {
-  const { blobs } = await store.list({ prefix: 'document/' });
+  /* Likewise: the quote they were just sent has to be on the page. */
+  const keys = await allKeys(store, 'document');
   const docs = [];
-  for (const b of blobs) {
-    const d = await store.get(b.key, { type: 'json' }).catch(() => null);
+  for (const k of keys) {
+    const d = await store.get(k, { type: 'json' }).catch(() => null);
     if (d && d.jobId === job.id) docs.push(d);
   }
   docs.sort((a, b) => String(a.issuedAt).localeCompare(String(b.issuedAt)));
@@ -167,6 +178,12 @@ async function view(store, job, business) {
     documents: docs.map(d => ({
       no: d.no, type: d.type, issuedOn: d.issuedOn, status: d.status,
       amountDue: d.amountDue, dueDate: d.dueDate, validUntil: d.validUntil,
+      /* A paid invoice was still telling the customer an amount was due
+         on a date now past, which is how someone pays twice or rings up
+         confused. The instalment is what a payment is recorded against,
+         so it is what says whether this particular invoice is settled. */
+      paidOff: d.type === 'invoice' && (job.payments || [])
+        .some(p => !p.refund && p.instalment === d.instalment),
       html: d.html
     })),
     /* Trade and arrival window only. The contractor's NAME appears on
@@ -180,6 +197,14 @@ async function view(store, job, business) {
       already: !!acc,
       acceptedOn: acc ? acc.at : null,
       expired: !!expired,
+      /* Most quotes are issued here and appear on this page. Some go
+         out of Zoho instead, and the panel records only that one was
+         sent. Those customers used to arrive at a page with no quote,
+         no Accept button and nothing saying why — which reads as
+         "they have forgotten about me". It cannot offer acceptance of
+         a document that is not on the page, but it can say where the
+         quote actually is. */
+      sentElsewhere: !quote && !acc && !!job.quoteSentAt && job.status === 'active',
       quoteNo: quote ? quote.no : null,
       validUntil: quote ? quote.validUntil : null
     },
@@ -196,10 +221,13 @@ async function view(store, job, business) {
 }
 
 async function accept(store, job, business) {
-  const { blobs } = await store.list({ prefix: 'document/' });
+  /* The one that matters most: accepting needs to find the quote that
+     was issued moments ago, or the customer is told there is nothing
+     to accept. */
+  const keys = await allKeys(store, 'document');
   let quote = null;
-  for (const b of blobs) {
-    const d = await store.get(b.key, { type: 'json' }).catch(() => null);
+  for (const k of keys) {
+    const d = await store.get(k, { type: 'json' }).catch(() => null);
     if (d && d.jobId === job.id && d.type === 'quote' && d.status !== 'voided') {
       if (!quote || String(d.issuedAt) > String(quote.issuedAt)) quote = d;
     }

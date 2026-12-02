@@ -3,14 +3,13 @@
    =====================================================================
    The only thing that touches stored data. The browser never reaches
    Netlify Blobs directly; it calls this function, and this function
-   checks the password on every single request.
+   checks the signed session cookie on every single request.
 
-   Why the password is checked here as well as at the edge: Netlify
-   Functions live at /.netlify/functions/..., which is a different path
-   from /panel/. The edge function is configured to cover both, but if
-   that config is ever changed this check still stands between the data
-   and the internet. Protecting it in one place only is how an
-   "internal" tool quietly becomes public.
+   Why the session is checked here as well as at the edge: this
+   function is routed at /panel/api/data, which the edge function
+   covers today — but if that config is ever changed, this check still
+   stands between the data and the internet. Protecting it in one place
+   only is how an "internal" tool quietly becomes public.
 
    HOW THE DATA IS LAID OUT
    One blob per record, keyed by id:
@@ -33,27 +32,71 @@
    ===================================================================== */
 
 import { getStore } from '@netlify/blobs';
+import { readSession, readCookie, SESSION_COOKIE } from '../shared/session.js';
+import { addToIndex, removeFromIndex, allKeys } from '../shared/store.js';
+/* One reader for the whole store, shared with the nightly snapshot so
+   the two can never drift apart. */
+import { KINDS, loadAll, listSnapshots, SNAPSHOT_PREFIX } from '../shared/records.js';
+
 
 const STORE = 'flatout-panel';
-const KINDS = ['job', 'contractor', 'customer', 'document', 'acceptance', 'portal', 'template', 'alert'];
 
 export default async (req) => {
-  const denied = checkAuth(req);
-  if (denied) return denied;
+  const who = await checkAuth(req);
+  if (who instanceof Response) return who;
 
-  const store = getStore(STORE);
+  /* Strong consistency on every read. Blobs defaults to eventual, which
+     means a read can be served an older copy of a key that was just
+     written: a contractor saved and read straight back still showed the
+     old categories a second later, and a deleted record came back once
+     before staying gone. Strong reads cost a little latency and remove
+     a whole class of "it did not save" that is really "it did not read".
+     Listing has no such option, which is why the index exists. */
+  const store = getStore({ name: STORE, consistency: 'strong' });
   const url = new URL(req.url);
 
   try {
     if (req.method === 'GET') {
       const action = url.searchParams.get('action');
       if (action === 'photo') return servePhoto(store, url.searchParams.get('key'));
-      if (action === 'load') return json(await loadAll(store));
+      if (action === 'load') return json(forRole(await loadAll(store), who));
+      /* The nightly snapshots. Partner only: a snapshot is the whole
+         business in one file, including the sign-in hashes, which is
+         precisely what a staff session is not sent. */
+      if (action === 'snapshots') {
+        if (!PARTNER(who.role)) return json({ error: 'Partners only.' }, 403);
+        const ids = await listSnapshots(store);
+        const latest = await store.get('snapshot-latest', { type: 'json' }).catch(() => null);
+        /* Counts only, so the list can be shown without shipping
+           several megabytes of job records to draw a table. */
+        return json({ snapshots: ids, latest });
+      }
+      if (action === 'snapshot') {
+        if (!PARTNER(who.role)) return json({ error: 'Partners only.' }, 403);
+        const id = url.searchParams.get('at') || '';
+        if (!/^[0-9T-]{1,32}$/.test(id)) return json({ error: 'Bad snapshot.' }, 400);
+        const snap = await store.get(SNAPSHOT_PREFIX + id, { type: 'json' }).catch(() => null);
+        if (!snap) return json({ error: 'That snapshot is no longer kept.' }, 404);
+        return json(snap);
+      }
       return json({ error: 'Unknown action' }, 400);
     }
 
     if (req.method === 'POST') {
       const body = await req.json();
+      /* A staff session may save a job or a customer and nothing else.
+         Hiding the Money tab in the browser never stopped anyone
+         POSTing an expense or a rate card straight at this endpoint. */
+      const refused = writeRefusedFor(body, who);
+      if (refused) return json({ error: refused }, 403);
+      /* A staff session was sent its jobs with the rates blanked, so
+         what it sends back has zeros where the real figures were.
+         Saved as-is that would wipe the locked prices off the job —
+         a note typed on site would quietly destroy the quote. Their
+         writes are merged onto the stored record instead, field by
+         field, which is also what stops a payment or a commission
+         being changed by anyone who edits the request on its way. */
+      if (!PARTNER(who.role)) await mergeStaffWrites(store, body);
       switch (body.action) {
         case 'put':   return json(await put(store, body));
         case 'putMany': return json(await putMany(store, body));
@@ -74,58 +117,237 @@ export default async (req) => {
 };
 
 /* ---------- auth -------------------------------------------------- */
-function checkAuth(req) {
-  const user = Deno_env('PANEL_USER'), pass = Deno_env('PANEL_PASS');
-  if (!user || !pass) {
-    return json({ error: 'Panel is not configured. Set PANEL_USER and PANEL_PASS.' }, 503);
+/* The signed session cookie, checked here as well as at the edge.
+   This function is routed at /panel/api/data, which the edge function
+   already covers — but protecting data in one place only is how an
+   internal tool quietly becomes public the day a path config changes.
+
+   It used to check a shared username and password. It no longer can:
+   those variables were deleted when the six-digit codes replaced them,
+   and a function that 503s because a retired variable is gone is a
+   panel that cannot save a single job. Same cookie as the edge, same
+   secret, same failure mode when the secret is missing. */
+async function checkAuth(req) {
+  const secret = Deno_env('PANEL_SECRET');
+  if (!secret || secret.length < 24) {
+    return json({ error: 'The panel is not configured. Set PANEL_SECRET in Netlify and redeploy.' }, 503);
   }
-  const expected = 'Basic ' + btoa(`${user}:${pass}`);
-  const supplied = req.headers.get('authorization') || '';
-  const ok = supplied.length === expected.length && timingSafeEqual(supplied, expected);
-  if (!ok) {
-    return new Response(JSON.stringify({ error: 'Not authorised' }), {
-      status: 401,
-      headers: {
-        'WWW-Authenticate': 'Basic realm="FlatOut employees panel", charset="UTF-8"',
-        'content-type': 'application/json',
-        'cache-control': 'no-store'
+  const token = readCookie(req.headers.get('cookie') || '', SESSION_COOKIE);
+  const session = token && await readSession(token, secret);
+  if (!session) {
+    /* No WWW-Authenticate: it would make the browser pop up a password
+       box that nothing can answer any more. The panel's own code sees
+       this and sends the person to /staff/ to enter their code. */
+    return json({ error: 'signed-out' }, 401);
+  }
+  /* The session itself, not just a pass/fail: who is asking decides
+     what they are sent. */
+  return session;
+}
+
+/* ---------- what a role may see and do ------------------------------
+   The panel has had roles since the six-digit codes went in, but they
+   only ever hid things in the browser: a staff login's nav bar had no
+   Money tab while this endpoint still handed over every rate card,
+   every expense and both partners' shares to anyone who asked it
+   directly. That is not a role, it is a curtain.
+
+   A staff member runs jobs. They need the customer, the address, the
+   date, what the job consists of and what the customer is paying.
+   They do not need what the contractor charges — from that and the
+   price, the margin falls out, and that is the number least worth
+   discussing on a job site. So the costs do not leave the server at
+   all, and the price is computed here and sent instead. */
+const PARTNER = r => r === 'partner';
+/* Must match MARGIN in panel/data.js. */
+const HOUSE_MARGIN = 0.15;
+
+function writeRefusedFor(body, who) {
+  if (PARTNER(who.role)) return '';
+  const kindOf = b => b.action === 'putMany'
+    ? [...new Set((b.items || []).map(i => i.kind))]
+    : [b.kind];
+  const allowed = ['job', 'customer', 'portal', 'alert'];
+  if (body.action === 'seed') return 'Only a partner can do that.';
+  if (body.action === 'del') return 'Only a partner can delete records.';
+  if (body.action === 'photo') return '';
+  const kinds = kindOf(body);
+  const bad = kinds.filter(k => !allowed.includes(k));
+  return bad.length ? `Your login cannot change ${bad.join(', ')}.` : '';
+}
+
+/* What a staff member may change on a job: the work and who it is
+   for. Not the money, not the agreed prices, not who they are. */
+async function mergeStaffWrites(store, body) {
+  const items = body.action === 'putMany' ? (body.items || []) : [body];
+  for (const it of items) {
+    if (it.kind !== 'job' || !it.id || !it.value) continue;
+    const stored = await store.get(`job/${it.id}`, { type: 'json' }).catch(() => null);
+    it.value = await mergeJob(store, stored, it.value);
+  }
+}
+
+async function mergeJob(store, stored, sent) {
+  /* A job that does not exist yet is theirs to create whole: there are
+     no agreed figures on it to protect. */
+  if (!stored) return sent;
+
+  const merged = { ...stored };
+  /* Theirs to set. */
+  /* `aftercare` is in here because the person who hears whether the
+     flat got its bond back is as often the one who did the job as the
+     one who priced it. It holds no money the business is owed. */
+  ['cust', 'stage', 'status', 'statusReason', 'notes', 'log', 'visit',
+   'owner', 'quoteSentAt', 'services', 'aftercare'].forEach(k => {
+    if (sent[k] !== undefined) merged[k] = sent[k];
+  });
+
+  /* Sections: the SCOPE is theirs — which items, how many, the notes,
+     the access ticks, the photos. The frozen rates are not, and the
+     copy they were sent has zeros in place of them. Each line keeps
+     the rate the job locked; a line they have newly added is frozen
+     here from the rate card, at the rate it has today. */
+  const sections = {};
+  for (const [k, sec] of Object.entries(sent.sections || {})) {
+    const was = (stored.sections || {})[k] || {};
+    const frozen = {};
+    for (const iid of Object.keys(sec.lines || {})) {
+      if ((was.frozen || {})[iid]) { frozen[iid] = (was.frozen || {})[iid]; continue; }
+      const c = sec.contractorId
+        ? await store.get(`contractor/${sec.contractorId}`, { type: 'json' }).catch(() => null)
+        : null;
+      const card = c && (c.items || []).find(i => i.id === iid);
+      if (card) {
+        frozen[iid] = { id: card.id, name: card.name, unit: card.unit, type: card.type,
+          rate: card.rate, section: card.section, us: !!c.isUs,
+          cat: card.cat === 'labour' ? 'labour' : 'pass' };
       }
-    });
+    }
+    sections[k] = { ...was, ...sec, frozen };
   }
-  return null;
+  merged.sections = sections;
+
+  /* Standby and lost are reversible and cost nothing, so a crew may
+     record either. Cancelling is not: it decides what of the deposit
+     is kept and what each contractor is owed for standing down.
+     Reopening a cancelled job is the same decision in reverse — it
+     clears the stand-down fees a partner agreed — so the gate is on
+     cancelled in both directions. */
+  if ((sent.status === 'cancelled') !== (stored.status === 'cancelled')) {
+    merged.status = stored.status;
+    merged.statusReason = stored.statusReason;
+  }
+  /* The stand-down outcome and fee for each contractor live on the job
+     orders, which are replaced from storage below, so they need no
+     guard of their own. */
+
+  /* Never theirs, whatever arrives in the request. */
+  merged.payments = stored.payments || [];
+  merged.commission = stored.commission;
+  merged.pos = stored.pos || [];
+  if (stored.settled) merged.settled = stored.settled; else delete merged.settled;
+  delete merged.pricedTotal;
+  return merged;
+}
+
+/* Strip the payload to what this role may have. A partner gets
+   everything, unchanged. */
+function forRole(all, who) {
+  if (PARTNER(who.role)) return all;
+
+  const price = job => {
+    /* The job's price worked out here, from the frozen rates, because
+       the staff copy will not carry them. Mirrors customerPrice in
+       panel/data.js: one-off lines at their own commission, the rest
+       at the job's. */
+    let base = 0, fixed = 0, markedCost = 0, markedPrice = 0;
+    Object.values(job.sections || {}).forEach(sec => {
+      Object.entries(sec.lines || {}).forEach(([iid, q]) => {
+        const f = (sec.frozen || {})[iid];
+        if (!f) return;
+        const amount = (Number(q) || 0) * (Number(f.rate) || 0);
+        if (f.oneoff) {
+          const r = f.comm;
+          if (typeof r === 'number' && isFinite(r) && r >= 0 && r <= 1) {
+            markedCost += amount; markedPrice += Math.round(amount * (1 + r));
+          } else fixed += amount;
+        } else base += amount;
+      });
+    });
+    /* A job with no commission set falls back to the house margin,
+       exactly as jobCommission does in panel/data.js. Treating a
+       missing value as zero here quietly undercharged: a $520 job
+       came through to a staff screen as $520 instead of $598, which
+       is the figure they would have quoted on site. */
+    const r = job.commission;
+    const comm = (typeof r === 'number' && isFinite(r) && r >= 0 && r <= 1) ? r : HOUSE_MARGIN;
+    return Math.round(base * (1 + comm)) + fixed + markedPrice;
+  };
+
+  const jobs = (all.jobs || []).map(j => {
+    const sections = {};
+    Object.entries(j.sections || {}).forEach(([k, sec]) => {
+      const frozen = {};
+      Object.entries(sec.frozen || {}).forEach(([iid, f]) => {
+        /* The name and the unit stay — they are what the work IS, and
+           a crew needs to read them. The rate and the category go. */
+        frozen[iid] = { id: f.id, name: f.name, unit: f.unit, section: f.section,
+          rate: 0, oneoff: !!f.oneoff };
+      });
+      sections[k] = { ...sec, frozen, contractorId: sec.contractorId };
+    });
+    const out = {
+      ...j,
+      sections,
+      pricedTotal: price(j),
+      /* Job orders: who is coming and whether they said yes, without
+         what they are being paid. */
+      pos: (j.pos || []).map(p => ({ no: p.no, key: p.key, status: p.status,
+        contractorId: p.contractorId, date: p.date, issuedAt: p.issuedAt })),
+      payments: (j.payments || []).map(p => ({ on: p.on, amount: p.amount,
+        method: p.method, refund: !!p.refund }))
+    };
+    /* Removed outright rather than zeroed: a zero would render as
+       "Commission 0%" somewhere one day and read as the truth. */
+    delete out.commission;
+    return out;
+  });
+
+  return {
+    jobs,
+    customers: all.customers || [],
+    /* Who they are and how to reach them. Not what they charge. */
+    contractors: (all.contractors || []).map(c => ({
+      id: c.id, name: c.name, services: c.services, contact: c.contact,
+      phone: c.phone, email: c.email, items: [] })),
+    documents: all.documents || [],
+    acceptances: all.acceptances || [],
+    portals: all.portals || [],
+    templates: all.templates || [],
+    alerts: all.alerts || [],
+    /* Movements are drawings, floats and bank fees — the partners' own
+       money and the business's balance. A staff session never sees
+       them, for the same reason it never sees expenses. */
+    expenses: [], trips: [], assets: [], movements: [],
+    hours: (all.hours || []).filter(h => h && h.who === who.name),
+    users: (all.users || []).filter(u => u && u.id === who.uid)
+      .map(u => ({ id: u.id, name: u.name, role: u.role, active: u.active })),
+    settings: all.settings || {},
+    /* Enough to print a document and address a customer. No bank
+       details, no GST position, no rate policy. */
+    business: (({ name, tradingName, phone, email, address, nzbn, terms,
+      termsVersion, gstRegistered, pricesIncludeGst, logo }) =>
+      ({ name, tradingName, phone, email, address, nzbn, terms, termsVersion,
+         gstRegistered, pricesIncludeGst, logo }))(all.business || {})
+  };
 }
 function Deno_env(k) {
   // Works in both the Node and Deno function runtimes.
   return (typeof process !== 'undefined' && process.env && process.env[k]) ||
          (typeof Deno !== 'undefined' && Deno.env.get(k)) || '';
 }
-function timingSafeEqual(a, b) {
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
 
 /* ---------- reads ------------------------------------------------- */
-async function loadAll(store) {
-  const out = { jobs: [], contractors: [], customers: [], documents: [], acceptances: [], portals: [],
-    templates: [], alerts: [], settings: null, business: null };
-  const PLURAL = { job: 'jobs', contractor: 'contractors', customer: 'customers',
-    document: 'documents', acceptance: 'acceptances', portal: 'portals',
-    template: 'templates', alert: 'alerts' };
-
-  for (const kind of KINDS) {
-    const { blobs } = await store.list({ prefix: kind + '/' });
-    const records = await Promise.all(
-      blobs.map(b => store.get(b.key, { type: 'json' }).catch(() => null))
-    );
-    out[PLURAL[kind]] = records.filter(Boolean);
-  }
-
-  out.settings = await store.get('settings', { type: 'json' }).catch(() => null);
-  out.business = await store.get('business', { type: 'json' }).catch(() => null);
-  return out;
-}
-
 async function servePhoto(store, key) {
   if (!key || !key.startsWith('photo/')) return json({ error: 'Bad key' }, 400);
   const blob = await store.getWithMetadata(key, { type: 'arrayBuffer' });
@@ -141,6 +363,26 @@ async function servePhoto(store, key) {
 }
 
 /* ---------- writes ------------------------------------------------ */
+/* ---------- the index, and why it exists ---------------------------
+   Netlify Blobs reads a key you just wrote straight back, but LISTING
+   is only eventually consistent — a new key can take the better part
+   of a minute to show up under store.list(). loadAll enumerated every
+   record with list(), so anything newly created was missing from the
+   next load: save a job and reload, and it was not there; wait, reload
+   again, and it was. Measured on the live site, a new record was still
+   invisible to list 21 seconds after the write returned ok.
+
+   Worse than the confusion, it corrupted data. Issuing a document
+   reads the highest number already used; a reload in that window
+   loaded a document set with the newest one missing, so the next
+   document reused its number. That is how three different estimates
+   ended up numbered EST-0010.
+
+   So each kind keeps its own index of ids at index/<kind>, written
+   with the record. Reads take the union of the index and list(): the
+   index makes a new record visible at once, and list still heals the
+   index if a write of it is ever lost. Neither source alone is
+   trusted, which is what makes it safe. */
 async function put(store, { kind, id, value }) {
   if (kind === 'settings' || kind === 'business') {
     await store.setJSON(kind, value);
@@ -149,6 +391,11 @@ async function put(store, { kind, id, value }) {
   if (!KINDS.includes(kind)) return { error: 'Unknown kind' };
   if (!id || /[^A-Za-z0-9._-]/.test(id)) return { error: 'Bad id' };
   await store.setJSON(`${kind}/${id}`, value);
+  /* After the record, never before: an id in the index whose record is
+     missing would read as a record that vanished. This way round the
+     worst case is a record that takes the old path to becoming
+     visible, which is what used to happen to all of them. */
+  await addToIndex(store, kind, [id]);
   return { ok: true };
 }
 
@@ -162,16 +409,45 @@ async function put(store, { kind, id, value }) {
 async function putMany(store, { items }) {
   if (!Array.isArray(items) || !items.length) return { error: 'Nothing to save' };
   if (items.length > 50) return { error: 'Too many records in one save' };
-  const results = await Promise.all(items.map(it => put(store, it).catch(e => ({ error: String(e) }))));
+  /* The records in parallel, then one index write per kind. Letting
+     each put update the index would have them read-modify-write the
+     same key at the same time and lose each other's ids. */
+  const results = await Promise.all(items.map(it => putRecordOnly(store, it)
+    .catch(e => ({ error: String(e) }))));
   const bad = results.find(r => r && r.error);
   if (bad) return { error: bad.error };
+
+  const byKind = {};
+  items.forEach(it => {
+    if (it.kind === 'settings' || it.kind === 'business') return;
+    (byKind[it.kind] = byKind[it.kind] || []).push(it.id);
+  });
+  for (const [kind, ids] of Object.entries(byKind)) await addToIndex(store, kind, ids);
+
   return { ok: true, saved: items.length };
+}
+
+/* The record without touching the index — putMany does the index once
+   per kind afterwards. */
+async function putRecordOnly(store, { kind, id, value }) {
+  if (kind === 'settings' || kind === 'business') {
+    await store.setJSON(kind, value);
+    return { ok: true };
+  }
+  if (!KINDS.includes(kind)) return { error: 'Unknown kind' };
+  if (!id || /[^A-Za-z0-9._-]/.test(id)) return { error: 'Bad id' };
+  await store.setJSON(`${kind}/${id}`, value);
+  return { ok: true };
 }
 
 async function del(store, { kind, id }) {
   if (!KINDS.includes(kind)) return { error: 'Unknown kind' };
   if (!id || /[^A-Za-z0-9._-]/.test(id)) return { error: 'Bad id' };
   await store.delete(`${kind}/${id}`);
+  /* Out of the index too, or the next load keeps asking for a record
+     that is gone. A miss is harmless — loadAll drops the nulls — but
+     it is a read per load, forever. */
+  await removeFromIndex(store, kind, id);
   return { ok: true };
 }
 
@@ -194,8 +470,12 @@ async function savePhoto(store, { dataUrl }) {
    real agreed prices. No sample jobs and no sample customers: from here
    on everything in the panel is real. */
 async function seed(store) {
-  const { blobs } = await store.list({ prefix: 'contractor/' });
-  if (blobs.length) return { ok: true, seeded: false };
+  /* The index as well as the list. A stale list on a store that was
+     seeded a moment ago would read as empty and seed it again, writing
+     the starting contractors over the real ones — the one place where
+     a stale list could destroy data rather than just hide it. */
+  const keys = await allKeys(store, 'contractor');
+  if (keys.length) return { ok: true, seeded: false };
 
   const contractors = [
     ['gecs', 'GECS', 'Mike', ['cleaning'], '14 days'],
