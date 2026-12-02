@@ -6,6 +6,8 @@ Allow: /
 # reason to publish that they exist.
 Disallow: /panel
 Disallow: /j
+Disallow: /rates
+Disallow: /pm
 Disallow: /thanks
 
 Sitemap: https://flatoutnz.co.nz/sitemap.xml

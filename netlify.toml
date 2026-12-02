@@ -113,3 +113,19 @@
   to = "/css/site.css"
   status = 301
   force = true
+
+# The two surfaces outside the panel. Both are noindex: a contractor's
+# rate card and an agency's portfolio are private pages that happen to
+# be reachable without a panel session, and neither belongs in search
+# results. no-store because both are somebody's live data.
+[[headers]]
+  for = "/rates/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/pm/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Robots-Tag = "noindex, nofollow"

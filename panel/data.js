@@ -3309,6 +3309,35 @@ const Data = (() => {
       return { client: c };
     },
 
+    /* A code for one person at an agency. Same shape as a panel
+       login's: six digits, hashed with the same work factor, shown
+       once and never stored in a readable form.
+
+       `codeSetAt` is what ends their existing sessions, so handing
+       somebody a new code is also how you sign them out everywhere —
+       the thing you actually want when a property manager leaves the
+       agency and nobody told you. */
+    async issueClientCode(id, byOwner) {
+      if (!can(byOwner, 'settings')) return { error: 'Partners only.' };
+      const c = clients.find(x => x.id === id);
+      if (!c) return { error: 'That person is no longer listed.' };
+      const code = Session.newCode();
+      const salt = Session.newSalt();
+      c.codeSalt = salt;
+      c.codeHash = await Session.hashCode(code, salt);
+      c.codeSetAt = new Date().toISOString();
+      c.codeSetBy = byOwner;
+      c.active = true;
+      saveClient(c);
+      /* Returned once, to be read out once. */
+      return { client: c, code };
+    },
+
+    hasClientCode: id => {
+      const c = clients.find(x => x.id === id);
+      return !!(c && c.codeHash && c.codeSalt);
+    },
+
     /* Turning one off rather than deleting them: the quotes they
        approved still name them, and a deleted record would leave those
        approvals pointing at nobody. */
