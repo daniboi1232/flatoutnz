@@ -89,6 +89,16 @@ export default async (req) => {
       if (who instanceof Response) return who;
       return json(await pmView(store, who));
     }
+    if (action === 'pmRequest') {
+      const who = await pmFromCookie(store, req, secret);
+      if (who instanceof Response) return who;
+      return json(await pmRequest(store, who, body));
+    }
+    if (action === 'pmAccept') {
+      const who = await pmFromCookie(store, req, secret);
+      if (who instanceof Response) return who;
+      return json(await pmAccept(store, who, body));
+    }
 
     return json({ error: 'Unknown action' }, 400);
   } catch (err) {
@@ -392,10 +402,13 @@ async function pmFromCookie(store, req, secret) {
    as margin, which is the number they would most like and have no
    business seeing. */
 async function pmView(store, client) {
-  const [props, jobs, agencies, docs] = await Promise.all([
+  const [props, jobs, agencies, docs, accepts] = await Promise.all([
     allOf(store, 'property'), allOf(store, 'job'),
-    allOf(store, 'agency'), allOf(store, 'document')
+    allOf(store, 'agency'), allOf(store, 'document'),
+    allOf(store, 'acceptance')
   ]);
+  const acceptedJobs = new Set(accepts.filter(a => a && a.jobId).map(a => a.jobId));
+  const today = new Date().toISOString().slice(0, 10);
 
   const agency = agencies.find(a => a && a.id === client.agencyId) || null;
   const mine = props.filter(p => p && p.agencyId === client.agencyId);
@@ -406,6 +419,16 @@ async function pmView(store, client) {
     if (!j || !byId.has(j.propertyId)) continue;
     const p = byId.get(j.propertyId);
     const care = j.aftercare || {};
+    /* The quote they are being asked to approve, if there is one. It
+       is the newest live quote on the job; an expired one is still
+       shown, because "that one has run out" is more use to them than
+       no quote at all. */
+    let quote = null;
+    for (const d of docs) {
+      if (!d || d.jobId !== j.id || d.type !== 'quote') continue;
+      if (d.status === 'voided' || d.orphanedFrom) continue;
+      if (!quote || String(d.issuedAt) > String(quote.issuedAt)) quote = d;
+    }
     rows.push({
       jobId: j.id,
       propertyId: p.id,
@@ -427,7 +450,18 @@ async function pmView(store, client) {
       paid: round2((j.payments || []).reduce((t, x) => t + (Number(x.amount) || 0), 0)),
       documents: docs
         .filter(d => d && d.jobId === j.id && !d.orphanedFrom)
-        .map(d => ({ no: d.no, type: d.type, on: d.issuedAt || '', total: d.total }))
+        .map(d => ({ no: d.no, type: d.type, on: d.issuedAt || '', total: d.total })),
+      quote: quote ? {
+        no: quote.no,
+        total: round2(Number(quote.total) || 0),
+        validUntil: quote.validUntil || '',
+        expired: !!(quote.validUntil && quote.validUntil < today),
+        accepted: acceptedJobs.has(j.id)
+      } : null,
+      /* Set only where pressing the button would actually work, so the
+         page never offers an approval the server will refuse. */
+      canApprove: !!(quote && !acceptedJobs.has(j.id) && j.status === 'active'
+        && !(quote.validUntil && quote.validUntil < today))
     });
   }
   rows.sort((a, b) => String(b.on).localeCompare(String(a.on)));
@@ -453,9 +487,140 @@ async function pmView(store, client) {
   };
 }
 
+/* ---------- an agency asking for a job ------------------------------
+   This writes into Dan's pipeline from outside, so it writes as little
+   as possible: a REQUEST at stage zero, with who asked and what they
+   want. No price, no job order, no contractor. Dan scopes and quotes
+   it the way he would any other job.
+
+   The property is the agency's own, checked here rather than taken on
+   trust from the request, so one agency cannot book work at another's
+   address by changing a value in the form. */
+async function pmRequest(store, client, body) {
+  const propertyId = String(body.propertyId || '');
+  const p = await store.get('property/' + propertyId, { type: 'json' }).catch(() => null);
+  if (!p || p.agencyId !== client.agencyId) {
+    return { error: 'That is not one of your properties.' };
+  }
+
+  const when = /^\d{4}-\d\d-\d\d$/.test(String(body.on || '')) ? String(body.on) : '';
+  if (!when) return { error: 'Which day do you need it?' };
+
+  const services = (Array.isArray(body.services) ? body.services : [])
+    .filter(k => SERVICE_KEYS.includes(k));
+  if (!services.length) return { error: 'What do you need doing?' };
+
+  /* Ids are minted the same way the panel does, so a requested job
+     sits in the same sequence as every other one. */
+  const jobs = await allOf(store, 'job');
+  const highest = jobs.reduce((n, j) => {
+    const m = /^J-(\d+)$/.exec(String(j && j.id || ''));
+    return m ? Math.max(n, Number(m[1])) : n;
+  }, 1000);
+  const id = 'J-' + (highest + 1);
+  const now = new Date().toISOString();
+
+  const job = {
+    id, stage: 0, status: 'active', owner: '',
+    propertyId: p.id,
+    cust: {
+      /* The tenant if they gave one, otherwise the agency: somebody
+         has to be the person on the day. */
+      name: String(body.tenant || '').trim().slice(0, 120) || client.name,
+      address: p.address + (p.suburb ? ', ' + p.suburb : ''),
+      phone: String(body.phone || '').trim().slice(0, 40),
+      email: String(body.email || '').trim().slice(0, 160),
+      contact: 'Email', moveDate: when
+    },
+    sections: {},
+    pos: [], payments: [], notes: [],
+    /* Who asked, so the quote goes back to the right person and the
+       panel can say this did not come in through the website. */
+    requestedBy: { clientId: client.id, name: client.name,
+      agencyId: client.agencyId, at: now },
+    log: [`Requested by ${client.name} through the property manager portal`]
+  };
+  if (String(body.note || '').trim()) {
+    job.notes.push({ at: now, by: client.name,
+      text: String(body.note).trim().slice(0, 1000) });
+  }
+  /* What they want, recorded as a request rather than as a scope: a
+     scope carries prices and contractors, and neither is theirs to
+     set. */
+  job.requested = { services, standing: !!body.standing };
+
+  await store.setJSON('job/' + id, job);
+  await addToIndexSafely(store, 'job', id);
+  return { ok: true, jobId: id };
+}
+
+/* An agency approving a quote. The same record the customer's own
+   page writes, with one difference that is the whole point of it:
+   the NAME of the person who approved it. When an agency disputes a
+   charge six weeks later, the answer is a name and a date rather
+   than a recollection. */
+async function pmAccept(store, client, body) {
+  const jobId = String(body.jobId || '');
+  const job = await store.get('job/' + jobId, { type: 'json' }).catch(() => null);
+  if (!job) return { error: 'That job no longer exists.' };
+
+  const p = job.propertyId
+    ? await store.get('property/' + job.propertyId, { type: 'json' }).catch(() => null)
+    : null;
+  if (!p || p.agencyId !== client.agencyId) {
+    return { error: 'That is not one of your properties.' };
+  }
+  if (job.status !== 'active') return { error: 'This job is not open.' };
+
+  const docs = await allOf(store, 'document');
+  let quote = null;
+  for (const d of docs) {
+    if (d && d.jobId === job.id && d.type === 'quote' && d.status !== 'voided') {
+      if (!quote || String(d.issuedAt) > String(quote.issuedAt)) quote = d;
+    }
+  }
+  if (!quote) return { error: 'There is no quote to approve yet.' };
+  const today = new Date().toISOString().slice(0, 10);
+  if (quote.validUntil && quote.validUntil < today) {
+    return { error: 'That quote has expired. Ask FlatOut for a fresh one.' };
+  }
+
+  const existing = await store.get('acceptance/' + job.id, { type: 'json' }).catch(() => null);
+  if (existing) return { ok: true, already: true };
+
+  const business = await store.get('business', { type: 'json' }).catch(() => null);
+  await store.setJSON('acceptance/' + job.id, {
+    jobId: job.id,
+    at: new Date().toISOString(),
+    how: 'portal',
+    quoteNo: quote.no,
+    termsVersion: (business && business.termsVersion) || '1.0',
+    /* The difference from a customer accepting: a person, not just an
+       agency. */
+    byName: client.name,
+    byTitle: client.title || '',
+    byClientId: client.id
+  });
+  await addToIndexSafely(store, 'acceptance', job.id);
+  return { ok: true, quoteNo: quote.no };
+}
+
 /* =====================================================================
    shared
    ===================================================================== */
+
+/* The index the rest of the store keeps so a record written a moment
+   ago is visible before list() catches up. Written defensively: a
+   failure here must not lose the record itself, which is already
+   saved by the time this runs. */
+async function addToIndexSafely(store, kind, id) {
+  try {
+    const key = 'index/' + kind;
+    const now = await store.get(key, { type: 'json' }).catch(() => null);
+    const list = Array.isArray(now) ? now : [];
+    if (!list.includes(id)) await store.setJSON(key, list.concat(id));
+  } catch { /* the record is saved; list() will find it */ }
+}
 
 const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
 

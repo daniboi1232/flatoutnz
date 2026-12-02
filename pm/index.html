@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Your FlatOut properties</title>
+<link rel="icon" href="/favicon-32.png" sizes="32x32">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Karla:wght@400;500;600;700&display=swap">
+<style>
+/* The same visual system as the customer and contractor pages. A
+   property manager opens this at a desk rather than in a driveway, so
+   it widens to a two-column list on a laptop, but it is built mobile
+   first like the others. */
+:root{
+  --navy-deep:#14283A; --navy:#1D3A50; --blue:#285D78; --teal:#3D8C82;
+  --orange:#D97A35; --cream:#F4F0E8; --off-white:#F7F8F6; --white:#fff;
+  --red:#C24444; --ok-ink:#2C6E66; --warn-ink:#9A5420;
+  --line:#E2E7EA; --ink-soft:#3B4A58; --muted:#5A6B78;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--off-white);color:var(--navy-deep);
+  font-family:Karla,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5}
+.ser{font-family:Fraunces,Georgia,"Times New Roman",serif}
+a{color:var(--blue)}
+.wrap{max-width:860px;margin:0 auto}
+header{background:var(--navy-deep);color:#fff;padding:20px 20px 24px}
+header .brand b{font-size:17px;font-weight:600;display:block}
+header .brand span{font-size:11px;color:#9FB0BD}
+header .eyebrow{margin-top:18px;font-size:11px;letter-spacing:1.4px;color:#9FC3C0;font-weight:700}
+header h1{font-size:23px;font-weight:600;margin:5px 0 0;line-height:1.25}
+header .sub{font-size:13px;color:#CFD9E0;margin-top:7px}
+header .out{float:right;background:transparent;border:1px solid #3C5569;color:#CFD9E0;
+  border-radius:8px;padding:7px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+main{padding:18px 20px 40px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:12px}
+.card h2{font-size:11px;letter-spacing:1.3px;color:var(--muted);font-weight:700;margin:0 0 12px}
+.muted{color:var(--muted)}
+.small{font-size:12.5px;line-height:1.55}
+.tiny{font-size:11px;line-height:1.6;color:var(--muted)}
+.hr{height:1px;background:#EDF0F2;margin:13px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:10px;padding:13px 18px;
+  font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;border:1.5px solid transparent;min-height:46px}
+.btn.primary{background:var(--orange);color:#fff}
+.btn.ghost{background:var(--white);color:var(--navy-deep);border-color:var(--navy-deep);font-size:14px}
+.btn.wide{display:flex;width:100%}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700}
+.pill.ok{background:#E4EFED;color:var(--ok-ink)}
+.pill.wait{background:#FBF1E8;color:var(--warn-ink)}
+.pill.grey{background:#EDF0F2;color:var(--muted)}
+.pill.go{background:var(--navy-deep);color:#fff}
+.note{background:var(--cream);border-left:3px solid var(--orange);padding:13px 15px;border-radius:0 6px 6px 0;
+  font-size:13.5px;line-height:1.55;margin-bottom:12px}
+.note.good{background:#EBF2F1;border-color:var(--ok-ink)}
+.note.bad{background:#FDF4F4;border-color:var(--red)}
+/* The numbers an agency is actually judged on. */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat b{display:block;font-size:26px;font-weight:600;line-height:1.1}
+.stat span{font-size:11.5px;color:var(--muted);letter-spacing:.3px}
+.prop{border-bottom:1px solid #EDF0F2;padding:14px 0}
+.prop:last-child{border-bottom:0}
+.prop .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.prop b{font-size:15.5px}
+.jobline{display:flex;justify-content:space-between;gap:10px;align-items:baseline;
+  padding:7px 0;font-size:13.5px;border-top:1px solid #F2F4F5}
+.jobline:first-of-type{border-top:0}
+input,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:9px;padding:11px 12px;
+  font-family:inherit;font-size:16px;color:var(--navy-deep);background:var(--white)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+textarea{min-height:66px;resize:vertical;font-size:15px}
+label{display:block;font-size:13px;margin-bottom:6px;color:var(--ink-soft)}
+.field{margin-bottom:12px}
+.two{display:grid;gap:12px}
+@media (min-width:620px){.two{grid-template-columns:1fr 1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;
+  padding:7px 12px;font-size:13px;cursor:pointer;background:var(--white)}
+.chip input{width:16px;height:16px;margin:0}
+.chip.on{border-color:var(--teal);background:#EBF2F1}
+.signin{max-width:380px;margin:40px auto;padding:0 20px}
+.code{font-size:26px;letter-spacing:10px;text-align:center}
+.spin{text-align:center;padding:60px 20px;color:var(--muted)}
+footer{text-align:center;padding:0 20px 36px;color:var(--muted);font-size:11px;line-height:1.7}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div id="app"><div class="spin">Loading…</div></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = n => '$' + Number(n || 0).toLocaleString('en-NZ',
+    { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const plainDate = iso => {
+    if (!iso) return '';
+    const d = new Date(String(iso).length <= 10 ? iso + 'T00:00:00' : iso);
+    if (isNaN(d)) return '';
+    return d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+  const SERVICE = { cleaning: 'Cleaning', rubbish: 'Rubbish removal',
+    moving: 'Moving', storage: 'Storage' };
+
+  const app = document.getElementById('app');
+  let data = null;
+  let asking = null;      // the property a job is being asked for
+  let busy = false;
+
+  async function api(action, body) {
+    const res = await fetch('/pm/api', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(Object.assign({ action }, body || {}))
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(out.error || 'Something went wrong.');
+      e.status = res.status; throw e; }
+    return out;
+  }
+
+  /* ---------- signing in -------------------------------------------- */
+
+  function signInPage(msg) {
+    app.innerHTML = `<div class="wrap">
+      <header><div class="brand"><b>FlatOut NZ</b><span>Christchurch</span></div>
+        <p class="eyebrow">PROPERTY MANAGERS</p>
+        <h1 class="ser">Your properties</h1>
+        <p class="sub">Every flat we have turned around for you, how it went, and what it cost.</p>
+      </header>
+      <div class="signin">
+        ${msg ? `<div class="note bad">${esc(msg)}</div>` : ''}
+        <form id="in">
+          <div class="field"><label for="em">Your email address</label>
+            <input type="email" id="em" autocomplete="email" required></div>
+          <div class="field"><label for="cd">The six-digit code FlatOut gave you</label>
+            <input type="text" id="cd" class="code" inputmode="numeric" autocomplete="one-time-code"
+              maxlength="6" pattern="[0-9]*" required></div>
+          <button class="btn primary wide" type="submit">Sign in</button>
+        </form>
+        <p class="tiny" style="margin-top:16px">No code? Ask FlatOut and we will set one up for
+          you. A code lasts a fortnight on this device.</p>
+      </div></div>`;
+    const f = document.getElementById('in');
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (busy) return;
+      busy = true;
+      const btn = f.querySelector('button');
+      btn.disabled = true; btn.textContent = 'Checking…';
+      try {
+        await api('pmSignIn', { email: document.getElementById('em').value,
+          code: document.getElementById('cd').value });
+        await load();
+      } catch (err) {
+        signInPage(err.message);
+      } finally { busy = false; }
+    });
+  }
+
+  /* ---------- the portfolio ----------------------------------------- */
+
+  function render() {
+    const w = data.who, s = data.summary;
+    app.innerHTML = `<div class="wrap">
+      <header>
+        <button class="out" id="out">Sign out</button>
+        <div class="brand"><b>FlatOut NZ</b><span>Christchurch</span></div>
+        <p class="eyebrow">${esc((w.agency || 'YOUR PROPERTIES').toUpperCase())}</p>
+        <h1 class="ser">${esc(w.name)}</h1>
+        <p class="sub">${s.properties} propert${s.properties === 1 ? 'y' : 'ies'}
+          · ${s.turnarounds} turned around${s.bondSettled
+            ? ' · bond back on ' + s.bondBack + ' of ' + s.bondSettled : ''}</p>
+      </header>
+      <main>
+        <div class="stats">
+          <div class="stat"><b>${s.properties}</b><span>PROPERTIES</span></div>
+          <div class="stat"><b>${s.turnarounds}</b><span>TURNED AROUND</span></div>
+          <div class="stat"><b>${s.bondSettled ? Math.round((s.bondBack / s.bondSettled) * 100) + '%' : '—'}</b>
+            <span>BOND RETURNED</span></div>
+        </div>
+        ${s.bondSettled ? `<p class="tiny" style="margin:8px 0 14px">Bond returned in full on
+          ${s.bondBack} of the ${s.bondSettled} tenancies where the outcome is known.</p>`
+          : '<p class="tiny" style="margin:8px 0 14px">Bond outcomes show here once a tenancy has settled.</p>'}
+        ${data.properties.length ? propertiesCard() : `<div class="card">
+          <p class="small muted">Nothing here yet. Once we have done a job at one of your
+          properties it will show up.</p></div>`}
+      </main>
+      <footer>Questions about any of this — ring FlatOut on 027 408 6895.</footer>
+    </div>`;
+    document.getElementById('out').addEventListener('click', signOut);
+    wire();
+  }
+
+  function propertiesCard() {
+    return data.properties.map(p => {
+      const jobs = data.jobs.filter(j => j.propertyId === p.id);
+      return `<div class="card">
+        <div class="prop">
+          <div class="top">
+            <div><b>${esc(p.address)}</b>
+              ${p.suburb ? `<br><span class="tiny">${esc(p.suburb)}</span>` : ''}</div>
+            <span class="pill grey">${jobs.length} ${jobs.length === 1 ? 'tenancy' : 'tenancies'}</span>
+          </div>
+          ${p.access ? `<p class="tiny" style="margin:8px 0 0"><b>Getting in:</b> ${esc(p.access)}</p>` : ''}
+          ${(p.standing.sections || []).length ? `<p class="tiny" style="margin:4px 0 0">
+            <b>Always:</b> ${p.standing.sections.map(k => esc(SERVICE[k] || k)).join(', ')}${
+              p.standing.notes ? ' — ' + esc(p.standing.notes) : ''}</p>` : ''}
+
+          ${jobs.map(j => jobLine(j)).join('')}
+
+          <div style="margin-top:12px">
+            ${asking === p.id ? askForm(p) : `<button class="btn ghost" data-ask="${esc(p.id)}">${
+              jobs.length ? 'Book this one again' : 'Ask for a job here'}</button>`}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function jobLine(j) {
+    const cls = j.state === 'Bond back' ? 'ok' : j.state === 'Done' ? 'ok'
+      : j.state === 'Cancelled' ? 'grey' : j.state === 'In progress' ? 'go' : 'wait';
+    const owing = Math.round((j.total - j.paid) * 100) / 100;
+    return `<div class="jobline">
+      <div style="min-width:0">
+        <b>${esc(plainDate(j.on))}</b>
+        <span class="muted">· ${j.services.map(k => esc(SERVICE[k] || k)).join(', ') || 'to be scoped'}</span>
+        ${j.tenant ? `<br><span class="tiny">${esc(j.tenant)}</span>` : ''}
+        ${j.bond && j.bond !== 'returned' && j.bondWithheld
+          ? `<br><span class="tiny" style="color:var(--warn-ink)">${money(j.bondWithheld)} of bond withheld</span>`
+          : ''}
+        ${j.documents.length ? `<br><span class="tiny">${j.documents.map(d =>
+            esc(d.no)).join(' · ')}</span>` : ''}
+        ${quoteLine(j)}
+      </div>
+      <div style="text-align:right;white-space:nowrap">
+        <span class="pill ${cls}">${esc(j.state)}</span>
+        ${j.total ? `<br><span class="tiny">${money(j.total)}${
+          owing > 0 ? ' · ' + money(owing) + ' due' : ' · paid'}</span>` : ''}
+      </div>
+    </div>`;
+  }
+
+  /* A quote waiting on them. The approval records a name, so the line
+     says whose name it will be before they press it — six weeks later
+     the answer to "who approved this?" should be a person. */
+  function quoteLine(j) {
+    const q = j.quote;
+    if (!q) return '';
+    if (q.accepted) return `<br><span class="tiny" style="color:var(--ok-ink)">${
+      esc(q.no)} approved</span>`;
+    if (q.expired) return `<br><span class="tiny" style="color:var(--warn-ink)">${
+      esc(q.no)} ran out on ${esc(plainDate(q.validUntil))} — ask us for a fresh one</span>`;
+    if (!j.canApprove) return '';
+    return `<br><span class="tiny"><b>${esc(q.no)}</b> · ${money(q.total)}${
+      q.validUntil ? ' · good until ' + esc(plainDate(q.validUntil)) : ''}</span>
+      <br><button class="btn ghost" style="margin-top:7px;padding:9px 13px;min-height:0"
+        data-approve="${esc(j.jobId)}">Approve this quote</button>
+      <br><span class="tiny">Approving records your name, ${esc(data.who.name)}${
+        data.who.title ? ', ' + esc(data.who.title) : ''}, against it.</span>`;
+  }
+
+  async function approve(jobId, btn) {
+    if (busy) return;
+    busy = true;
+    btn.disabled = true; btn.textContent = 'Approving…';
+    try {
+      const out = await api('pmAccept', { jobId });
+      await load();
+      say(out.already ? 'That one was already approved.'
+        : 'Approved. We will get it booked in and confirm the day with you.', 'good');
+    } catch (err) {
+      say(err.message, 'bad');
+      btn.disabled = false; btn.textContent = 'Approve this quote';
+    } finally { busy = false; }
+  }
+
+  /* Asking for a job. Pre-filled from the property, because the whole
+     point of the record is that the second job here is less work than
+     the first. */
+  function askForm(p) {
+    const standing = p.standing.sections || [];
+    return `<form class="askform" data-id="${esc(p.id)}" style="margin-top:4px">
+      <div class="hr"></div>
+      <p class="small"><b>What do you need at ${esc(p.address)}?</b></p>
+      ${standing.length ? `<p class="tiny">This one always has
+        ${standing.map(k => esc(SERVICE[k] || k)).join(' and ')} — ticked for you.</p>` : ''}
+      <div class="field" style="margin-top:10px">
+        <div class="chips">${Object.entries(SERVICE).map(([k, n]) => `
+          <label class="chip ${standing.includes(k) ? 'on' : ''}">
+            <input type="checkbox" name="svc" value="${esc(k)}"
+              ${standing.includes(k) ? 'checked' : ''}><span>${esc(n)}</span></label>`).join('')}</div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="ask-on">What day?</label>
+          <input type="date" id="ask-on" required></div>
+        <div class="field"><label for="ask-tenant">Outgoing tenant, if you know</label>
+          <input type="text" id="ask-tenant"></div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="ask-phone">A phone number for the day</label>
+          <input type="text" id="ask-phone" inputmode="tel"></div>
+        <div class="field"><label for="ask-email">And an email</label>
+          <input type="email" id="ask-email"></div>
+      </div>
+      <div class="field"><label for="ask-note">Anything we should know</label>
+        <textarea id="ask-note" placeholder="Carpet in the back room has a stain. Keys with the neighbour."></textarea></div>
+      <p class="tiny">This is a request, not a booking. We will scope it, send you a price, and
+        nothing happens until you approve it.</p>
+      <div class="chips" style="margin-top:10px">
+        <button class="btn primary" type="submit">Send the request</button>
+        <button class="btn ghost" type="button" data-cancel="1">Cancel</button>
+      </div>
+    </form>`;
+  }
+
+  function wire() {
+    app.querySelectorAll('[data-ask]').forEach(el =>
+      el.addEventListener('click', () => { asking = el.getAttribute('data-ask'); render(); }));
+    app.querySelectorAll('[data-cancel]').forEach(el =>
+      el.addEventListener('click', () => { asking = null; render(); }));
+    app.querySelectorAll('[data-approve]').forEach(el =>
+      el.addEventListener('click', () => approve(el.getAttribute('data-approve'), el)));
+    const f = app.querySelector('.askform');
+    if (f) f.addEventListener('submit', e => { e.preventDefault(); sendRequest(f); });
+  }
+
+  async function sendRequest(f) {
+    if (busy) return;
+    const services = [...f.querySelectorAll('[name="svc"]')]
+      .filter(x => x.checked).map(x => x.value);
+    if (!services.length) return say('Tick what you need doing.', 'bad');
+    const on = f.querySelector('#ask-on').value;
+    if (!on) return say('Which day do you need it?', 'bad');
+    busy = true;
+    const btn = f.querySelector('button[type="submit"]');
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      await api('pmRequest', { propertyId: f.dataset.id, services, on,
+        tenant: f.querySelector('#ask-tenant').value,
+        phone: f.querySelector('#ask-phone').value,
+        email: f.querySelector('#ask-email').value,
+        note: f.querySelector('#ask-note').value });
+      asking = null;
+      await load();
+      say('Sent. We will scope it and come back to you with a price.', 'good');
+    } catch (err) {
+      say(err.message, 'bad');
+      btn.disabled = false; btn.textContent = 'Send the request';
+    } finally { busy = false; }
+  }
+
+  function say(text, kind) {
+    const main = app.querySelector('main');
+    if (!main) return;
+    const el = document.createElement('div');
+    el.className = 'note ' + (kind === 'bad' ? 'bad' : 'good');
+    el.textContent = text;
+    main.prepend(el);
+    el.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function signOut() {
+    try { await api('pmSignOut'); } catch (err) { /* going anyway */ }
+    data = null;
+    signInPage();
+  }
+
+  async function load() {
+    data = await api('pm');
+    render();
+  }
+
+  /* A page that opens straight into the portfolio when the fortnight
+     has not run out, and into the code box when it has. */
+  load().catch(err => {
+    if (err.status === 401) signInPage();
+    else signInPage(err.message);
+  });
+})();
+</script>
+</body>
+</html>
