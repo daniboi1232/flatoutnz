@@ -84,6 +84,7 @@ nav.tabs{display:flex;gap:4px;width:100%}
 nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;cursor:pointer;font-weight:700;color:var(--blue)}
 nav.tabs button:hover{color:var(--navy-deep)}
 nav.tabs button[aria-current="page"]{color:var(--navy-deep);border-bottom-color:var(--navy-deep)}
+.tabdot{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;border-radius:999px;background:var(--orange,#D97A35);color:#fff;font-size:.68rem;line-height:18px;text-align:center;vertical-align:1px;font-weight:700}
 .proto{background:var(--cream);color:var(--blue);font-size:.8rem;text-align:center;padding:6px 16px}
 
 main{max-width:72rem;margin:0 auto;padding-inline:16px;padding-block:24px 120px}
@@ -380,6 +381,12 @@ function dataAttrs(d) {
 }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fd = d => (typeof d === 'string' ? Data.parseDate(d) : new Date(d)).toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short' });
+/* fd is for a date the user typed (a move date); fdt is for a moment
+   the system recorded (an ISO timestamp), which fd's parseDate cannot
+   read and silently turned into "Invalid Date". */
+const fdt = ts => { const d = new Date(ts);
+  return isNaN(d) ? '' : d.toLocaleString('en-NZ',
+    { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); };
 /* A job can exist before you know its date — a phone enquiry you want
    to price. Anywhere a date is shown, say so plainly rather than
    printing "Invalid Date". */
@@ -405,6 +412,7 @@ const XKEY = Data.EXTRAS_KEY;
 let view = 'home', openJob = null, draft = null;
 const ui = { jf: { q: '', stage: 'all', who: 'all', suburb: 'all', status: 'active' }, addC: false, editC: null,
   statusFor: null, retrieveFor: null, repriceFor: null, editJob: null, stepBackFor: null, poFixFor: null,
+  acceptBy: null,
   voidFor: null, payFor: null, refundFor: null, viewDoc: null, signoffOwing: null, restoring: false, confirmDelete: null, confirmDelC: null, calWeek: false,
   paste: { kind: 'tenant', parsed: null, dup: null, match: null, useMatch: true },
   addItemFor: null, bookFor: null, tpl: {}, editTpl: null, signoff: {},
@@ -498,11 +506,37 @@ function applyRole() {
   });
 }
 
+/* Counts on the tab bar for the two things that arrive without anyone
+   telling you: a contractor proposing a rate change, and an agency
+   asking for a job. Both clear themselves when the thing is dealt
+   with, so a number here always means there is something to do. */
+function badges() {
+  const counts = {
+    jobs: Data.newRequests ? Data.newRequests().length : 0,
+    contractors: Data.can(owner(), 'costs') && Data.pendingProposals
+      ? Data.pendingProposals().length : 0
+  };
+  document.querySelectorAll('#tabs button').forEach(b => {
+    const n = counts[b.dataset.view] || 0;
+    const base = b.dataset.label || (b.dataset.label = b.textContent.trim());
+    b.textContent = base;
+    if (!n) return;
+    const dot = document.createElement('span');
+    dot.className = 'tabdot';
+    dot.textContent = n;
+    dot.title = n + (b.dataset.view === 'jobs'
+      ? ' job' + (n === 1 ? '' : 's') + ' asked for and not scoped yet'
+      : ' rate change' + (n === 1 ? '' : 's') + ' waiting on you');
+    b.appendChild(dot);
+  });
+}
+
 function paint() {
   document.querySelectorAll('#tabs button').forEach(b => {
     if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
+  badges();
   render();
   window.scrollTo(0, 0);
 }
@@ -844,6 +878,7 @@ function vJob(j) {
     </div></div>`}</section>
   ${allDone ? signoffCard(j) : ''}
   ${j.stage >= 7 && j.status === 'active' ? aftercareCard(j) : ''}
+  ${requestCard(j)}
   ${customerCard(j)}
   ${ui.editJob === j.id ? jobDetailsForm(j) : ''}
   <div class="grid2">
@@ -1375,8 +1410,24 @@ function docsCard(j) {
   : `<p class="small muted">A link is created the first time you issue something.</p>`}
 
   ${(() => { const a = Data.getAcceptance(j.id); return a
-    ? `<p class="note" style="margin-top:14px"><b>Accepted ${esc(new Date(a.at).toLocaleString('en-NZ', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</b> ${esc(a.how === 'online' ? 'on the customer page' : a.how)}${a.quoteNo ? `, quote ${esc(a.quoteNo)}` : ''}, terms v${esc(a.termsVersion || '—')}.</p>`
-    : hasQuote ? `<div class="chips" style="margin-top:14px"><button class="btn sm ghost" data-act="acceptOffline" data-id="${j.id}">They accepted by phone or text</button></div>` : ''; })()}
+    ? `<p class="note" style="margin-top:14px"><b>Accepted ${esc(new Date(a.at).toLocaleString('en-NZ', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</b> ${esc(a.how === 'online' ? 'on the customer page' : a.how === 'portal' ? 'in the manager portal' : a.how)}${a.quoteNo ? `, quote ${esc(a.quoteNo)}` : ''}, terms v${esc(a.termsVersion || '—')}.${
+        /* A named person, where one is recorded. This is the line that
+           answers "who approved this?" when an agency queries a charge
+           weeks later, so it is spelled out rather than abbreviated. */
+        a.byName ? `<br><b>${esc(a.byName)}</b>${a.byTitle ? ', ' + esc(a.byTitle) : ''} approved it.` : ''}</p>`
+    : hasQuote ? (ui.acceptBy === j.id ? `<div class="formbox" style="margin-top:14px">
+        <p class="small"><b>Who said yes?</b></p>
+        <p class="small muted">A name and, if it was an agency, what they do there.
+          "The customer agreed" is no defence when a charge is queried six weeks later.</p>
+        <form data-form="acceptBy" data-id="${j.id}" class="chips" style="align-items:flex-end;gap:10px;margin-top:10px">
+          <div class="field" style="flex:1 1 200px"><label for="ab-n-${j.id}">Name</label>
+            <input class="input" id="ab-n-${j.id}" name="name" value="${esc(j.cust.name)}" required></div>
+          <div class="field" style="flex:1 1 180px"><label for="ab-t-${j.id}">Their role, if any</label>
+            <input class="input" id="ab-t-${j.id}" name="title" placeholder="Portfolio manager"></div>
+          <button class="btn sm" type="submit">Record it</button>
+          <button class="btn sm ghost" type="button" data-act="cancelAcceptBy">Leave it</button>
+        </form></div>`
+      : `<div class="chips" style="margin-top:14px"><button class="btn sm ghost" data-act="acceptOffline" data-id="${j.id}">They accepted by phone or text</button></div>`) : ''; })()}
   `}</section>`;
 }
 
@@ -1424,6 +1475,40 @@ function jobDetailsForm(j) {
     ${holding.length ? `<p class="note">Moving the date changes when payment is due. ${holding.length === 1 ? 'One contractor is' : holding.length + ' contractors are'} holding a job order with the old date on it — ${esc(holding.map(p => cName(p.contractorId)).join(', '))} — and the panel can't tell them. You'll need to.</p>` : ''}
     <div class="chips" style="margin-top:12px"><button class="btn" type="submit">Save changes</button><button class="btn ghost" type="button" data-act="cancelEditJob">Cancel</button></div>
   </form></section>`;
+}
+
+/* A job an agency asked for through the portal.
+
+   It looks like any other job once it is scoped, so without this card
+   there is nothing on the screen to say it did not come in through the
+   website — and nothing to say what the agency actually asked for, as
+   opposed to what you decided to price. Both matter when they query
+   the bill. */
+function requestCard(j) {
+  const r = j.requested;
+  if (!r) return '';
+  const who = j.requestedBy || {};
+  const asked = (r.services || []).map(k => S[k] || k);
+  const scoped = Object.keys(j.sections || {});
+  const extra = scoped.filter(k => !(r.services || []).includes(k)).map(k => S[k] || k);
+  const dropped = (r.services || []).filter(k => !scoped.includes(k)).map(k => S[k] || k);
+  return `<section class="card">
+    <div class="card-head"><h3>Asked for by the agency</h3>
+      <span class="eyebrow">${who.at ? esc(fdt(who.at)) : 'Through the portal'}</span></div>
+    <p class="small"><b>${esc(who.name || 'Someone at the agency')}</b> asked for
+      ${asked.length ? esc(asked.join(' and ')) : 'a job'} at ${esc(j.cust.address || 'this address')}
+      ${j.cust.moveDate ? 'on ' + esc(fdOr(j.cust.moveDate)) : ''}.</p>
+    ${r.standing ? '<p class="small muted">They ticked the standing scope for this address, so what the flat always needs is included.</p>' : ''}
+    ${j.stage === 0 ? `<p class="note" style="margin-top:12px">Nothing has been priced yet.
+      They have not been told a figure, and nothing was promised when they asked —
+      go and look at it, then quote it like any other job.</p>` : ''}
+    ${extra.length ? `<p class="small" style="margin-top:10px"><b>You added
+      ${esc(extra.join(' and '))}</b>, which they did not ask for. Worth a sentence
+      on the quote so it is not a surprise.</p>` : ''}
+    ${dropped.length ? `<p class="small" style="margin-top:10px"><b>You have not scoped
+      ${esc(dropped.join(' or '))}</b>, which they did ask for. Either add it or tell
+      them why not.</p>` : ''}
+  </section>`;
 }
 
 function customerCard(j) {
@@ -4032,10 +4117,8 @@ document.addEventListener('click', async e => {
     case 'cancelRefund': ui.refundFor = null; render(); break;
     case 'cancelPay': ui.payFor = null; render(); break;
     case 'unpay': Data.deletePayment(d.id, d.p, owner()); toast('Payment removed — void the receipt too'); render(); break;
-    case 'acceptOffline': {
-      const res = Data.recordAcceptance(d.id, 'by phone or text');
-      toast(res.already ? 'Already recorded as accepted' : 'Recorded as accepted');
-      render(); break; }
+    case 'acceptOffline': ui.acceptBy = d.id; render(); break;
+    case 'cancelAcceptBy': ui.acceptBy = null; render(); break;
     case 'resetCode': {
       const res = Data.resetPortalCode(d.id, owner());
       if (res.error) { toast(res.error); break; }
@@ -4642,6 +4725,14 @@ document.addEventListener('submit', e => {
   // Which submit button was pressed — "Save job" or "Save and walk".
   if (lastSubmitter && lastSubmitter.name && f.contains(lastSubmitter)) {
     form.set(lastSubmitter.name, lastSubmitter.value);
+  }
+  if (kind === 'acceptBy') {
+    const res = Data.recordAcceptance(f.dataset.id, 'by phone or text', null,
+      { name: form.get('name'), title: form.get('title') });
+    if (res.error) { toast(res.error); return; }
+    ui.acceptBy = null;
+    toast(res.already ? 'Already recorded as accepted' : 'Recorded as accepted');
+    render(); return;
   }
   if (kind === 'paste') {
     ui.paste.kind = form.get('kind') || 'tenant';

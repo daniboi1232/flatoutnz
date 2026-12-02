@@ -1047,6 +1047,13 @@ const Data = (() => {
      not been seen before. Same shape as attachCustomer, and for the
      same reason: there is no such thing as a job without an address,
      so there is no reason for a job without a property. */
+  /* Where an acceptance came from, in words rather than a code. The
+     three doors are the customer's own job page, the manager portal,
+     and you taking it verbally. */
+  const acceptHow = a => a && a.how === 'portal' ? 'in the manager portal'
+    : a && a.how === 'online' ? 'on their job page'
+    : a && a.how ? String(a.how) : 'online';
+
   function attachProperty(job, propertyId, byOwner) {
     let p = propertyId ? getProperty(propertyId) : null;
     if (!p) {
@@ -1872,7 +1879,19 @@ const Data = (() => {
         preparedBy: byOwner, cust, sections, pos: [], notes: [],
         log: [`Job created by ${byOwner}`] };
       attachCustomer(job, custId, byOwner);
-      attachProperty(job, null, byOwner);
+      const prop = attachProperty(job, null, byOwner);
+      /* What this flat always needs, opened up for you. Sections only —
+         no quantities and no prices, because the standing scope records
+         what the place needs, not what it costs. You still walk through
+         it and price it like any other job. */
+      const always = (prop && prop.standing && prop.standing.sections) || [];
+      const added = always.filter(k => SERVICES[k] && !sections[k]);
+      added.forEach(k => { sections[k] = this.newSection(k); });
+      if (added.length) {
+        job.log.push('Opened ' + added.map(k => SERVICES[k]).join(' and ')
+          + ', which this address always needs'
+          + (prop.standing.notes ? ' — ' + prop.standing.notes : ''));
+      }
       jobs.unshift(job);
       saveJobRecord(job);
       return job;
@@ -2440,17 +2459,26 @@ const Data = (() => {
        quote number and the terms version they were shown. */
     getAcceptance,
     portalGate,
-    recordAcceptance(jobId, how, at) {
+    /* `by` is who said yes, where a person can be named: the manager
+       who approved it in the portal, or the person on the phone when
+       you take it verbally. Without a name an acceptance is only ever
+       "someone agreed", which is no use when it is queried. */
+    recordAcceptance(jobId, how, at, by) {
       const j = getJob(jobId);
       if (!j) return { error: 'That job no longer exists.' };
       if (getAcceptance(jobId)) return { job: j, already: true };
       const q = latestDoc(jobId, 'quote');
       const a = { jobId, at: at || new Date().toISOString(), how: how || 'online',
         quoteNo: q ? q.no : null, termsVersion: business.termsVersion };
+      if (by && String(by.name || '').trim()) {
+        a.byName = String(by.name).trim().slice(0, 120);
+        if (by.title) a.byTitle = String(by.title).trim().slice(0, 120);
+        if (by.clientId) a.byClientId = String(by.clientId);
+      }
       acceptances.push(a);
       saveAcceptance(a);
       if (j.stage < 3) j.stage = 3;
-      j.log.push(`Quote ${q ? q.no + ' ' : ''}accepted by the customer (${a.how}), terms v${a.termsVersion}`);
+      j.log.push(`Quote ${q ? q.no + ' ' : ''}accepted by ${a.byName || 'the customer'} (${acceptHow(a)}), terms v${a.termsVersion}`);
       saveJobRecord(j);
       raiseAlert(j, 'accept', `${j.cust.name} accepted ${q ? q.no : 'the quote'} for ${j.id}`);
       return { job: j, acceptance: a };
@@ -2465,9 +2493,10 @@ const Data = (() => {
         const j = getJob(a.jobId);
         if (!j || j.stage >= 3 || j.status !== 'active') return;
         j.stage = 3;
-        j.log.push(`Quote ${a.quoteNo || ''} accepted by the customer online, terms v${a.termsVersion}`);
+        j.log.push(`Quote ${a.quoteNo || ''} accepted by ${a.byName || 'the customer'}`
+          + ` ${acceptHow(a)}, terms v${a.termsVersion}`);
         saveJobRecord(j);
-        raiseAlert(j, 'accept', `${j.cust.name} accepted ${a.quoteNo || 'the quote'} for ${j.id}`);
+        raiseAlert(j, 'accept', `${a.byName || j.cust.name} accepted ${a.quoteNo || 'the quote'} for ${j.id}`);
         moved.push(j.id);
       });
       return moved;
@@ -3443,6 +3472,19 @@ const Data = (() => {
       saveContractor(c);
       return { rejected: true };
     },
+
+    /* Jobs an agency asked for through the portal and nobody has
+       scoped yet. There is no "seen" flag on purpose: the count clears
+       itself the moment the job moves off stage 0, so it can never sit
+       there saying 3 because somebody forgot to tick something. */
+    newRequests: () => jobs.filter(j => j && j.requested && (j.stage || 0) === 0
+        && j.status === 'active')
+      .map(j => ({ id: j.id, at: (j.requestedBy && j.requestedBy.at) || '',
+        by: (j.requestedBy && j.requestedBy.name) || '',
+        address: (j.cust && j.cust.address) || '',
+        on: (j.cust && j.cust.moveDate) || '',
+        services: (j.requested.services || []).slice() }))
+      .sort((a, b) => String(a.at).localeCompare(String(b.at))),
 
     pendingProposals: () => contractors.filter(c => c && c.proposal)
       .map(c => ({ id: c.id, name: c.name, at: c.proposal.at,
