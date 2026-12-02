@@ -3192,7 +3192,15 @@ function vContractors() {
 function wordingForm(c, i) {
   if (!i) return '';
   return `<form class="formbox" data-form="wording" data-c="${c.id}" data-i="${i.id}">
-    <p class="small"><b>${esc(i.name)}</b> <span class="muted">· how this reads to a customer</span></p>
+    <p class="small"><b>${esc(i.name)}</b> <span class="muted">· what this line is called</span></p>
+
+    <div class="field" style="margin-top:10px">
+      <label for="wd-name">Name on your rate card</label>
+      <input class="input" id="wd-name" name="name" maxlength="120" required value="${esc(i.name)}">
+      <p class="small muted" style="margin-top:4px">For you, not for them. Keep the supplier in it if
+        that is how you find the right rate card. Renaming is safe at any time — every job already
+        priced froze its own copy, so no paperwork that has gone out moves.</p>
+    </div>
 
     <div class="field" style="margin-top:10px">
       <label for="wd-shown">What the customer sees it called</label>
@@ -4329,6 +4337,11 @@ document.addEventListener('submit', e => {
   }
   if (kind === 'wording') {
     const cid = f.dataset.c, iid = f.dataset.i;
+    /* The rate-card name first: setItemShown compares against it to
+       decide whether the customer name is a second name at all, so
+       renaming afterwards would compare against the old one. */
+    const n = Data.setItemName(cid, iid, form.get('name'));
+    if (n.error) { toast(n.error); return; }
     const a = Data.setItemShown(cid, iid, form.get('shown'));
     if (a.error) { toast(a.error); return; }
     const b = Data.setItemDesc(cid, iid, form.get('desc'));

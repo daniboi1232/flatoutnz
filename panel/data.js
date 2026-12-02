@@ -3248,6 +3248,27 @@ const Data = (() => {
       return { item: i };
     },
 
+    /* Renaming the line on the rate card. There was no way to do this,
+       so a line typed as "10 pack new cost" stayed that for good and
+       the only way out was to delete it and lose its history.
+
+       Safe to do at any time: a priced job froze its own copy of the
+       name, so no paperwork that has gone out moves. */
+    setItemName(cid, iid, name) {
+      const c = getContractor(cid);
+      if (!c) return { error: 'That contractor no longer exists.' };
+      const i = getRateItem(cid, iid);
+      if (!i) return { error: 'That rate item no longer exists.' };
+      const t = String(name || '').trim().slice(0, 120);
+      if (!t) return { error: 'A line needs a name.' };
+      i.name = t;
+      /* If the customer name now matches, it is no longer a second
+         name — it is the same name in two places waiting to drift. */
+      if (i.shown === t) delete i.shown;
+      saveContractor(c);
+      return { item: i };
+    },
+
     /* The name the customer reads, when it should differ from the one
        on the rate card. Same protection as the description: a job
        already priced keeps the name it froze. */
