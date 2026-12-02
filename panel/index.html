@@ -184,6 +184,10 @@ tr.total td{font-weight:700;border-top:2px solid var(--navy-deep)}
 .custgrid b{display:block}
 .input.rate{width:90px;text-align:right;min-height:36px;padding:.3rem .5rem}
 .note{background:var(--orange-wash);color:var(--warn-ink);border-radius:var(--r-md);padding:10px 14px;font-size:.9rem}
+/* The same shape in the other direction: "nothing to worry about" is
+   worth saying as loudly as "look at this", and in a different colour
+   so the two are told apart at a glance. */
+.note.good{background:var(--teal-wash);color:var(--ok-ink)}
 .log{margin:0;padding-left:18px;color:var(--blue);font-size:.9rem}
 .filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;align-items:end}
 @media (max-width:700px){.filters{grid-template-columns:1fr 1fr}.filters .field:first-child{grid-column:1/-1}}
@@ -408,6 +412,7 @@ const ui = { jf: { q: '', stage: 'all', who: 'all', suburb: 'all', status: 'acti
   audit: { q: '', who: 'all', from: '', to: '' }, plYear: 0, addExp: false, expCat: 'advertising', expDate: null,
   addTrip: false, addHours: false, addAsset: false, bondFor: null, bondPick: '',
   snaps: { loaded: false, list: [], latest: null }, rollBackTo: null,
+  linkFor: null, reviewing: null, pickedChanges: null, rejecting: null,
   wording: null,
   cal: { y: 2026, m: 10 }, day: '2026-11-14' };
 /* Who is signed in. The edge function injects this from the verified
@@ -3109,6 +3114,183 @@ function vSettings() {
 </div>`;
 }
 
+/* ---------- the contractor's own link -------------------------------
+   The URL is shown once, when it is made, and never again. That is
+   not awkwardness for its own sake: issuing a new link is also how
+   you revoke the old one, so "show it to me again" and "replace it"
+   are the same action and there is no way to re-issue and forget.
+
+   Afterwards the card says only that a link exists and when it was
+   made, which is what Dan needs to know. */
+function linkCell(c) {
+  if (!Data.hasContractorLink(c.id)) {
+    return `<span class="muted">None</span>
+      <button class="linkbtn" data-act="makeLink" data-id="${c.id}">Make one</button>`;
+  }
+  const made = c.link && c.link.issuedAt ? fdOr(Data.isoDate(new Date(c.link.issuedAt))) : '';
+  return `Sent ${esc(made)}
+    <button class="linkbtn" data-act="makeLink" data-id="${c.id}">New link</button>
+    <button class="linkbtn" data-act="killLink" data-id="${c.id}">Revoke</button>`;
+}
+
+function linkSheet(st) {
+  const c = Data.getContractor(st.id);
+  if (!c) return '';
+  const url = location.origin + st.url;
+  return `<section class="card" style="box-shadow:inset 0 0 0 2px var(--teal),var(--shadow-card)">
+    <div class="card-head"><h3>${esc(c.name)}'s link</h3>
+      <span class="eyebrow">Shown once</span></div>
+    <p class="small" style="margin-top:8px">Send this to them. It is the only thing they need —
+      no password, nothing to set up. It works until you replace it or revoke it.</p>
+    <div class="field" style="margin-top:10px">
+      <label for="link-url">The link</label>
+      <input class="input" id="link-url" readonly value="${esc(url)}"
+        style="font-family:ui-monospace,monospace;font-size:12px">
+    </div>
+    <p class="note" style="margin-top:10px"><b>This is the only time it is shown.</b>
+      It is not stored anywhere you can read it back — only a hash of it is kept, so if it is
+      lost you make a new one, which replaces this. Copy it now.</p>
+    <div class="chips" style="margin-top:12px">
+      <button class="btn sm" data-act="copyLink">Copy it</button>
+      <button class="btn sm ghost" data-act="closeLink">Done</button>
+    </div>
+  </section>`;
+}
+
+/* ---------- proposals waiting on an answer -------------------------- */
+function proposalsCard() {
+  const waiting = Data.pendingProposals();
+  if (!waiting.length) return '';
+  return `<section class="card" style="box-shadow:inset 0 0 0 2px var(--orange),var(--shadow-card)">
+    <div class="card-head"><h3>Waiting on you</h3>
+      <span class="eyebrow">${waiting.length} contractor${waiting.length === 1 ? '' : 's'}</span></div>
+    <div class="rows" style="margin-top:10px">${waiting.map(w => `
+      <div class="row"><div class="main">
+        <b>${esc(w.name)}</b> <span class="muted small">sent ${esc(fdOr(Data.isoDate(new Date(w.at))))}
+          · ${w.lines} thing${w.lines === 1 ? '' : 's'}</span>
+      </div>
+        <button class="btn sm" data-act="review" data-id="${esc(w.id)}">Look at it</button>
+      </div>`).join('')}</div>
+  </section>`;
+}
+
+/* The review itself. A proposal is read as a diff, because six percent
+   across eleven lines is a conversation and the same rise as eleven
+   unlabelled figures is not. */
+function reviewCard(cid) {
+  const r = Data.reviewProposal(cid);
+  if (!r) return '';
+  const picked = ui.pickedChanges || null;   // null means "all of it"
+  const isOn = key => !picked || picked.includes(key);
+  const some = !!picked;
+
+  const changeLine = ch => {
+    if (ch.field === 'rate') {
+      return `<b>${money(ch.was)}</b> → <b>${money(ch.now)}</b>` +
+        (ch.pct !== null ? ` <span class="pill ${ch.pct > 0 ? 'p-warn' : 'p-ok'}">${
+          ch.pct > 0 ? '+' : ''}${ch.pct}%</span>` : '');
+    }
+    if (ch.field === 'attendance') {
+      return ch.now ? 'Mark as a charge for turning up' : 'No longer a charge for turning up';
+    }
+    if (ch.field === 'desc') {
+      return `<span class="small">${ch.was ? esc(ch.was) + ' → ' : 'New description: '}</span>
+        <b class="small">${esc(ch.now)}</b>`;
+    }
+    if (ch.field === 'remove') return '<b style="color:var(--red)">Remove this line</b>';
+    return `<span class="small">${esc(String(ch.was))} → </span><b>${esc(String(ch.now))}</b>`;
+  };
+
+  return `<section class="card" style="box-shadow:inset 0 0 0 2px var(--teal),var(--shadow-card)">
+    <div class="card-head"><h3>${esc(r.contractor.name)} — what they are asking for</h3>
+      <span class="eyebrow">Sent ${esc(fdOr(Data.isoDate(new Date(r.at))))}</span></div>
+
+    ${r.note ? `<p class="note" style="margin-top:10px">${esc(r.note)}</p>` : ''}
+    ${r.from ? `<p class="small muted">They have asked for it to start on
+      <b>${esc(fdOr(r.from))}</b>.</p>` : ''}
+
+    ${r.jobsAtRisk
+      ? `<p class="note"><b>${r.jobsAtRisk} quoted job${
+          r.jobsAtRisk === 1 ? '' : 's'} would be affected.</b> ${r.jobsAtRisk === 1 ? 'It has' : 'They have'}
+          been quoted but never locked a rate, so approving this changes what you owe on
+          ${r.jobsAtRisk === 1 ? 'it' : 'them'}. Everything else is frozen and cannot move.</p>`
+      : `<p class="note good" style="margin-top:10px"><b>No quoted job is affected.</b>
+          Every job already priced locked its rates, so this only changes what you quote from here.</p>`}
+
+    ${r.onRecent.jobs && r.onRecent.was
+      ? `<p class="small" style="margin-top:12px">Across their last ${
+          r.onRecent.jobs === 1 ? 'job' : r.onRecent.jobs + ' jobs'} this would
+          have been ${money(r.onRecent.was)} instead of ${money(r.onRecent.now)}
+          — <b>${r.onRecent.pct > 0 ? '+' : ''}${r.onRecent.pct}%</b>.</p>` : ''}
+
+    ${r.rows.length ? `<div class="tablewrap" style="margin-top:14px"><table>
+      <thead><tr><th style="width:2rem"></th><th>Line</th><th>What they want</th><th>On jobs</th></tr></thead>
+      <tbody>${r.rows.map(row => `<tr>
+        <td><input type="checkbox" data-act="pickChange" data-key="line:${esc(row.id)}"
+          ${isOn('line:' + row.id) ? 'checked' : ''} aria-label="Approve ${esc(row.name)}"></td>
+        <td><b>${esc(row.name)}</b><br><span class="small muted">per ${esc(row.unit || 'job')}</span></td>
+        <td>${row.changes.map(ch => `<div>${changeLine(ch)}</div>`).join('')}</td>
+        <td class="small">${row.used.length
+          ? `${row.used.length} job${row.used.length === 1 ? '' : 's'}${
+              row.atRisk.length ? `<br><b style="color:var(--orange)">${row.atRisk.length} not locked</b>`
+                : '<br><span class="muted">all locked</span>'}`
+          : '<span class="muted">none</span>'}</td>
+      </tr>`).join('')}</tbody></table></div>` : ''}
+
+    ${r.added.length ? `<p class="small" style="margin-top:14px"><b>New lines they want adding</b></p>
+      <div class="tablewrap"><table><thead><tr><th style="width:2rem"></th><th>Line</th>
+        <th class="num">Rate</th><th>What it includes</th></tr></thead>
+      <tbody>${r.added.map((a, n) => `<tr>
+        <td><input type="checkbox" data-act="pickChange" data-key="add:${n}"
+          ${isOn('add:' + n) ? 'checked' : ''} aria-label="Approve ${esc(a.name)}"></td>
+        <td><b>${esc(a.name)}</b><br><span class="small muted">${esc(S[a.section] || a.section)}
+          · per ${esc(a.unit)}</span></td>
+        <td class="num">${money(a.rate)}</td>
+        <td class="small">${a.desc ? esc(a.desc) : '<span class="muted">—</span>'}</td>
+      </tr>`).join('')}</tbody></table></div>` : ''}
+
+    ${r.details.length ? `<p class="small" style="margin-top:14px"><b>Their details</b></p>
+      <div class="tablewrap"><table><thead><tr><th style="width:2rem"></th><th>What</th>
+        <th>Now</th><th>They want</th></tr></thead>
+      <tbody>${r.details.map(d => `<tr>
+        <td><input type="checkbox" data-act="pickChange" data-key="detail:${esc(d.field)}"
+          ${isOn('detail:' + d.field) ? 'checked' : ''} aria-label="Approve ${esc(d.field)}"></td>
+        <td><b>${esc(DETAIL_LABEL[d.field] || d.field)}</b>${d.sensitive
+          ? '<br><span class="pill p-bad">Check this one</span>' : ''}</td>
+        <td class="small">${esc(Array.isArray(d.was) ? d.was.join(', ') : (d.was || '—'))}</td>
+        <td class="small"><b>${esc(Array.isArray(d.now) ? d.now.join(', ') : d.now)}</b></td>
+      </tr>`).join('')}</tbody></table></div>
+      ${r.details.some(d => d.sensitive) ? `<p class="note" style="margin-top:10px">
+        <b>A bank account or an email address is being changed.</b> Payments go to the account and
+        job orders go to the address, so a change to either redirects something. Ring them on the
+        number you already have and check it is really them before you approve it — that one call
+        is the whole defence against this.</p>` : ''}` : ''}
+
+    <div class="chips" style="margin-top:16px">
+      ${some
+        ? `<button class="btn sm" data-act="approveSome" data-id="${esc(cid)}">Approve the ticked ones</button>
+           <button class="btn sm ghost" data-act="pickAll">Select all</button>`
+        : `<button class="btn sm" data-act="approveAll" data-id="${esc(cid)}">Approve all of it</button>
+           <button class="btn sm ghost" data-act="pickSome" data-id="${esc(cid)}">Pick and choose</button>`}
+      <button class="btn sm ghost" data-act="showReject" data-id="${esc(cid)}">Say no</button>
+      <button class="btn sm ghost" data-act="closeReview">Later</button>
+    </div>
+
+    ${ui.rejecting === cid ? `<form class="formbox" data-form="reject" data-id="${esc(cid)}">
+      <div class="field"><label for="rj-why">What should they be told?</label>
+        <input class="input" id="rj-why" maxlength="400"
+          placeholder="e.g. too much in one go — give me a ring"></div>
+      <p class="small muted">What they asked for is kept either way, so you can look it up next
+        time this comes round.</p>
+      <div class="chips"><button class="btn sm" type="submit">Send it back</button>
+        <button class="btn sm ghost" type="button" data-act="hideReject">Cancel</button></div>
+    </form>` : ''}
+  </section>`;
+}
+
+const DETAIL_LABEL = { phone: 'Phone', email: 'Job order email', bank: 'Bank account',
+  gst: 'GST number', services: 'What they do', areas: 'Where they work' };
+
 function vContractors() {
   const list = Data.listContractors();
   const rows = list.map(c => ({ c, s: Data.getScorecard(c.id) })).sort((a, b) => (b.s.rate ?? -1) - (a.s.rate ?? -1));
@@ -3120,6 +3302,9 @@ function vContractors() {
     ${rows.map(({ c, s }) => `<tr><td><b>${esc(c.name)}</b></td><td class="num">${s.sent}</td><td>${s.rate === null ? '<span class="muted">—</span>' : `<div style="display:flex;align-items:center;gap:8px"><div class="bar"><span style="width:${Math.round(s.rate * 100)}%"></span></div><span class="small">${Math.round(s.rate * 100)}%</span></div>`}</td><td class="num">${s.dec}</td><td class="num">${s.sil}</td><td class="num">${s.sent ? s.hrs + ' hrs' : '—'}</td><td class="num">${c.strikes}/3</td><td><span class="pill ${s.rating[0]}">${s.rating[1]}</span></td></tr>`).join('')}
     </tbody></table></div>
     <p class="small muted" style="margin-top:10px">Reliable: 85%+ accepted and no strikes. At risk: under 60% accepted or 2+ strikes. Three unexplained silences means they're dropped — the panel flags it, you decide.</p></section>
+  ${proposalsCard()}
+  ${ui.reviewing ? reviewCard(ui.reviewing) : ''}
+  ${ui.linkFor ? linkSheet(ui.linkFor) : ''}
   <div class="grid2">${list.map(c => { const sc = Data.getScorecard(c.id);
     return `<section class="card">
     <div class="card-head"><div><h3>${esc(c.name)}</h3></div><div class="chips">${c.services.map(k => `<span class="pill p-grey">${S[k]}</span>`).join('')}<span class="pill ${sc.rating[0]}">${sc.rating[1]}</span></div></div>
@@ -3129,6 +3314,7 @@ function vContractors() {
       <div><dt>Job order email</dt><dd>${c.email ? esc(c.email) : '<span class="muted">Not added</span>'}</dd></div>
       <div><dt>Payment terms</dt><dd>${c.terms ? esc(c.terms) + (c.terms.startsWith('On completion') ? '' : ' after invoice') : '<span class="muted">Not set</span>'}</dd></div>
       <div><dt>Insurance expires</dt><dd>${insPill(c)}</dd></div>
+      <div><dt>Their own link</dt><dd>${linkCell(c)}</dd></div>
       <div><dt>Strikes</dt><dd>${c.strikes} of 3</dd></div>
     </dl><div class="chips" style="margin-bottom:14px"><button class="btn sm ghost" data-act="editC" data-c="${c.id}">Edit details</button><button class="linkbtn danger" data-act="delContractor" data-c="${c.id}">Remove</button></div>
     ${ui.confirmDelC === c.id ? `<div class="formbox">
@@ -3239,6 +3425,15 @@ function wordingForm(c, i) {
     <div class="chips" style="margin-top:12px"><button class="btn sm" type="submit">Save wording</button>
       <button class="btn sm ghost" type="button" data-act="hideWording">Cancel</button></div>
   </form>`;
+}
+
+/* Every tickable thing in a proposal, in the order the review shows
+   them. Used to start "pick and choose" with everything already
+   ticked, so choosing means taking things out. */
+function allChangeKeys(r) {
+  return r.rows.map(x => 'line:' + x.id)
+    .concat(r.added.map((_, n) => 'add:' + n))
+    .concat(r.details.map(d => 'detail:' + d.field));
 }
 
 const SHOW_SNAPS = 10;   // the rest are older than anyone rolls back to
@@ -3998,6 +4193,69 @@ document.addEventListener('click', async e => {
       if (r.error) { toast(r.error); break; }
       toast('Saved');
       render(); break; }
+    /* ---- a contractor's own link ---- */
+    case 'makeLink': {
+      const r = await Data.issueContractorLink(d.id, owner());
+      if (r.error) { toast(r.error); break; }
+      ui.linkFor = { id: d.id, url: r.url };
+      render();
+      /* Selected, so the first thing a thumb or a Ctrl+C does is the
+         right thing. It is shown once. */
+      const box = document.getElementById('link-url');
+      if (box) { box.focus(); box.select(); }
+      break; }
+    case 'copyLink': {
+      const box = document.getElementById('link-url');
+      if (!box) break;
+      box.select();
+      try {
+        await navigator.clipboard.writeText(box.value);
+        toast('Copied. Send it to them now — it is not shown again');
+      } catch (err) {
+        toast('Could not copy it — it is selected, so copy it yourself');
+      }
+      break; }
+    case 'closeLink': ui.linkFor = null; render(); break;
+    case 'killLink': {
+      const r = await Data.revokeContractorLink(d.id, owner());
+      if (r.error) { toast(r.error); break; }
+      ui.linkFor = null;
+      toast('Revoked. Their link stops working now');
+      render(); break; }
+
+    /* ---- what a contractor has sent ---- */
+    case 'review': ui.reviewing = d.id; ui.pickedChanges = null; ui.rejecting = null; render(); break;
+    case 'closeReview': ui.reviewing = null; ui.pickedChanges = null; ui.rejecting = null; render(); break;
+    case 'pickSome': {
+      /* Starts with everything ticked, so picking and choosing means
+         taking things OUT rather than hunting for what to put in. */
+      const r = Data.reviewProposal(d.id);
+      ui.pickedChanges = r ? allChangeKeys(r) : [];
+      render(); break; }
+    case 'pickAll': {
+      const r = Data.reviewProposal(ui.reviewing);
+      ui.pickedChanges = r ? allChangeKeys(r) : [];
+      render(); break; }
+    case 'approveAll': {
+      const r = Data.approveProposal(d.id, owner());
+      if (r.error) { toast(r.error); break; }
+      ui.reviewing = null; ui.pickedChanges = null;
+      toast(`Approved — ${r.applied.length} change${r.applied.length === 1 ? '' : 's'} on their card`);
+      render(); break; }
+    case 'approveSome': {
+      const picked = ui.pickedChanges || [];
+      if (!picked.length) { toast('Nothing is ticked'); break; }
+      const r = Data.approveProposal(d.id, owner(), picked);
+      if (r.error) { toast(r.error); break; }
+      ui.pickedChanges = null;
+      if (!r.pending) ui.reviewing = null;
+      toast(r.pending
+        ? `Approved ${r.applied.length}. The rest is still waiting`
+        : `Approved — ${r.applied.length} change${r.applied.length === 1 ? '' : 's'} on their card`);
+      render(); break; }
+    case 'showReject': ui.rejecting = d.id; render(); break;
+    case 'hideReject': ui.rejecting = null; render(); break;
+
     case 'wording': ui.wording = { c: d.c, i: d.i }; render(); break;
     case 'hideWording': ui.wording = null; render(); break;
     case 'showBond': ui.bondFor = d.id; ui.bondPick = Data.aftercare(d.id).bond || ''; render(); break;
@@ -4384,6 +4642,14 @@ document.addEventListener('submit', e => {
     if (res.error) { toast(res.error); return; }
     ui.editC = null; toast('Details saved for ' + res.contractor.name); render();
   }
+  if (kind === 'reject') {
+    const r = Data.rejectProposal(f.dataset.id, owner(), val('rj-why'));
+    if (r.error) { toast(r.error); return; }
+    ui.reviewing = null; ui.rejecting = null; ui.pickedChanges = null;
+    toast('Sent back. What they asked for is kept');
+    render();
+    return;
+  }
   if (kind === 'wording') {
     const cid = f.dataset.c, iid = f.dataset.i;
     /* The rate-card name first: setItemShown compares against it to
@@ -4438,6 +4704,17 @@ document.addEventListener('change', e => {
   /* A radio, same reason as the checkbox below — and the form has to
      redraw, because two of the five outcomes need an amount and the
      other three must not ask for one. */
+  /* A checkbox on the review. Kept in ui rather than read off the DOM
+     at submit time, because the card redraws and a tick read later
+     would be read off a different checkbox. */
+  if (d.act === 'pickChange') {
+    const key = t.getAttribute('data-key');
+    const list = ui.pickedChanges || [];
+    ui.pickedChanges = t.checked
+      ? (list.includes(key) ? list : list.concat(key))
+      : list.filter(k => k !== key);
+    render();
+  }
   if (d.act === 'bondPick') { ui.bondPick = t.value; render(); }
   /* A checkbox, so it belongs on change rather than click: clicking
      the label text fires on the label, and reading .checked from that
