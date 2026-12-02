@@ -31,11 +31,11 @@ const KEEP = 30;
 
 /* The same shape the Download a backup button produces, so a snapshot
    and a downloaded file are the same kind of thing and restore through
-   the same code. Version 3 — see backup() in panel/data.js. */
+   the same code. Version 4 — see backup() in panel/data.js. */
 export function snapshotOf(all, at) {
   return {
     format: 'flatout-panel-backup',
-    version: 3,
+    version: 4,
     takenAt: at,
     takenBy: 'nightly snapshot',
     counts: {
@@ -44,7 +44,10 @@ export function snapshotOf(all, at) {
       documents: (all.documents || []).length,
       expenses: (all.expenses || []).length, trips: (all.trips || []).length,
       assets: (all.assets || []).length, hours: (all.hours || []).length,
-      movements: (all.movements || []).length, users: (all.users || []).length
+      movements: (all.movements || []).length,
+      agencies: (all.agencies || []).length,
+      properties: (all.properties || []).length,
+      users: (all.users || []).length
     },
     jobs: all.jobs || [], customers: all.customers || [],
     contractors: all.contractors || [], documents: all.documents || [],
@@ -52,7 +55,9 @@ export function snapshotOf(all, at) {
     templates: all.templates || [], alerts: all.alerts || [],
     expenses: all.expenses || [], trips: all.trips || [],
     assets: all.assets || [], hours: all.hours || [],
-    movements: all.movements || [], users: all.users || [],
+    movements: all.movements || [],
+    agencies: all.agencies || [], properties: all.properties || [],
+    users: all.users || [],
     settings: all.settings || null, business: all.business || null
   };
 }

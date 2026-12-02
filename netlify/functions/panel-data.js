@@ -435,6 +435,12 @@ function forRole(all, who) {
        money and the business's balance. A staff session never sees
        them, for the same reason it never sees expenses. */
     expenses: [], trips: [], assets: [], movements: [],
+    /* Agencies are a commercial relationship and properties carry
+       access notes — where the key safe is, which gate. A staff
+       session gets the access notes it needs on the job it is doing,
+       from the job, not a directory of every address FlatOut has ever
+       worked at. */
+    agencies: [], properties: [],
     hours: (all.hours || []).filter(h => h && h.who === who.name),
     users: (all.users || []).filter(u => u && u.id === who.uid)
       .map(u => ({ id: u.id, name: u.name, role: u.role, active: u.active })),

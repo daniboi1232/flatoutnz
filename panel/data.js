@@ -368,6 +368,19 @@ const Data = (() => {
   let contractors = [], jobs = [], templates = [], alerts = [], customers = [], documents = [];
   let expenses = [], trips = [], assets = [], hoursLog = [], movements = [];
   let acceptances = [], portalGates = [];
+  /* Agencies and the properties they manage.
+
+     A job has always carried an address as a string, which is fine for
+     a student who moves out once. It falls apart for a property
+     manager, because the same flat comes back every twelve months and
+     everything worth knowing about it — the standing scope, where the
+     key safe is, what the bond did last time — belongs to the ADDRESS,
+     not to any one tenancy.
+
+     So an address becomes a record. That is what makes the second job
+     at a property cheaper to run than the first, which is the actual
+     margin in agency work. */
+  let agencies = [], properties = [];
   let alertSettings = {};
   let ready = false;
 
@@ -927,6 +940,119 @@ const Data = (() => {
     };
   }
   const saveCustomer = c => queueSave('customer', c.id, c);
+
+  /* ---------- agencies and properties -------------------------------
+     A property is an address that outlives its tenants. An agency is
+     who manages it, and the thing a login belongs to.
+
+     Matching is on a normalised address, because "12 Clyde Rd" and
+     "12 Clyde Road" typed four months apart are the same flat, and a
+     property history that quietly splits in two is worse than no
+     history at all. */
+  const saveAgency = a => queueSave('agency', a.id, a);
+  const saveProperty = p => queueSave('property', p.id, p);
+  const getAgency = id => agencies.find(a => a.id === id) || null;
+  const getProperty = id => properties.find(p => p.id === id) || null;
+
+  /* Street types people shorten. The list is deliberately short: a
+     wrong merge is far worse than a missed one, so only the forms
+     that are unambiguous in Christchurch are folded. */
+  const STREET_WORDS = {
+    rd: 'road', st: 'street', ave: 'avenue', av: 'avenue', ln: 'lane',
+    dr: 'drive', cres: 'crescent', pl: 'place', tce: 'terrace',
+    terr: 'terrace', hwy: 'highway', pde: 'parade', blvd: 'boulevard',
+    sq: 'square', cl: 'close', ct: 'court'
+  };
+
+  function addressKey(address) {
+    const words = String(address || '')
+      .toLowerCase()
+      /* A unit or flat number is part of the address and must survive:
+         3/12 Clyde Road is not 12 Clyde Road. Only punctuation that
+         carries no meaning goes. */
+      .replace(/[.,]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .split(' ')
+      .map(w => STREET_WORDS[w.replace(/[^a-z]/g, '')] || w)
+      /* Suburb and city are dropped from the key: the same flat is
+         written "12 Clyde Rd" on one job and "12 Clyde Road, Ilam,
+         Christchurch" on the next. The street line is what identifies
+         it. */
+      .filter(w => !['christchurch', 'nz', 'new', 'zealand'].includes(w));
+    /* Cut at the suburb, which in practice is whatever follows the
+       street type. Everything up to and including the street word is
+       the identifying part. */
+    const typeAt = words.findIndex(w => Object.values(STREET_WORDS).includes(w));
+    const core = typeAt >= 0 ? words.slice(0, typeAt + 1) : words;
+    return core.join(' ').replace(/[^a-z0-9/ ]/g, '').trim();
+  }
+
+  function findPropertyByAddress(address, exceptId) {
+    const k = addressKey(address);
+    if (!k) return null;
+    return properties.find(p => p.id !== exceptId && addressKey(p.address) === k) || null;
+  }
+
+  function propertySlug(address) {
+    const base = addressKey(address).replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'property';
+    let id = base, n = 2;
+    while (getProperty(id)) id = `${base}-${n++}`;
+    return id;
+  }
+
+  function newPropertyRecord(f) {
+    return {
+      id: propertySlug(f.address),
+      address: String(f.address || '').trim(),
+      /* The suburb is kept for display even though it is not part of
+         the key, because "12 Clyde Road" on its own is ambiguous to a
+         person in a way it is not to the matcher. */
+      suburb: String(f.suburb || '').trim(),
+      agencyId: f.agencyId || null,
+      /* What this flat always needs. Applied to a new job at this
+         address so nobody has to remember the oven again. */
+      standing: { sections: [], notes: '' },
+      /* Where the key safe is, which gate, where to park. The
+         institutional knowledge that currently lives in Dan's head and
+         is rediscovered every tenancy. */
+      access: '',
+      notes: String(f.notes || '').trim(),
+      created: isoDate(new Date())
+    };
+  }
+
+  const propertyJobs = id => jobs.filter(j => j.propertyId === id);
+
+  function agencySlug(name) {
+    const base = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'agency';
+    let id = base, n = 2;
+    while (getAgency(id)) id = `${base}-${n++}`;
+    return id;
+  }
+
+  /* Point a job at a property, making the record if this address has
+     not been seen before. Same shape as attachCustomer, and for the
+     same reason: there is no such thing as a job without an address,
+     so there is no reason for a job without a property. */
+  function attachProperty(job, propertyId, byOwner) {
+    let p = propertyId ? getProperty(propertyId) : null;
+    if (!p) {
+      p = findPropertyByAddress(job.cust.address);
+      if (!p) {
+        p = newPropertyRecord({ address: job.cust.address });
+        properties.push(p);
+        saveProperty(p);
+        if (byOwner) job.log.push(`Property record created by ${byOwner}`);
+      } else if (byOwner) {
+        job.log.push(`Matched to ${p.address}, which you have worked at before`);
+      }
+    }
+    job.propertyId = p.id;
+    return p;
+  }
 
   const customerJobs = id => jobs.filter(j => j.custId === id);
 
@@ -1593,6 +1719,8 @@ const Data = (() => {
       assets = (d.assets || []).sort((a, b) => String(b.date).localeCompare(String(a.date)));
       hoursLog = (d.hours || []).sort((a, b) => String(b.date).localeCompare(String(a.date)));
       movements = (d.movements || []).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      agencies = (d.agencies || []).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      properties = (d.properties || []).sort((a, b) => String(a.address).localeCompare(String(b.address)));
       if (d.users && d.users.length) {
         const extra = d.users.filter(u => OWNERS.indexOf(u.name) === -1);
         users = users.filter(u => OWNERS.indexOf(u.name) !== -1).concat(extra);
@@ -1717,6 +1845,7 @@ const Data = (() => {
         job.log.push(`Commission set to ${Math.round(jobCommission(draft) * 1000) / 10}% during the walk-through`);
       }
       attachCustomer(job, draft.custId, byOwner);
+      attachProperty(job, draft.propertyId, byOwner);
       jobs.unshift(job);
       saveJobRecord(job);
       return id;
@@ -1732,6 +1861,7 @@ const Data = (() => {
         preparedBy: byOwner, cust, sections, pos: [], notes: [],
         log: [`Job created by ${byOwner}`] };
       attachCustomer(job, custId, byOwner);
+      attachProperty(job, null, byOwner);
       jobs.unshift(job);
       saveJobRecord(job);
       return job;
@@ -1890,6 +2020,8 @@ const Data = (() => {
       if (d.assets) assets = d.assets.sort((a, b) => String(b.date).localeCompare(String(a.date)));
       if (d.hours) hoursLog = d.hours.sort((a, b) => String(b.date).localeCompare(String(a.date)));
       if (d.movements) movements = d.movements.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      if (d.agencies) agencies = d.agencies.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      if (d.properties) properties = d.properties.sort((a, b) => String(a.address).localeCompare(String(b.address)));
       if (d.users) {
         const extra = d.users.filter(u => OWNERS.indexOf(u.name) === -1);
         users = users.filter(u => OWNERS.indexOf(u.name) !== -1).concat(extra);
@@ -3057,6 +3189,153 @@ const Data = (() => {
     /* ---- money --------------------------------------------------- */
     sectionCost, jobCost, customerPrice, paymentTerms, gstWithin, exGst,
     isOneOff, oneOffLines, jobFixedTotal, oneOffComm, isFixedLine, oneOffTotals,
+    /* ---------- agencies and properties ----------------------------
+       The address as a thing that outlives its tenants. */
+    listAgencies: () => agencies.slice(),
+    listProperties: () => properties.slice(),
+    getAgency, getProperty, propertyJobs, addressKey, findPropertyByAddress,
+
+    saveAgency(fields, byOwner) {
+      if (!can(byOwner, 'settings')) return { error: 'Partners only.' };
+      const name = String(fields.name || '').trim().slice(0, 120);
+      if (!name) return { error: 'The agency needs a name.' };
+      const a = (fields.id && getAgency(fields.id)) || null;
+      if (a) {
+        a.name = name;
+        a.notes = String(fields.notes || '').trim().slice(0, 600);
+        saveAgency(a);
+        return { agency: a };
+      }
+      const made = { id: agencySlug(name), name,
+        notes: String(fields.notes || '').trim().slice(0, 600),
+        created: isoDate(new Date()) };
+      agencies.push(made);
+      saveAgency(made);
+      return { agency: made };
+    },
+
+    saveProperty(fields, byOwner) {
+      if (!can(byOwner, 'settings')) return { error: 'Partners only.' };
+      let p = fields.id ? getProperty(fields.id) : null;
+      /* Editing an existing property keeps its address unless a new
+         one is given. Demanding the address back on every edit meant
+         that saving an access note either re-sent it or wiped it, and
+         the address is the one field on this record that must not move
+         by accident — it is the key the whole history hangs on. */
+      const address = fields.address !== undefined
+        ? String(fields.address || '').trim().slice(0, 200)
+        : (p ? p.address : '');
+      if (!address) return { error: 'A property needs an address.' };
+      if (!p) {
+        /* Never make a second record for an address that already has
+           one: a split history is the failure this whole thing exists
+           to prevent. */
+        const clash = findPropertyByAddress(address);
+        if (clash) return { error: `That is already ${clash.address}.`, property: clash };
+        p = newPropertyRecord({ address });
+        properties.push(p);
+      } else if (addressKey(address) !== addressKey(p.address)) {
+        const clash = findPropertyByAddress(address, p.id);
+        if (clash) return { error: `That address is already ${clash.address}.`, property: clash };
+      }
+      p.address = address;
+      if (fields.suburb !== undefined) p.suburb = String(fields.suburb || '').trim().slice(0, 80);
+      if (fields.agencyId !== undefined) {
+        p.agencyId = fields.agencyId && getAgency(fields.agencyId) ? fields.agencyId : null;
+      }
+      if (fields.access !== undefined) p.access = String(fields.access || '').trim().slice(0, 1000);
+      if (fields.notes !== undefined) p.notes = String(fields.notes || '').trim().slice(0, 1000);
+      saveProperty(p);
+      return { property: p };
+    },
+
+    /* What this flat always needs, so nobody has to remember the oven
+       again. Stored as the service keys plus a note, not as a priced
+       scope: rates move, and a standing scope that carried old prices
+       would quietly misquote the next tenancy. */
+    setStandingScope(propertyId, sections, note, byOwner) {
+      if (!can(byOwner, 'settings')) return { error: 'Partners only.' };
+      const p = getProperty(propertyId);
+      if (!p) return { error: 'That property no longer exists.' };
+      const keys = Array.isArray(sections)
+        ? sections.filter(k => SERVICE_KEYS.includes(k)) : [];
+      p.standing = { sections: keys, notes: String(note || '').trim().slice(0, 600) };
+      saveProperty(p);
+      return { property: p };
+    },
+
+    /* The property's own history, newest first — every tenancy you
+       have turned around at that address, with what the bond did. */
+    propertyHistory(propertyId) {
+      const p = getProperty(propertyId);
+      if (!p) return null;
+      const rows = propertyJobs(propertyId)
+        .filter(j => j.status !== 'cancelled')
+        .map(j => {
+          const care = this.aftercare(j.id) || {};
+          return { jobId: j.id, on: j.cust.moveDate, tenant: j.cust.name,
+            services: Object.keys(j.sections || {}),
+            stage: j.stage, bond: care.bond || '', bondAmount: care.bondAmount || 0 };
+        })
+        .sort((a, b) => String(b.on).localeCompare(String(a.on)));
+      const settled = rows.filter(r => r.bond && r.bond !== 'unknown' && r.bond !== 'na');
+      return {
+        property: p,
+        agency: p.agencyId ? getAgency(p.agencyId) : null,
+        jobs: rows,
+        times: rows.length,
+        bondBack: settled.filter(r => r.bond === 'returned').length,
+        bondSettled: settled.length
+      };
+    },
+
+    /* Link every existing job to a property. Jobs predate the record,
+       so this is the same shape as the customer migration: worked out
+       and shown for checking before anything is written. */
+    planPropertyMigration() {
+      const groups = [];
+      jobs.filter(j => !j.propertyId).forEach(j => {
+        const k = addressKey(j.cust.address);
+        if (!k) return;
+        let g = groups.find(x => x.key === k);
+        if (!g) {
+          const existing = findPropertyByAddress(j.cust.address);
+          g = { key: k, address: j.cust.address, existing: existing ? existing.id : null,
+            jobs: [] };
+          groups.push(g);
+        }
+        /* Keep the longest spelling for the record: it is the one most
+           likely to carry the suburb. */
+        if (String(j.cust.address).length > String(g.address).length) g.address = j.cust.address;
+        g.jobs.push(j.id);
+      });
+      return groups.sort((a, b) => b.jobs.length - a.jobs.length);
+    },
+
+    runPropertyMigration(plan, byOwner) {
+      if (!can(byOwner, 'settings')) return { error: 'Partners only.' };
+      let made = 0, linked = 0;
+      (plan || []).forEach(g => {
+        let p = g.existing ? getProperty(g.existing) : findPropertyByAddress(g.address);
+        if (!p) {
+          p = newPropertyRecord({ address: g.address });
+          properties.push(p);
+          made++;
+        }
+        saveProperty(p);
+        (g.jobs || []).forEach(id => {
+          const j = getJob(id);
+          if (!j || j.propertyId) return;
+          j.propertyId = p.id;
+          j.log.push(`Linked to the property record by ${byOwner}`);
+          saveJobRecord(j);
+          linked++;
+        });
+      });
+      properties.sort((a, b) => String(a.address).localeCompare(String(b.address)));
+      return { made, linked };
+    },
+
     ROLES, roleOf, can, isReadOnly,
     /* The signed-in session's own role, which is what the UI should
        ask before drawing a button that writes. `roleOf` answers by
@@ -4740,8 +5019,8 @@ const Data = (() => {
        One wrong setting and there is no copy anywhere, so there needs
        to be a way to take one. */
     backup() {
-      /* Version 2 adds the money records and the logins. Version 3
-         adds `movements` — which restore() had always known how to put
+      /* Version 4 adds agencies and properties. Version 2 added the
+         money records and the logins; version 3 added `movements` — which restore() had always known how to put
          back and backup() had never written, so every drawing, float
          and reimbursement went missing from a file that reported
          itself complete. An older file restores fine; the newer
@@ -4753,16 +5032,18 @@ const Data = (() => {
          but the file is still worth treating as sensitive. */
       return {
         format: 'flatout-panel-backup',
-        version: 3,
+        version: 4,
         takenAt: new Date().toISOString(),
         counts: { jobs: jobs.length, customers: customers.length,
           contractors: contractors.length, documents: documents.length,
           expenses: expenses.length, trips: trips.length,
           assets: assets.length, hours: hoursLog.length,
-          movements: movements.length, users: users.length },
+          movements: movements.length, agencies: agencies.length,
+          properties: properties.length, users: users.length },
         jobs, customers, contractors, documents, acceptances,
         portals: portalGates, templates, alerts,
-        expenses, trips, assets, hours: hoursLog, movements, users,
+        expenses, trips, assets, hours: hoursLog, movements,
+        agencies, properties, users,
         settings: alertSettings, business
       };
     },
@@ -4804,6 +5085,8 @@ const Data = (() => {
       (data.assets || []).forEach(x => put('asset', x.id, x));
       (data.hours || []).forEach(x => put('hours', x.id, x));
       (data.movements || []).forEach(x => put('movement', x.id, x));
+      (data.agencies || []).forEach(x => put('agency', x.id, x));
+      (data.properties || []).forEach(x => put('property', x.id, x));
       (data.users || []).forEach(x => put('user', x.id, x));
       if (data.settings) put('settings', '', data.settings);
       if (data.business) put('business', '', data.business);
@@ -4828,12 +5111,14 @@ const Data = (() => {
          already there rather than leaving the panel with no messages
          to send. */
       const RECORDS = { expenses: 'expenses', trips: 'trips', assets: 'assets',
-        hours: 'hours', movements: 'movements' };
+        hours: 'hours', movements: 'movements', agencies: 'agencies',
+        properties: 'properties' };
       const missing = Object.keys(RECORDS).filter(k => !Array.isArray(data[k]));
       templates = data.templates || templates;
       expenses = data.expenses || [];
       trips = data.trips || []; assets = data.assets || []; hoursLog = data.hours || [];
       movements = data.movements || [];
+      agencies = data.agencies || []; properties = data.properties || [];
       if (data.settings) alertSettings = data.settings;
       if (data.business) business = Object.assign({}, BUSINESS_DEFAULTS, data.business);
       return { restored: data.counts || {}, by: byOwner, missing,
