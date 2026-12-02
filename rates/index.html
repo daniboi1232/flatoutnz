@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<!-- The link carries the credential in its fragment. A referrer would
+     leak it to any site this page ever links out to. -->
+<meta name="referrer" content="no-referrer">
+<title>Your FlatOut rates</title>
+<link rel="icon" href="/favicon-32.png" sizes="32x32">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Karla:wght@400;500;600;700&display=swap">
+<style>
+/* Same visual system as a customer's job page: this is the other
+   outside-facing surface and there is no reason for it to look like a
+   different company. Built for a phone first, because a cleaner reads
+   this standing in a driveway. */
+:root{
+  --navy-deep:#14283A; --navy:#1D3A50; --blue:#285D78; --teal:#3D8C82;
+  --orange:#D97A35; --cream:#F4F0E8; --off-white:#F7F8F6; --white:#fff;
+  --red:#C24444; --ok-ink:#2C6E66; --warn-ink:#9A5420;
+  --line:#E2E7EA; --ink-soft:#3B4A58; --muted:#5A6B78;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--off-white);color:var(--navy-deep);
+  font-family:Karla,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5}
+.ser{font-family:Fraunces,Georgia,"Times New Roman",serif}
+a{color:var(--blue)}
+.wrap{max-width:560px;margin:0 auto}
+header{background:var(--navy-deep);color:#fff;padding:20px 20px 24px}
+header .brand b{font-size:17px;font-weight:600;display:block}
+header .brand span{font-size:11px;color:#9FB0BD}
+header .eyebrow{margin-top:18px;font-size:11px;letter-spacing:1.4px;color:#9FC3C0;font-weight:700}
+header h1{font-size:23px;font-weight:600;margin:5px 0 0;line-height:1.25}
+header .sub{font-size:13px;color:#CFD9E0;margin-top:7px}
+main{padding:18px 20px 40px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:12px}
+.card h2{font-size:11px;letter-spacing:1.3px;color:var(--muted);font-weight:700;margin:0 0 12px}
+.card h2 .n{color:var(--navy-deep)}
+.big{font-size:34px;font-weight:600;margin:4px 0 0;line-height:1}
+.row{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:4px 0}
+.muted{color:var(--muted)}
+.small{font-size:12.5px;line-height:1.55}
+.tiny{font-size:11px;line-height:1.6;color:var(--muted)}
+.hr{height:1px;background:#EDF0F2;margin:13px 0}
+.btn{display:block;width:100%;text-align:center;border-radius:10px;padding:16px;font-size:16px;
+  font-weight:700;font-family:inherit;cursor:pointer;border:1.5px solid transparent;min-height:54px}
+.btn.primary{background:var(--orange);color:#fff}
+.btn.ghost{background:var(--white);color:var(--navy-deep);border-color:var(--navy-deep);font-size:14.5px;padding:13px;min-height:46px}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700}
+.pill.ok{background:#E4EFED;color:var(--ok-ink)}
+.pill.wait{background:#FBF1E8;color:var(--warn-ink)}
+.pill.grey{background:#EDF0F2;color:var(--muted)}
+.note{background:var(--cream);border-left:3px solid var(--orange);padding:13px 15px;border-radius:0 6px 6px 0;
+  font-size:13.5px;line-height:1.55;margin-bottom:12px}
+.note.good{background:#EBF2F1;border-color:var(--ok-ink)}
+.note.bad{background:#FDF4F4;border-color:var(--red)}
+.job{border-bottom:1px solid #EDF0F2;padding:13px 0}
+.job:last-child{border-bottom:0}
+.job .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.job b{font-size:15px}
+.lines{margin-top:8px;font-size:13px;color:var(--ink-soft)}
+.lines .l{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+/* The rate rows. A number pad on a phone, and the old value stays
+   visible beside the box so an edit is never a guess. */
+.rate{border-bottom:1px solid #EDF0F2;padding:12px 0}
+.rate:last-child{border-bottom:0}
+.rate .head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.rate .nm{font-weight:600;font-size:14.5px}
+.rate .per{font-size:11.5px;color:var(--muted)}
+.rate .fields{display:grid;gap:8px;margin-top:9px}
+.rate .pair{display:flex;align-items:center;gap:10px}
+.rate .was{font-size:12px;color:var(--muted);min-width:4.6em}
+.chg{color:var(--warn-ink);font-weight:700;font-size:12px}
+input[type=number],input[type=text],input[type=email],textarea,select{
+  width:100%;border:1.5px solid var(--line);border-radius:9px;padding:11px 12px;
+  font-family:inherit;font-size:16px;color:var(--navy-deep);background:var(--white)}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+input[type=number]{max-width:9.5em;text-align:right}
+textarea{min-height:66px;resize:vertical;font-size:15px}
+label{display:block;font-size:13px;margin-bottom:6px;color:var(--ink-soft)}
+.field{margin-bottom:12px}
+.tick{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;margin:9px 0;cursor:pointer}
+.tick input{width:20px;height:20px;flex:none;margin-top:1px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:999px;
+  padding:7px 12px;font-size:13px;cursor:pointer;background:var(--white)}
+.chip input{width:16px;height:16px;margin:0}
+.chip.on{border-color:var(--teal);background:#EBF2F1}
+.bar{position:sticky;bottom:0;background:rgba(247,248,246,.96);border-top:1px solid var(--line);
+  padding:12px 20px;backdrop-filter:blur(6px)}
+.spin{text-align:center;padding:60px 20px;color:var(--muted)}
+footer{text-align:center;padding:0 20px 36px;color:var(--muted);font-size:11px;line-height:1.7}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div id="app"><div class="spin">Loading…</div></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = n => '$' + Number(n || 0).toLocaleString('en-NZ',
+    { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const plainDate = iso => {
+    if (!iso) return '';
+    const d = new Date(String(iso).length <= 10 ? iso + 'T00:00:00' : iso);
+    if (isNaN(d)) return '';
+    return d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+  const SERVICE = { cleaning: 'Cleaning', rubbish: 'Rubbish removal',
+    moving: 'Moving', storage: 'Storage' };
+
+  /* An example from the line's own trade. The same cleaning example on
+     a rubbish line reads as a form nobody looked at, and the whole
+     point of this field is that the person who does the work writes
+     it. A call-out line gets its own, because "what does it include"
+     is a different question when the answer is "turning up". */
+  function hint(item) {
+    if (item.attendance || /call ?out|minimum/i.test(item.name || '')) {
+      return 'e.g. covers getting there, the gear and setting up';
+    }
+    return ({
+      cleaning: 'e.g. walls spot-cleaned, skirtings, inside the wardrobe',
+      rubbish: 'e.g. household rubbish and small furniture, taken away and disposed of',
+      moving: 'e.g. two movers, blankets and straps, loading and unloading',
+      storage: 'e.g. ground-floor unit, access seven days'
+    })[item.section] || 'e.g. what the customer gets for this';
+  }
+
+  const app = document.getElementById('app');
+
+  /* The token lives in the fragment, which the browser never sends to
+     a server. That is the point: it stays out of access logs and out
+     of any referrer. It is read here and posted in the body instead. */
+  const token = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+
+  let data = null;          // what the server last told us
+  let edits = {};           // line id -> the fields they have changed
+  let added = [];           // new lines they want
+  let details = {};         // contact, bank, services, areas
+  let from = '';            // when they want it to start
+  let note = '';
+  let busy = false;
+
+  async function api(action, body) {
+    const res = await fetch('/rates/api', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(Object.assign({ action, token }, body || {}))
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(out.error || 'Something went wrong.');
+    return out;
+  }
+
+  function changedCount() {
+    return Object.keys(edits).length + added.length + Object.keys(details).length;
+  }
+
+  /* ---------- the page ---------------------------------------------- */
+
+  function render() {
+    if (!data) return;
+    const c = data.contractor;
+    const pending = c.proposal;
+
+    app.innerHTML = `
+      <div class="wrap">
+        <header>
+          <div class="brand"><b>FlatOut NZ</b><span>Christchurch</span></div>
+          <p class="eyebrow">YOUR RATES AND YOUR WORK</p>
+          <h1 class="ser">${esc(c.name)}</h1>
+          <p class="sub">Keep your rates here and they are what we quote from.
+            Nothing you change goes live until FlatOut has seen it.</p>
+        </header>
+        <main>
+          ${pending ? pendingCard(pending) : ''}
+          ${moneyCard()}
+          ${ordersCard()}
+          ${pending ? '' : ratesCard(c)}
+          ${pending ? '' : detailsCard(c)}
+        </main>
+        ${pending ? '' : `<div class="bar"><button class="btn primary" id="send"
+          ${changedCount() ? '' : 'disabled'}>${changedCount()
+            ? 'Send ' + changedCount() + (changedCount() === 1 ? ' change' : ' changes') + ' to FlatOut'
+            : 'Nothing changed yet'}</button></div>`}
+        <footer>
+          ${esc(data.business.name)}${data.business.phone ? ' · ' + esc(data.business.phone) : ''}<br>
+          This page is just for you. The link is how we know it is you, so please do not pass it on.
+        </footer>
+      </div>`;
+    wire();
+  }
+
+  function pendingCard(p) {
+    const n = Object.keys(p.lines || {}).length + (p.added || []).length
+      + Object.keys(p.details || {}).length;
+    return `<div class="note">
+      <b>Sent to FlatOut on ${esc(plainDate(p.at))}.</b>
+      ${n} ${n === 1 ? 'change is' : 'changes are'} waiting to be looked at.
+      Your rates below stay as they are until then.
+      ${p.from ? `<br>You asked for it to start on ${esc(plainDate(p.from))}.` : ''}
+      <div style="margin-top:11px"><button class="btn ghost" id="withdraw">Take it back and start again</button></div>
+    </div>`;
+  }
+
+  /* The reason to open the link even when nothing about the rates has
+     changed: what FlatOut owes, and what has already been paid. */
+  function moneyCard() {
+    const t = data.totals;
+    return `<div class="card">
+      <h2>WHAT WE OWE YOU</h2>
+      <p class="big">${money(t.owed)}</p>
+      <p class="small muted" style="margin:6px 0 0">
+        ${t.owed > 0 ? 'Across the jobs below.' : 'Nothing outstanding.'}
+        ${t.paid > 0 ? ' We have paid you ' + money(t.paid) + ' in total.' : ''}</p>
+    </div>`;
+  }
+
+  function ordersCard() {
+    if (!data.orders.length) {
+      return `<div class="card"><h2>YOUR JOBS</h2>
+        <p class="small muted">Nothing yet. When we send you a job it will show up here.</p></div>`;
+    }
+    return `<div class="card"><h2>YOUR JOBS <span class="n">· ${data.orders.length}</span></h2>
+      ${data.orders.map(o => `<div class="job">
+        <div class="top">
+          <b>${esc(o.address)}</b>
+          <span class="pill ${o.cancelled ? 'grey' : o.left > 0 ? 'wait' : 'ok'}">${
+            o.cancelled ? 'Cancelled' : o.left > 0 ? money(o.left) + ' to come' : 'Paid'}</span>
+        </div>
+        <p class="tiny" style="margin:3px 0 0">${esc(SERVICE[o.service] || o.service)}
+          · ${esc(plainDate(o.on))} · ${esc(o.po)}${o.customer ? ' · ' + esc(o.customer) : ''}</p>
+        <div class="lines">
+          ${o.lines.map(l => `<div class="l"><span>${esc(l.name)}${
+            l.qty > 1 ? ' × ' + l.qty : ''}</span><span>${money(l.amount)}</span></div>`).join('')}
+          <div class="l" style="font-weight:700;border-top:1px solid #EDF0F2;margin-top:5px;padding-top:5px">
+            <span>Your total</span><span>${money(o.owed)}</span></div>
+          ${o.paid.map(x => `<div class="l muted"><span>Paid ${esc(plainDate(x.on))}${
+            x.method ? ' · ' + esc(x.method) : ''}</span><span>−${money(x.amount)}</span></div>`).join('')}
+        </div>
+        ${o.notes ? `<p class="tiny" style="margin-top:7px">${esc(o.notes)}</p>` : ''}
+      </div>`).join('')}
+    </div>`;
+  }
+
+  function ratesCard(c) {
+    const byService = {};
+    c.items.forEach(i => { (byService[i.section] = byService[i.section] || []).push(i); });
+    return `<div class="card">
+      <h2>YOUR RATES</h2>
+      <p class="small muted" style="margin:0 0 4px">These are the prices we work from. If one is
+        out of date, change it here. We will see what changed before anything moves.</p>
+      ${Object.entries(byService).map(([key, items]) => `
+        <div class="hr"></div>
+        <p class="tiny" style="letter-spacing:1px;font-weight:700;color:var(--navy-deep)">${
+          esc((SERVICE[key] || key).toUpperCase())}</p>
+        ${items.map(i => rateRow(i)).join('')}
+      `).join('')}
+      <div class="hr"></div>
+      ${added.map((a, n) => addedRow(a, n)).join('')}
+      <button class="btn ghost" id="addline">Add a line we do not have</button>
+    </div>`;
+  }
+
+  function rateRow(i) {
+    const e = edits[i.id] || {};
+    const rate = e.rate !== undefined ? e.rate : i.rate;
+    const moved = e.rate !== undefined && Number(e.rate) !== Number(i.rate);
+    const pct = moved && i.rate > 0
+      ? Math.round(((Number(e.rate) - i.rate) / i.rate) * 1000) / 10 : null;
+    return `<div class="rate" data-id="${esc(i.id)}">
+      <div class="head">
+        <span class="nm">${esc(i.name)}</span>
+        <span class="per">per ${esc(i.unit || 'job')}</span>
+      </div>
+      <div class="fields">
+        <div class="pair">
+          <label class="sr" for="r-${esc(i.id)}">Your rate for ${esc(i.name)}</label>
+          <input type="number" inputmode="decimal" step="0.01" min="0" id="r-${esc(i.id)}"
+            data-rate="${esc(i.id)}" value="${esc(rate)}">
+          ${moved ? `<span class="chg">was ${money(i.rate)}${
+            pct !== null ? ' · ' + (pct > 0 ? '+' : '') + pct + '%' : ''}</span>`
+            : `<span class="was">per ${esc(i.unit || 'job')}</span>`}
+        </div>
+        <div>
+          <label for="d-${esc(i.id)}">What does this include? The customer reads this.</label>
+          <textarea id="d-${esc(i.id)}" data-desc="${esc(i.id)}"
+            placeholder="${esc(hint(i))}">${
+              esc(e.desc !== undefined ? e.desc : (i.desc || ''))}</textarea>
+        </div>
+        <label class="tick">
+          <input type="checkbox" data-att="${esc(i.id)}" ${
+            (e.attendance !== undefined ? e.attendance : i.attendance) ? 'checked' : ''}>
+          <span>This is a charge for turning up, not for work done — a call-out or a minimum.</span>
+        </label>
+      </div>
+    </div>`;
+  }
+
+  function addedRow(a, n) {
+    return `<div class="rate" data-new="${n}">
+      <div class="head"><span class="nm">New line</span>
+        <button class="linkish" data-drop="${n}" style="background:none;border:0;color:var(--red);
+          font:inherit;text-decoration:underline;cursor:pointer">Remove</button></div>
+      <div class="fields">
+        <div class="field"><label for="n-name-${n}">What is it called?</label>
+          <input type="text" id="n-name-${n}" data-nf="name" data-ni="${n}" value="${esc(a.name || '')}"></div>
+        <div class="field"><label for="n-sec-${n}">Which service?</label>
+          <select id="n-sec-${n}" data-nf="section" data-ni="${n}">
+            <option value="">Pick one</option>
+            ${(data.contractor.services || []).map(k =>
+              `<option value="${esc(k)}"${a.section === k ? ' selected' : ''}>${esc(SERVICE[k] || k)}</option>`).join('')}
+          </select></div>
+        <div class="pair"><label class="sr" for="n-rate-${n}">Rate</label>
+          <input type="number" inputmode="decimal" step="0.01" min="0" id="n-rate-${n}"
+            data-nf="rate" data-ni="${n}" value="${esc(a.rate ?? '')}" placeholder="0.00">
+          <span class="was">per</span>
+          <input type="text" data-nf="unit" data-ni="${n}" value="${esc(a.unit || 'Job')}"
+            style="max-width:7em" aria-label="Charged per"></div>
+        <div><label for="n-desc-${n}">What does it include?</label>
+          <textarea id="n-desc-${n}" data-nf="desc" data-ni="${n}">${esc(a.desc || '')}</textarea></div>
+      </div>
+    </div>`;
+  }
+
+  function detailsCard(c) {
+    const v = f => details[f] !== undefined ? details[f]
+      : (f === 'services' ? (c.services || []) : f === 'areas' ? (c.areas || []) : (c[f] || ''));
+    const services = v('services');
+    const areas = v('areas');
+    return `<div class="card">
+      <h2>YOUR DETAILS</h2>
+      <div class="field"><label for="f-phone">Phone</label>
+        <input type="text" id="f-phone" data-f="phone" value="${esc(v('phone'))}"></div>
+      <div class="field"><label for="f-email">Email — this is where we send you jobs</label>
+        <input type="email" id="f-email" data-f="email" value="${esc(v('email'))}"></div>
+      <div class="field"><label for="f-bank">Bank account — this is where we pay you</label>
+        <input type="text" id="f-bank" data-f="bank" value="${esc(v('bank'))}"
+          placeholder="00-0000-0000000-00" inputmode="numeric"></div>
+      <div class="field"><label for="f-gst">GST number, if you are registered</label>
+        <input type="text" id="f-gst" data-f="gst" value="${esc(v('gst'))}" inputmode="numeric"></div>
+
+      <div class="field"><label>What do you do?</label>
+        <div class="chips">${Object.entries(SERVICE).map(([k, n]) => `
+          <label class="chip ${services.includes(k) ? 'on' : ''}">
+            <input type="checkbox" data-svc="${esc(k)}" ${services.includes(k) ? 'checked' : ''}>
+            <span>${esc(n)}</span></label>`).join('')}</div></div>
+
+      <div class="field"><label for="f-areas">Which parts of Christchurch? One per line.</label>
+        <textarea id="f-areas" data-f="areas-text">${esc(areas.join('\n'))}</textarea></div>
+
+      <div class="hr"></div>
+      <div class="field"><label for="f-from">If you are changing a price, when should it start?</label>
+        <input type="date" id="f-from" data-f="from" value="${esc(from)}"></div>
+      <div class="field"><label for="f-note">Anything you want to tell us</label>
+        <textarea id="f-note" data-f="note">${esc(note)}</textarea></div>
+      <p class="tiny">We will not change anything on a job we have already quoted. If a price goes up,
+        it applies to the jobs after that.</p>
+    </div>`;
+  }
+
+  /* ---------- behaviour -------------------------------------------- */
+
+  function wire() {
+    const on = (sel, ev, fn) => app.querySelectorAll(sel).forEach(el => el.addEventListener(ev, fn));
+
+    on('[data-rate]', 'input', e => {
+      const id = e.target.getAttribute('data-rate');
+      const item = data.contractor.items.find(i => i.id === id);
+      const val = e.target.value;
+      const n = Number(val);
+      if (val === '' || !isFinite(n)) { touch(id, 'rate', undefined); return; }
+      touch(id, 'rate', Number(n.toFixed(2)) === item.rate ? undefined : Number(n.toFixed(2)));
+      /* Redrawn so the "was" and the percentage keep up, with the
+         caret put back where it was. */
+      redrawRow(id, e.target);
+    });
+    on('[data-desc]', 'input', e => {
+      const id = e.target.getAttribute('data-desc');
+      const item = data.contractor.items.find(i => i.id === id);
+      touch(id, 'desc', e.target.value === (item.desc || '') ? undefined : e.target.value);
+      refreshBar();
+    });
+    on('[data-att]', 'change', e => {
+      const id = e.target.getAttribute('data-att');
+      const item = data.contractor.items.find(i => i.id === id);
+      touch(id, 'attendance', e.target.checked === !!item.attendance ? undefined : e.target.checked);
+      refreshBar();
+    });
+
+    on('[data-f]', 'input', e => {
+      const f = e.target.getAttribute('data-f');
+      if (f === 'from') { from = e.target.value; return; }
+      if (f === 'note') { note = e.target.value; return; }
+      if (f === 'areas-text') {
+        const list = e.target.value.split('\n').map(s => s.trim()).filter(Boolean);
+        const was = (data.contractor.areas || []).join('\n');
+        if (list.join('\n') === was) delete details.areas; else details.areas = list;
+        refreshBar();
+        return;
+      }
+      const was = data.contractor[f] || '';
+      if (e.target.value === was) delete details[f]; else details[f] = e.target.value;
+      refreshBar();
+    });
+    on('[data-svc]', 'change', () => {
+      const picked = [...app.querySelectorAll('[data-svc]')]
+        .filter(x => x.checked).map(x => x.getAttribute('data-svc'));
+      const was = (data.contractor.services || []).slice().sort().join();
+      if (picked.slice().sort().join() === was) delete details.services;
+      else details.services = picked;
+      render();
+    });
+
+    on('[data-nf]', 'input', e => {
+      const n = Number(e.target.getAttribute('data-ni'));
+      const f = e.target.getAttribute('data-nf');
+      if (!added[n]) return;
+      added[n][f] = f === 'rate' ? e.target.value : e.target.value;
+      refreshBar();
+    });
+    on('[data-nf]', 'change', e => {
+      const n = Number(e.target.getAttribute('data-ni'));
+      const f = e.target.getAttribute('data-nf');
+      if (added[n]) added[n][f] = e.target.value;
+      refreshBar();
+    });
+    on('[data-drop]', 'click', e => {
+      added.splice(Number(e.target.getAttribute('data-drop')), 1);
+      render();
+    });
+
+    const add = app.querySelector('#addline');
+    if (add) add.addEventListener('click', () => {
+      added.push({ name: '', section: (data.contractor.services || [])[0] || '',
+        rate: '', unit: 'Job', desc: '' });
+      render();
+    });
+
+    const send = app.querySelector('#send');
+    if (send) send.addEventListener('click', submit);
+
+    const wd = app.querySelector('#withdraw');
+    if (wd) wd.addEventListener('click', withdraw);
+  }
+
+  function touch(id, field, value) {
+    const e = edits[id] || {};
+    if (value === undefined) delete e[field]; else e[field] = value;
+    if (Object.keys(e).length) edits[id] = e; else delete edits[id];
+  }
+
+  /* Only the one row and the button, so typing in a rate box does not
+     rebuild the page under the person's thumb. */
+  function redrawRow(id, input) {
+    const row = app.querySelector('.rate[data-id="' + id + '"]');
+    if (!row) return;
+    const item = data.contractor.items.find(i => i.id === id);
+    const e = edits[id] || {};
+    const moved = e.rate !== undefined;
+    const pct = moved && item.rate > 0
+      ? Math.round(((Number(e.rate) - item.rate) / item.rate) * 1000) / 10 : null;
+    const tag = row.querySelector('.chg, .was');
+    if (tag) {
+      tag.className = moved ? 'chg' : 'was';
+      tag.textContent = moved
+        ? 'was ' + money(item.rate) + (pct !== null ? ' · ' + (pct > 0 ? '+' : '') + pct + '%' : '')
+        : 'per ' + (item.unit || 'job');
+    }
+    refreshBar();
+    if (input) input.focus();
+  }
+
+  function refreshBar() {
+    const b = app.querySelector('#send');
+    if (!b) return;
+    const n = changedCount();
+    b.disabled = !n;
+    b.textContent = n
+      ? 'Send ' + n + (n === 1 ? ' change' : ' changes') + ' to FlatOut'
+      : 'Nothing changed yet';
+  }
+
+  async function submit() {
+    if (busy) return;
+    const ready = added.filter(a => String(a.name || '').trim() && a.section
+      && String(a.rate) !== '' && isFinite(Number(a.rate)));
+    if (added.length && ready.length !== added.length) {
+      say('A new line needs a name, a service and a price. Fill those in or remove it.', 'bad');
+      return;
+    }
+    busy = true;
+    const b = app.querySelector('#send');
+    if (b) { b.disabled = true; b.textContent = 'Sending…'; }
+    try {
+      await api('contractorPropose', {
+        proposal: {
+          lines: edits,
+          added: ready.map(a => ({ name: a.name, section: a.section,
+            rate: Number(a.rate), unit: a.unit || 'Job', desc: a.desc || '' })),
+          details, from, note
+        }
+      });
+      edits = {}; added = []; details = {}; from = ''; note = '';
+      await load();
+      say('Sent. FlatOut will have a look and come back to you.', 'good');
+    } catch (err) {
+      say(err.message, 'bad');
+      refreshBar();
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function withdraw() {
+    if (busy) return;
+    busy = true;
+    try {
+      await api('contractorWithdraw');
+      await load();
+    } catch (err) {
+      say(err.message, 'bad');
+    } finally { busy = false; }
+  }
+
+  function say(text, kind) {
+    const main = app.querySelector('main');
+    if (!main) return;
+    const el = document.createElement('div');
+    el.className = 'note ' + (kind === 'bad' ? 'bad' : 'good');
+    el.textContent = text;
+    main.prepend(el);
+    el.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function load() {
+    const out = await api('contractor');
+    data = out;
+    render();
+  }
+
+  if (!token || token.length < 20) {
+    app.innerHTML = `<div class="wrap"><main><div class="note bad">
+      <b>This link is not complete.</b> Open the full link FlatOut sent you — it is long, so
+      it is easy to copy only part of it. If you cannot find it, ask us for a new one.
+    </div></main></div>`;
+  } else {
+    load().catch(err => {
+      app.innerHTML = `<div class="wrap"><main><div class="note bad">
+        <b>We could not open your page.</b> ${esc(err.message)}<br>
+        If this keeps happening, ask FlatOut for a new link.
+      </div></main></div>`;
+    });
+  }
+})();
+</script>
+</body>
+</html>
