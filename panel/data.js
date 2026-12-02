@@ -671,6 +671,7 @@ const Data = (() => {
       if (i) frozen[iid] = { id: i.id, name: i.name, unit: i.unit, type: i.type, rate: i.rate,
         section: i.section, us: isUsContractor(s.contractorId), cat: itemCat(i),
         ...(i.desc ? { desc: i.desc } : {}),
+        ...(i.shown ? { shown: i.shown } : {}),
         ...(i.attendance ? { attendance: true } : {}) };
     });
     s.frozen = frozen;
@@ -1281,7 +1282,17 @@ const Data = (() => {
       Object.entries(sec.lines).forEach(([iid, q]) => {
         const i = lineItem(sec, iid);
         if (!i || !q) return;
-        rows.push({ key: k, name: i.name, qty: q, hourly: i.type === 'hourly',
+        rows.push({ key: k,
+          /* The customer's name for the line, falling back to the rate
+             card's. This is the only place a document gets a line name
+             from, so a supplier name left on the rate card for Dan's
+             own sake cannot leak onto a quote. */
+          name: i.shown || i.name,
+          /* Kept so the panel's own screens can still show which
+             supplier a line belongs to. Nothing customer-facing reads
+             it. */
+          internalName: i.name,
+          qty: q, hourly: i.type === 'hourly',
           fixed: isFixedLine(i), own: isOneOff(i) ? oneOffComm(i) : null,
           /* A one-off is not part of anyone's package — it is a skip,
              a locksmith, a figure agreed on the phone. The formats
@@ -1337,7 +1348,12 @@ const Data = (() => {
     if (!job || !Docs.FORMATS[format]) return null;
     const plan = paymentPlan(job);
     const ctx = buildCtx(job, 'estimate', { no: '—', format }, 'preview');
-    return { html: Docs.sampleTable(ctx), total: ctx.total, plan };
+    /* `services` is the priced rows exactly as the document sees them,
+       so a preview and a test can check what a line is CALLED without
+       re-deriving it and getting a different answer than the renderer
+       would. */
+    return { html: Docs.sampleTable(ctx), total: ctx.total, plan,
+      services: ctx.services };
   }
 
   /* Issue: build the snapshot, render it, freeze it, store it. */
@@ -3163,7 +3179,7 @@ const Data = (() => {
       contractors = contractors.filter(c => c.id !== id);
       removeRecord('contractor', id);
     },
-    addRateItem(cid, { section, name, unit, type, rate, cat, desc, attendance }) {
+    addRateItem(cid, { section, name, unit, type, rate, cat, desc, attendance, shown }) {
       const c = getContractor(cid);
       /* Pass-through unless told otherwise. A new item wrongly counted
          as our own labour would overstate the partners' profit, which
@@ -3174,6 +3190,22 @@ const Data = (() => {
          inside and out" rather than "Bedroom". The documents that
          explain a job read this; the ones that just price it ignore it. */
       if (desc) i.desc = String(desc).slice(0, 400);
+      /* Two names for one line.
+
+         `name` is the one on the rate card, and it exists so Dan can
+         tell at a glance which supplier to ring: "Van Rent - CityHop",
+         "van Rent - Usave Jumbo". That is the whole point of it, and
+         it would be worse than useless as "Van hire".
+
+         `shown` is what the customer reads. A quote naming the hire
+         company tells the student exactly who to go and hire the van
+         from themselves, and the supplier list is the one thing a
+         competitor would most like to have. So the document says
+         "Van hire, by the hour" and the panel still says CityHop.
+
+         Nothing is lost when `shown` is absent: the line simply reads
+         as it always did. */
+      if (shown) i.shown = String(shown).trim().slice(0, 120);
       /* A charge for turning up rather than for work done: a call-out
          fee, a minimum charge, a truck to site. These are what the
          customer queries — "$400 to come out and do the job" — so the
@@ -3215,6 +3247,26 @@ const Data = (() => {
       saveContractor(c);
       return { item: i };
     },
+
+    /* The name the customer reads, when it should differ from the one
+       on the rate card. Same protection as the description: a job
+       already priced keeps the name it froze. */
+    setItemShown(cid, iid, shown) {
+      const c = getContractor(cid);
+      if (!c) return { error: 'That contractor no longer exists.' };
+      const i = getRateItem(cid, iid);
+      if (!i) return { error: 'That rate item no longer exists.' };
+      const t = String(shown || '').trim().slice(0, 120);
+      /* The same words twice is not two names, it is one name typed
+         in two places that can then drift apart. */
+      if (t && t !== i.name) i.shown = t; else delete i.shown;
+      saveContractor(c);
+      return { item: i };
+    },
+
+    /* What a line is called wherever a customer can see it. One place,
+       so a document, a format and a preview can never disagree. */
+    customerName: i => (i && i.shown) || (i && i.name) || '',
 
     /* Whether this line is a charge for turning up rather than for
        work done. */

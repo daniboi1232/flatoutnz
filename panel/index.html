@@ -408,6 +408,7 @@ const ui = { jf: { q: '', stage: 'all', who: 'all', suburb: 'all', status: 'acti
   audit: { q: '', who: 'all', from: '', to: '' }, plYear: 0, addExp: false, expCat: 'advertising', expDate: null,
   addTrip: false, addHours: false, addAsset: false, bondFor: null, bondPick: '',
   snaps: { loaded: false, list: [], latest: null }, rollBackTo: null,
+  wording: null,
   cal: { y: 2026, m: 10 }, day: '2026-11-14' };
 /* Who is signed in. The edge function injects this from the verified
    session cookie; there is no switcher, because the code you typed
@@ -3130,13 +3131,14 @@ function vContractors() {
     </div>` : ''}`}
     ${usToggle(c)}
     <div class="tablewrap"><table><thead><tr><th>Item</th><th>Type</th>${c.isUs ? '<th>Counts as</th>' : ''}<th class="num">Rate</th><th></th></tr></thead><tbody>
-    ${c.items.map(i => `<tr><td>${esc(i.name)}<br><span class="small muted">${c.services.length > 1 ? S[i.section] + ' · ' : ''}per ${esc(i.unit)}</span></td><td>${i.type === 'hourly' ? '<span class="pill p-ok">Hourly</span>' : '<span class="pill p-grey">Fixed</span>'}</td>${
+    ${c.items.map(i => `<tr><td>${esc(i.name)}${i.shown ? `<br><span class="small" style="color:var(--teal)">Customer sees: ${esc(i.shown)}</span>` : ''}${i.attendance ? ' <span class="pill p-grey">Attendance</span>' : ''}<br><span class="small muted">${c.services.length > 1 ? S[i.section] + ' · ' : ''}per ${esc(i.unit)}</span>${i.desc ? `<br><span class="small muted">${esc(i.desc)}</span>` : ''}<br><button class="linkbtn" data-act="wording" data-c="${c.id}" data-i="${i.id}">${i.desc || i.shown ? 'Edit wording' : 'Add wording'}</button></td><td>${i.type === 'hourly' ? '<span class="pill p-ok">Hourly</span>' : '<span class="pill p-grey">Fixed</span>'}</td>${
       c.isUs ? `<td><select class="select sm" data-act="itemCat" data-c="${c.id}" data-i="${i.id}" aria-label="${esc(i.name)} counts as">${
         Object.entries(Data.ITEM_CATS).map(([k, label]) =>
           `<option value="${k}"${(i.cat === 'labour' ? 'labour' : 'pass') === k ? ' selected' : ''}>${label}</option>`).join('')
       }</select></td>` : ''
     }<td class="num"><input class="input rate" type="number" min="0" step="1" id="rate-${i.id}" aria-label="${esc(i.name)} rate" value="${i.rate}" data-act="rate" data-c="${c.id}" data-i="${i.id}"></td><td class="num"><button class="linkbtn danger" data-act="rmItem" data-c="${c.id}" data-i="${i.id}" aria-label="Remove ${esc(i.name)}">Remove</button></td></tr>`).join('') || `<tr><td colspan="${c.isUs ? 5 : 4}" class="muted">No items yet.</td></tr>`}
     </tbody></table></div>
+    ${ui.wording && ui.wording.c === c.id ? wordingForm(c, Data.getRateItem(c.id, ui.wording.i)) : ''}
     ${c.isUs ? `<p class="small muted" style="margin-top:8px">"Our labour" is you two being paid for your own time, so it counts as profit rather than a cost. Everything else — hire, insurance, mileage — is money that actually leaves. A new item counts as pass-through until you change it. Jobs whose prices are already locked keep the split they locked.</p>
     ${(() => {
       /* Jobs priced before this existed have no split on them, so they
@@ -3176,6 +3178,54 @@ function vContractors() {
    mistake, a bad edit nobody noticed for a week — and not against
    losing the account. Saying so is the point: a green tick that
    implies a safety which isn't there is worse than no tick. */
+/* The three things about a rate line that are about words rather than
+   money: what the customer sees it called, what it buys, and whether
+   it is a charge for turning up.
+
+   The split between the two names is the point of this form. The rate
+   card's name exists so Dan can tell which supplier to ring — "Van
+   Rent - CityHop" — and is useless to him as "Van hire". The customer
+   reading a quote should not see the hire company at all: it tells
+   them exactly who to go and hire the van from instead, and the
+   supplier list is the one thing a competitor would most like. So the
+   line keeps both, and only one of them leaves the building. */
+function wordingForm(c, i) {
+  if (!i) return '';
+  return `<form class="formbox" data-form="wording" data-c="${c.id}" data-i="${i.id}">
+    <p class="small"><b>${esc(i.name)}</b> <span class="muted">· how this reads to a customer</span></p>
+
+    <div class="field" style="margin-top:10px">
+      <label for="wd-shown">What the customer sees it called</label>
+      <input class="input" id="wd-shown" name="shown" maxlength="120"
+        value="${esc(i.shown || '')}" placeholder="${esc(i.name)}">
+      <p class="small muted" style="margin-top:4px">Leave this empty and the customer sees
+        <b>${esc(i.name)}</b>, exactly as above. Fill it in when the rate-card name is for you
+        rather than for them — a supplier's name, a shorthand, an old code.</p>
+    </div>
+
+    <div class="field" style="margin-top:10px">
+      <label for="wd-desc">What it buys, in their words</label>
+      <input class="input" id="wd-desc" name="desc" maxlength="400"
+        value="${esc(i.desc || '')}" placeholder="Walls spot-cleaned, skirtings, wardrobes inside and out">
+      <p class="small muted" style="margin-top:4px">Prints under the line on an estimate or quote.
+        Only say what actually happens — this is a promise once it has gone out.</p>
+    </div>
+
+    <label class="option" style="margin-top:10px"><input type="checkbox" name="attendance"
+      ${i.attendance ? 'checked' : ''}><span>This is a charge for turning up, not for work done</span></label>
+    <p class="small muted" style="margin-top:4px">A call-out fee, a minimum charge, a truck to site.
+      Ticked, the Packages and Absorbed formats fold it into the priced work instead of listing it
+      on its own — same total, but the quote stops carrying the one line a flat rings around to
+      compare. The Attendance, Itemised and Schedule formats still show it plainly.</p>
+
+    <p class="small muted" style="margin-top:10px">Jobs already priced keep the wording they
+      locked. A quote that went out saying one thing never starts saying another.</p>
+
+    <div class="chips" style="margin-top:12px"><button class="btn sm" type="submit">Save wording</button>
+      <button class="btn sm ghost" type="button" data-act="hideWording">Cancel</button></div>
+  </form>`;
+}
+
 const SHOW_SNAPS = 10;   // the rest are older than anyone rolls back to
 function snapshotsCard() {
   const s = ui.snaps;
@@ -3896,6 +3946,8 @@ document.addEventListener('click', async e => {
       if (r.error) { toast(r.error); break; }
       toast('Saved');
       render(); break; }
+    case 'wording': ui.wording = { c: d.c, i: d.i }; render(); break;
+    case 'hideWording': ui.wording = null; render(); break;
     case 'showBond': ui.bondFor = d.id; ui.bondPick = Data.aftercare(d.id).bond || ''; render(); break;
     case 'hideBond': ui.bondFor = null; ui.bondPick = ''; render(); break;
     case 'saveBond': {
@@ -4274,6 +4326,18 @@ document.addEventListener('submit', e => {
     const res = Data.updateContractor(f.dataset.c, v);
     if (res.error) { toast(res.error); return; }
     ui.editC = null; toast('Details saved for ' + res.contractor.name); render();
+  }
+  if (kind === 'wording') {
+    const cid = f.dataset.c, iid = f.dataset.i;
+    const a = Data.setItemShown(cid, iid, form.get('shown'));
+    if (a.error) { toast(a.error); return; }
+    const b = Data.setItemDesc(cid, iid, form.get('desc'));
+    if (b.error) { toast(b.error); return; }
+    Data.setItemAttendance(cid, iid, !!form.get('attendance'));
+    ui.wording = null;
+    toast('Wording saved. Jobs already priced keep what they locked');
+    render();
+    return;
   }
   if (kind === 'addItem') {
     const c = Data.getContractor(f.dataset.c);
