@@ -344,6 +344,7 @@ tr.total td{font-weight:700;border-top:2px solid var(--navy-deep)}
       <button data-view="walk">Walk-through</button>
       <button data-view="today">Today</button>
       <button data-view="customers">Customers</button>
+      <button data-view="properties">Properties</button>
       <button data-view="contractors">Contractors</button>
       <button data-view="money">Money</button>
       <button data-view="audit">History</button>
@@ -413,6 +414,7 @@ const ui = { jf: { q: '', stage: 'all', who: 'all', suburb: 'all', status: 'acti
   addTrip: false, addHours: false, addAsset: false, bondFor: null, bondPick: '',
   snaps: { loaded: false, list: [], latest: null }, rollBackTo: null,
   linkFor: null, reviewing: null, pickedChanges: null, rejecting: null,
+  prop: { open: null, edit: null, addAgency: false, addPerson: null, code: null },
   wording: null,
   cal: { y: 2026, m: 10 }, day: '2026-11-14' };
 /* Who is signed in. The edge function injects this from the verified
@@ -443,11 +445,12 @@ Data.onAlert(a => { if (a.to.includes(owner())) toast('Phone alert: ' + a.text);
    way a tap, a Back press and a pasted link all take the same path.
 
    Side benefit: screens are linkable, so a job can be sent to Rocky. */
-const VIEWS = ['home', 'jobs', 'calendar', 'walk', 'today', 'customers', 'contractors', 'money', 'audit', 'settings', 'alerts'];
+const VIEWS = ['home', 'jobs', 'calendar', 'walk', 'today', 'customers', 'properties', 'contractors', 'money', 'audit', 'settings', 'alerts'];
 
 function currentHash() {
   if (view === 'jobs' && openJob) return '#jobs/' + openJob;
   if (view === 'customers' && ui.cust.open) return '#customers/' + ui.cust.open;
+  if (view === 'properties' && ui.prop.open) return '#properties/' + ui.prop.open;
   return '#' + view;
 }
 
@@ -471,6 +474,7 @@ function applyHash() {
   view = VIEWS.includes(v) ? v : 'home';
   openJob = view === 'jobs' && id && Data.getJob(id) ? id : null;
   if (view === 'customers') ui.cust.open = id && Data.getCustomer(id) ? id : null;
+  if (view === 'properties') ui.prop.open = id && Data.getProperty(id) ? id : null;
   paint();
 }
 
@@ -3291,6 +3295,229 @@ function reviewCard(cid) {
 const DETAIL_LABEL = { phone: 'Phone', email: 'Job order email', bank: 'Bank account',
   gst: 'GST number', services: 'What they do', areas: 'Where they work' };
 
+/* =====================================================================
+   Properties, agencies, and the people who sign in
+   =====================================================================
+   A customer is a person who moves out once. A property is an address
+   that comes back every twelve months with the same oven and the same
+   key safe, and an agency is who keeps sending it. They are a
+   different list because they are a different kind of thing, and
+   mixing them would bury the agency work inside a list of students.
+   ===================================================================== */
+function vProperties() {
+  if (ui.prop.open) return vProperty(ui.prop.open);
+  const props = Data.listProperties();
+  const agencies = Data.listAgencies();
+  const unlinked = Data.planPropertyMigration();
+
+  return `<div class="view">
+  <div class="card-head" style="margin:0"><div><h2>Properties</h2>
+    <p class="muted small" style="margin-top:4px">An address that comes back. What this flat always
+      needs, where the key safe is, and how the bond went last time — kept against the address
+      rather than against whoever happened to be living there.</p></div>
+    <div class="chips"><button class="btn ghost" data-act="addAgency">Add an agency</button></div></div>
+
+  ${ui.prop.addAgency ? `<form class="formbox" data-form="agency">
+    <div class="field"><label for="ag-name">Agency name</label>
+      <input class="input" id="ag-name" required placeholder="Harcourts Riccarton"></div>
+    <div class="chips"><button class="btn sm" type="submit">Add it</button>
+      <button class="btn sm ghost" type="button" data-act="hideAgency">Cancel</button></div>
+  </form>` : ''}
+
+  ${unlinked.length ? `<section class="card" style="box-shadow:inset 0 0 0 2px var(--orange),var(--shadow-card)">
+    <div class="card-head"><h3>Jobs with no property yet</h3>
+      <span class="eyebrow">${unlinked.length} address${unlinked.length === 1 ? '' : 'es'}</span></div>
+    <p class="small" style="margin-top:8px">These jobs were done before properties existed. Linking
+      them up is what gives each address its history. Nothing is written until you press the button,
+      and the grouping is shown first because the one thing that must not happen is two addresses
+      being merged that are not the same flat.</p>
+    <div class="tablewrap" style="margin-top:12px"><table>
+      <thead><tr><th>Address</th><th class="num">Jobs</th><th>Which ones</th></tr></thead>
+      <tbody>${unlinked.slice(0, 25).map(g => `<tr>
+        <td><b>${esc(g.address)}</b>${g.existing
+          ? '<br><span class="small muted">joins an address you already have</span>' : ''}</td>
+        <td class="num">${g.jobs.length}</td>
+        <td class="small muted">${g.jobs.join(', ')}</td>
+      </tr>`).join('')}</tbody></table></div>
+    ${unlinked.length > 25 ? `<p class="small muted" style="margin-top:8px">And ${unlinked.length - 25} more.</p>` : ''}
+    <div class="chips" style="margin-top:12px">
+      <button class="btn sm" data-act="linkProperties">Link them up</button></div>
+  </section>` : ''}
+
+  ${agencies.length ? agencies.map(a => agencyCard(a, props)).join('') : ''}
+
+  ${(() => {
+    const loose = props.filter(p => !p.agencyId);
+    if (!loose.length) return '';
+    return `<section class="card"><div class="card-head"><h3>Not with an agency</h3>
+      <span class="eyebrow">${loose.length}</span></div>
+      <p class="small muted" style="margin-top:6px">Student flats, private landlords, anyone who
+        books direct.</p>
+      ${propertyRows(loose)}</section>`;
+  })()}
+
+  ${!props.length ? `<section class="card"><p class="small muted">No properties yet. One is made
+    automatically the first time you take a job at an address.</p></section>` : ''}
+  </div>`;
+}
+
+function agencyCard(a, props) {
+  const mine = props.filter(p => p.agencyId === a.id);
+  const people = Data.agencyClients(a.id);
+  return `<section class="card">
+    <div class="card-head"><h3>${esc(a.name)}</h3>
+      <span class="eyebrow">${mine.length} propert${mine.length === 1 ? 'y' : 'ies'}
+        · ${people.length} ${people.length === 1 ? 'person' : 'people'}</span></div>
+
+    <div class="rows" style="margin-top:10px">${people.map(c => `
+      <div class="row"><div class="main">
+        <b>${esc(c.name)}</b>${c.title ? ` <span class="muted small">${esc(c.title)}</span>` : ''}
+        ${c.active === false ? '<span class="pill p-grey">Switched off</span>' : ''}<br>
+        <span class="small muted">${esc(c.email)}
+          · ${Data.hasClientCode(c.id) ? 'has a code' : 'no code yet'}
+          ${c.lastSeen ? '· last in ' + esc(fdOr(Data.isoDate(new Date(c.lastSeen)))) : '· never signed in'}</span><br>
+        <span class="small muted">Gets: ${[
+          c.notify && c.notify.quotes ? 'quotes' : '',
+          c.notify && c.notify.invoices ? 'invoices' : '',
+          c.notify && c.notify.updates ? 'day-of updates' : ''
+        ].filter(Boolean).join(', ') || 'nothing'}</span>
+      </div>
+        <button class="btn sm ghost" data-act="personCode" data-id="${esc(c.id)}">${
+          Data.hasClientCode(c.id) ? 'New code' : 'Give them a code'}</button>
+        <button class="linkbtn" data-act="togglePerson" data-id="${esc(c.id)}">${
+          c.active === false ? 'Switch on' : 'Switch off'}</button>
+      </div>`).join('')}</div>
+
+    ${ui.prop.addPerson === a.id ? `<form class="formbox" data-form="person" data-id="${esc(a.id)}">
+      <div class="form-grid">
+        <div class="field"><label for="pp-name">Their name</label>
+          <input class="input" id="pp-name" required></div>
+        <div class="field"><label for="pp-title">What they do there</label>
+          <input class="input" id="pp-title" placeholder="Portfolio manager"></div>
+      </div>
+      <div class="field"><label for="pp-email">Email — this is how they sign in</label>
+        <input class="input" id="pp-email" type="email" required></div>
+      <p class="small muted">One login each rather than one code for the agency. A shared code
+        cannot tell you who approved a quote, and cannot send the invoice to accounts and the
+        day-of update to the property manager.</p>
+      <div class="chips" style="margin-top:10px">
+        <label class="option"><input type="checkbox" id="pp-q" checked><span>Quotes</span></label>
+        <label class="option"><input type="checkbox" id="pp-i"><span>Invoices</span></label>
+        <label class="option"><input type="checkbox" id="pp-u" checked><span>Day-of updates</span></label>
+      </div>
+      <div class="chips" style="margin-top:12px"><button class="btn sm" type="submit">Add them</button>
+        <button class="btn sm ghost" type="button" data-act="hidePerson">Cancel</button></div>
+    </form>` : `<div class="chips" style="margin-top:10px">
+      <button class="btn sm ghost" data-act="addPerson" data-id="${esc(a.id)}">Add someone</button></div>`}
+
+    ${ui.prop.code && ui.prop.code.agency === a.id ? `<p class="note" style="margin-top:12px">
+      <b>${esc(ui.prop.code.name)}'s code is ${esc(ui.prop.code.code)}</b> — read it to them now.
+      It is not shown again, and making another one signs them out everywhere.
+      They sign in at <b>${esc(location.origin)}/pm/</b>.
+      <button class="linkbtn" data-act="hidePersonCode">Done</button></p>` : ''}
+
+    ${mine.length ? propertyRows(mine) : `<p class="small muted" style="margin-top:12px">
+      No properties yet. Open a property below and put it with this agency.</p>`}
+  </section>`;
+}
+
+function propertyRows(list) {
+  return `<div class="tablewrap" style="margin-top:12px"><table>
+    <thead><tr><th>Address</th><th class="num">Times</th><th>Bond</th><th>Always needs</th><th></th></tr></thead>
+    <tbody>${list.map(p => {
+      const h = Data.propertyHistory(p.id) || { times: 0, bondBack: 0, bondSettled: 0 };
+      return `<tr>
+        <td><b>${esc(p.address)}</b>${p.suburb ? `<br><span class="small muted">${esc(p.suburb)}</span>` : ''}</td>
+        <td class="num">${h.times}</td>
+        <td>${h.bondSettled
+          ? `<span class="pill ${h.bondBack === h.bondSettled ? 'p-ok' : 'p-warn'}">${h.bondBack}/${h.bondSettled} back</span>`
+          : '<span class="muted small">—</span>'}</td>
+        <td class="small">${(p.standing && p.standing.sections || []).map(k => S[k]).join(', ')
+          || '<span class="muted">Not set</span>'}</td>
+        <td class="num"><button class="btn sm ghost" data-act="openProp" data-id="${esc(p.id)}">Open</button></td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+/* One property. Everything that belongs to the address rather than to
+   a tenancy, plus every tenancy you have turned around there. */
+function vProperty(id) {
+  const h = Data.propertyHistory(id);
+  if (!h) return `<div class="view"><p>That property no longer exists.
+    <button class="linkbtn" data-act="closeProp">Back</button></p></div>`;
+  const p = h.property;
+  const agencies = Data.listAgencies();
+
+  return `<div class="view">
+  <p><button class="linkbtn" data-act="closeProp">← All properties</button></p>
+  <div class="card-head" style="margin:0"><div><h2>${esc(p.address)}</h2>
+    <p class="muted small" style="margin-top:4px">${h.agency ? esc(h.agency.name) : 'No agency'}
+      · turned around ${h.times} time${h.times === 1 ? '' : 's'}${
+      h.bondSettled ? ` · bond back ${h.bondBack} of ${h.bondSettled}` : ''}</p></div></div>
+
+  <section class="card"><div class="card-head"><h3>What belongs to this address</h3></div>
+    <form class="formbox" data-form="property" data-id="${esc(p.id)}" style="margin-top:10px">
+      <div class="form-grid">
+        <div class="field"><label for="pr-address">Address</label>
+          <input class="input" id="pr-address" value="${esc(p.address)}" required></div>
+        <div class="field"><label for="pr-suburb">Suburb</label>
+          <input class="input" id="pr-suburb" value="${esc(p.suburb || '')}"></div>
+      </div>
+      <div class="field"><label for="pr-agency">Managed by</label>
+        <select class="select" id="pr-agency">
+          <option value="">Nobody — books direct</option>
+          ${agencies.map(a => `<option value="${esc(a.id)}"${
+            p.agencyId === a.id ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}
+        </select></div>
+      <div class="field"><label for="pr-access">Getting in and parking</label>
+        <input class="input" id="pr-access" value="${esc(p.access || '')}" maxlength="1000"
+          placeholder="Key safe on the left gatepost, code from the agency. Park on the verge."></div>
+      <p class="small muted">The thing you currently rediscover every tenancy. Written down, it is
+        also what lets somebody else run a job here.</p>
+      <div class="field" style="margin-top:10px"><label for="pr-notes">Anything else</label>
+        <input class="input" id="pr-notes" value="${esc(p.notes || '')}" maxlength="1000"
+          placeholder="Neighbour at 14 complains about vans before 8am."></div>
+      <div class="chips"><button class="btn sm" type="submit">Save</button></div>
+    </form>
+  </section>
+
+  <section class="card"><div class="card-head"><h3>What this flat always needs</h3>
+    <span class="eyebrow">Applied to the next job here</span></div>
+    <form class="formbox" data-form="standing" data-id="${esc(p.id)}" style="margin-top:10px">
+      <div class="options">${Object.entries(S).map(([k, label]) => `
+        <label class="option"><input type="checkbox" name="st" value="${esc(k)}"
+          ${(p.standing && p.standing.sections || []).includes(k) ? 'checked' : ''}>
+          <span>${esc(label)}</span></label>`).join('')}</div>
+      <div class="field" style="margin-top:10px"><label for="st-note">And anything particular</label>
+        <input class="input" id="st-note" maxlength="600"
+          value="${esc((p.standing && p.standing.notes) || '')}"
+          placeholder="Oven and the carpet every time, without asking."></div>
+      <p class="small muted">Services and a note, deliberately not prices. Rates move, and a
+        standing scope carrying last year's price would quietly misquote the next tenancy.</p>
+      <div class="chips"><button class="btn sm" type="submit">Save</button></div>
+    </form>
+  </section>
+
+  <section class="card"><div class="card-head"><h3>Every tenancy here</h3>
+    <span class="eyebrow">${h.jobs.length}</span></div>
+    ${h.jobs.length ? `<div class="tablewrap" style="margin-top:10px"><table>
+      <thead><tr><th>When</th><th>Tenant</th><th>What was done</th><th>Bond</th><th></th></tr></thead>
+      <tbody>${h.jobs.map(j => `<tr>
+        <td>${esc(fdOr(j.on))}</td>
+        <td>${esc(j.tenant)}</td>
+        <td class="small">${j.services.map(k => S[k]).join(', ')}</td>
+        <td>${j.bond
+          ? `<span class="pill ${j.bond === 'returned' ? 'p-ok' : j.bond === 'unknown' ? 'p-grey' : 'p-warn'}">${
+              esc((Data.BOND_OUTCOMES[j.bond] || {}).label || j.bond)}${
+              j.bondAmount ? ' · ' + money(j.bondAmount) : ''}</span>`
+          : '<span class="muted small">Not recorded</span>'}</td>
+        <td class="num"><button class="btn sm ghost" data-act="open" data-id="${esc(j.jobId)}">Open</button></td>
+      </tr>`).join('')}</tbody></table></div>`
+      : '<p class="small muted" style="margin-top:10px">No jobs here yet.</p>'}
+  </section>
+  </div>`;
+}
+
 function vContractors() {
   const list = Data.listContractors();
   const rows = list.map(c => ({ c, s: Data.getScorecard(c.id) })).sort((a, b) => (b.s.rate ?? -1) - (a.s.rate ?? -1));
@@ -3509,7 +3736,7 @@ function render() {
           accounts sync uses.</p>`
       : '';
     app.innerHTML = readOnlyBar +
-      ({ home: vHome, jobs: vJobs, calendar: vCalendar, walk: vWalk, today: vToday, customers: vCustomers, contractors: vContractors, money: vMoney, audit: vAudit, settings: vSettings, alerts: vAlerts })[view]();
+      ({ home: vHome, jobs: vJobs, calendar: vCalendar, walk: vWalk, today: vToday, customers: vCustomers, properties: vProperties, contractors: vContractors, money: vMoney, audit: vAudit, settings: vSettings, alerts: vAlerts })[view]();
   } catch (err) {
     console.error(err);
     app.innerHTML = `<section class="card"><h2>That didn't draw</h2>
@@ -4193,6 +4420,37 @@ document.addEventListener('click', async e => {
       if (r.error) { toast(r.error); break; }
       toast('Saved');
       render(); break; }
+    /* ---- properties, agencies and the people who sign in ---- */
+    case 'openProp': ui.prop.open = d.id; go('properties'); break;
+    case 'closeProp': ui.prop.open = null; go('properties'); break;
+    case 'addAgency': ui.prop.addAgency = true; render(); focus('ag-name'); break;
+    case 'hideAgency': ui.prop.addAgency = false; render(); break;
+    case 'addPerson': ui.prop.addPerson = d.id; render(); focus('pp-name'); break;
+    case 'hidePerson': ui.prop.addPerson = null; render(); break;
+    case 'hidePersonCode': ui.prop.code = null; render(); break;
+    case 'personCode': {
+      const r = await Data.issueClientCode(d.id, owner());
+      if (r.error) { toast(r.error); break; }
+      /* Shown once, in the open, because it is read out over the phone
+         rather than emailed. Making another one signs them out. */
+      ui.prop.code = { agency: r.client.agencyId, name: r.client.name, code: r.code };
+      render(); break; }
+    case 'togglePerson': {
+      const c = Data.getClient(d.id);
+      if (!c) break;
+      const r = Data.setClientActive(d.id, c.active === false, owner());
+      if (r.error) { toast(r.error); break; }
+      toast(r.client.active ? 'Switched on' : 'Switched off — they cannot sign in now');
+      render(); break; }
+    /* Named apart from the customer migration deliberately: two
+       different actions sharing one name means the switch answers
+       whichever comes first, and the second one silently never runs. */
+    case 'linkProperties': {
+      const r = Data.runPropertyMigration(Data.planPropertyMigration(), owner());
+      if (r.error) { toast(r.error); break; }
+      toast(`${r.linked} job${r.linked === 1 ? '' : 's'} linked, ${r.made} new propert${r.made === 1 ? 'y' : 'ies'}`);
+      render(); break; }
+
     /* ---- a contractor's own link ---- */
     case 'makeLink': {
       const r = await Data.issueContractorLink(d.id, owner());
@@ -4641,6 +4899,44 @@ document.addEventListener('submit', e => {
     const res = Data.updateContractor(f.dataset.c, v);
     if (res.error) { toast(res.error); return; }
     ui.editC = null; toast('Details saved for ' + res.contractor.name); render();
+  }
+  if (kind === 'agency') {
+    const r = Data.saveAgency({ name: val('ag-name') }, owner());
+    if (r.error) { toast(r.error); return; }
+    ui.prop.addAgency = false;
+    toast(`${r.agency.name} added`);
+    render();
+    return;
+  }
+  if (kind === 'person') {
+    const r = Data.saveClient({ agencyId: f.dataset.id, name: val('pp-name'),
+      title: val('pp-title'), email: val('pp-email'),
+      notify: { quotes: !!(document.getElementById('pp-q') || {}).checked,
+        invoices: !!(document.getElementById('pp-i') || {}).checked,
+        updates: !!(document.getElementById('pp-u') || {}).checked } }, owner());
+    if (r.error) { toast(r.error); return; }
+    ui.prop.addPerson = null;
+    toast(`${r.client.name} added. Give them a code when you are ready`);
+    render();
+    return;
+  }
+  if (kind === 'property') {
+    const r = Data.saveProperty({ id: f.dataset.id, address: val('pr-address'),
+      suburb: val('pr-suburb'), agencyId: val('pr-agency'),
+      access: val('pr-access'), notes: val('pr-notes') }, owner());
+    if (r.error) { toast(r.error); return; }
+    toast('Saved');
+    render();
+    return;
+  }
+  if (kind === 'standing') {
+    const picked = [...document.querySelectorAll('[name="st"]')]
+      .filter(x => x.checked).map(x => x.value);
+    const r = Data.setStandingScope(f.dataset.id, picked, val('st-note'), owner());
+    if (r.error) { toast(r.error); return; }
+    toast('Saved. The next job here starts from this');
+    render();
+    return;
   }
   if (kind === 'reject') {
     const r = Data.rejectProposal(f.dataset.id, owner(), val('rj-why'));
