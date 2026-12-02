@@ -83,6 +83,18 @@ export default async (req) => {
     }
 
     if (req.method === 'POST') {
+      /* A read-only sign-in writes nothing, full stop — refused before
+         the body is even looked at, so there is no path through here
+         that depends on getting a later check right.
+
+         This is the whole protection. The reader role exists so an
+         unattended 7:30am sync can read the books, and the reason its
+         session may last thirty days instead of twelve hours is that
+         it cannot change anything. Hiding buttons in the browser does
+         not make that true; this line does. */
+      if (READ_ONLY(who.role)) {
+        return json({ error: 'This sign-in is read-only.' }, 403);
+      }
       const body = await req.json();
       /* A staff session may save a job or a customer and nothing else.
          Hiding the Money tab in the browser never stopped anyone
@@ -140,9 +152,92 @@ async function checkAuth(req) {
        this and sends the person to /staff/ to enter their code. */
     return json({ error: 'signed-out' }, 401);
   }
-  /* The session itself, not just a pass/fail: who is asking decides
-     what they are sent. */
-  return session;
+  /* ---- the session is checked against the stored user ------------
+     The cookie is signed, so nobody can forge one. But it also CARRIES
+     the role and the identity, and until now those were trusted for
+     the cookie's whole life. That meant turning a login off, changing
+     its role, or issuing a new code did nothing at all until the
+     session expired on its own.
+
+     At twelve hours that was a small window. At thirty days — which is
+     what the accounts sync needs — it is a hole: a reader sign-in
+     revoked in the morning would keep reading the books for a month.
+     So the stored user is the authority, and the cookie is only proof
+     of who to go and look up.
+
+     Three ways a session stops being valid:
+       the user record is gone      → signed out
+       the login is turned off      → refused, and told why
+       a new code has been issued   → signed out, because issuing one
+                                      is how you end the old sessions
+
+     The ROLE comes from the record too, never from the cookie, so a
+     partner demoted to reader loses write access on their next
+     request rather than at midnight. */
+  const store = getStore({ name: STORE, consistency: 'strong' });
+  const stored = session.uid
+    ? await store.get('user/' + session.uid, { type: 'json' }).catch(() => null)
+    : null;
+
+  /* The bootstrap identity has no stored record by design — it exists
+     only until the first real code is issued, and writing it a record
+     would leave it in Settings forever. It is allowed through on the
+     signature alone, and it cannot be minted again once any user has
+     a code. */
+  if (!stored) {
+    if (session.uid === 'u-bootstrap') return session;
+    return json({ error: 'signed-out' }, 401);
+  }
+
+  if (stored.active === false) {
+    return json({ error: 'This sign-in has been turned off.' }, 403);
+  }
+
+  /* A code issued after this session was minted ends it. `codeSetAt`
+     is written by issueCode, so "give them a new code" and "sign them
+     out everywhere" are the same action, which is what someone
+     reaching for the first actually wants. */
+  const codeSetAt = Date.parse(stored.codeSetAt || '') || 0;
+  const issuedAt = Number(session.iat) || 0;
+  if (codeSetAt && issuedAt && codeSetAt > issuedAt) {
+    return json({ error: 'signed-out' }, 401);
+  }
+  /* A session minted before this check existed carries no `iat`, so
+     there is nothing to compare `codeSetAt` against. It is let
+     through rather than ended, and that is safe for one specific
+     reason: every session without an `iat` was issued under the old
+     flat twelve-hour rule, so it expires on its own within half a day
+     whatever happens here. Nothing long-lived can be grandfathered,
+     because the thirty-day session did not exist until the same
+     deploy that started stamping `iat`.
+
+     The alternative — refusing them — would sign everyone out on
+     deploy to close a twelve-hour window that then closes by itself.
+     Not worth it. Reconsider this only if a session duration is ever
+     lengthened again WITHOUT a new field to anchor it. */
+  void issuedAt;
+
+  await touchLastSeen(store, stored).catch(() => {});
+
+  /* The record's role, not the cookie's. */
+  return { uid: stored.id, name: stored.name, role: stored.role || 'partner' };
+}
+
+/* "Last seen" has to keep moving on reads, not only on sign-in, or the
+   Users screen cannot tell a sync that ran at 7:30 this morning from
+   one that stopped working three weeks ago — which with a thirty-day
+   session is exactly the thing you need to know.
+
+   Throttled to ten minutes, because every API read would otherwise be
+   a blob write. Ten minutes is far finer than "did it run today". */
+const LASTSEEN_EVERY_MS = 10 * 60 * 1000;
+
+async function touchLastSeen(store, user) {
+  const now = Date.now();
+  const was = Date.parse(user.lastSeen || '') || 0;
+  if (now - was < LASTSEEN_EVERY_MS) return;
+  user.lastSeen = new Date(now).toISOString();
+  await store.setJSON('user/' + user.id, user);
 }
 
 /* ---------- what a role may see and do ------------------------------
@@ -159,6 +254,13 @@ async function checkAuth(req) {
    discussing on a job site. So the costs do not leave the server at
    all, and the price is computed here and sent instead. */
 const PARTNER = r => r === 'partner';
+/* A sign-in that may read the whole business and change none of it.
+   Must match the `readOnly` flag on the role in panel/data.js. */
+const READ_ONLY = r => r === 'reader';
+/* Who is sent the unredacted payload. A reader sees what a partner
+   sees — that is the point of it, since the accounts sync has to read
+   costs and commission to do its job. */
+const SEES_ALL = r => PARTNER(r) || READ_ONLY(r);
 /* Must match MARGIN in panel/data.js. */
 const HOUSE_MARGIN = 0.15;
 
@@ -253,7 +355,11 @@ async function mergeJob(store, stored, sent) {
 /* Strip the payload to what this role may have. A partner gets
    everything, unchanged. */
 function forRole(all, who) {
-  if (PARTNER(who.role)) return all;
+  /* A reader is sent the same payload as a partner. It has to be: the
+     accounts sync reconciles costs and commission, which is exactly
+     what the staff payload strips out. What makes that safe is that
+     the same role cannot write — see READ_ONLY in the POST branch. */
+  if (SEES_ALL(who.role)) return all;
 
   const price = job => {
     /* The job's price worked out here, from the frozen rates, because

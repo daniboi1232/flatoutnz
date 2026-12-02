@@ -19,12 +19,13 @@
 
 import { getStore } from '@netlify/blobs';
 import {
-  checkCode, signSession, cookieHeader, MAX_ATTEMPTS, backoffMs
+  checkCode, signSession, cookieHeader, MAX_ATTEMPTS, backoffMs, sessionHours
 } from '../shared/session.js';
 import { allKeys } from '../shared/store.js';
 
 const STORE = 'flatout-panel';      // must match panel-data.js
-const SESSION_HOURS = 12;           // a working day, then sign in again
+/* How long a session lasts is per role and lives in shared/session.js,
+   so this half and the verifying half cannot drift apart. */
 const LOCK_MINUTES = 15;            // how long a lock lasts
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -133,9 +134,15 @@ export default async (request) => {
   /* Right code: clear the counter so a bad day does not carry over. */
   await gate.delete(gateKey).catch(() => {});
 
-  const exp = now + SESSION_HOURS * 3600 * 1000;
+  /* Twelve hours for a person, thirty days for a read-only sync. */
+  const hours = sessionHours(matched.role);
+  const exp = now + hours * 3600 * 1000;
+  /* `iat` is what makes revocation possible: panel-data.js compares it
+     against the user's `codeSetAt`, so issuing a new code ends every
+     session minted before it. Without this the cookie would be good
+     for its full life no matter what was done to the login. */
   const token = await signSession(
-    { uid: matched.id, name: matched.name, role: matched.role, exp }, secret);
+    { uid: matched.id, name: matched.name, role: matched.role, iat: now, exp }, secret);
 
   /* Record the sign-in on the user, which is what makes "last seen"
      real rather than a guess. The bootstrap identity is not a stored
@@ -148,7 +155,7 @@ export default async (request) => {
 
   return json(200,
     { ok: true, name: matched.name, role: matched.role },
-    { 'set-cookie': cookieHeader(token, SESSION_HOURS * 3600) });
+    { 'set-cookie': cookieHeader(token, hours * 3600) });
 };
 
 export const config = { path: '/api/panel-login' };

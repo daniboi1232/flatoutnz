@@ -3297,7 +3297,16 @@ function render() {
     if (location.hash !== '#home') { location.hash = '#home'; return; }
   }
   try {
-    app.innerHTML =
+    /* A read-only sign-in says so at the top of every screen. Without
+       it the panel looks exactly like a partner's — it shows the same
+       money, the same rates — and the first sign otherwise would be a
+       button that refuses to work. */
+    const readOnlyBar = Data.readOnlyNow()
+      ? `<p class="note" style="margin-bottom:14px"><b>Read-only sign-in.</b>
+          You can see everything and change nothing. This is the sign-in the morning
+          accounts sync uses.</p>`
+      : '';
+    app.innerHTML = readOnlyBar +
       ({ home: vHome, jobs: vJobs, calendar: vCalendar, walk: vWalk, today: vToday, customers: vCustomers, contractors: vContractors, money: vMoney, audit: vAudit, settings: vSettings, alerts: vAlerts })[view]();
   } catch (err) {
     console.error(err);
@@ -3481,6 +3490,25 @@ const snapTime = id => {
   return t.length >= 4 ? t.slice(0, 2) + ':' + t.slice(2, 4) : '';
 };
 
+/* The actions a read-only sign-in may still take: moving around,
+   opening and closing things, and looking. Anything not in here is
+   assumed to change something and is refused, so a new action that
+   writes is refused by default rather than by remembering to add it. */
+const READ_ACTS = new Set([
+  /* Moving around. */
+  'open', 'back', 'go', 'closeJob', 'tab',
+  /* Closing something that was opened. Allowed so a reader is never
+     stuck inside a panel it cannot dismiss. */
+  'hideWording', 'hideBond', 'hideMove', 'hideActual', 'hideAddItem',
+  'closeFormat', 'cancelSignoff', 'cancelRestore', 'cancelDelC',
+  'cancelRollBack',
+  /* Listing the nightly snapshots is a read. Downloading one is NOT
+     in here, and neither is the backup: both files carry every
+     login's code hash, and a month-long unattended session should not
+     be able to export those. A partner still can. */
+  'loadSnaps'
+]);
+
 /* Hand the browser a JSON file to save. Used by the backup button and
    by downloading a nightly snapshot, which are the same kind of file
    and so should arrive the same way. */
@@ -3499,6 +3527,15 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button[data-act]');
   if (!b) return;
   const d = b.dataset, j = d.id ? Data.getJob(d.id) : null;
+  /* A read-only sign-in is stopped here as well as on the server.
+     The server is the protection — it refuses every POST from a
+     reader — but a button that appears to work and silently fails is
+     worse than one that says why. Reads are untouched: the whole
+     point of the role is that it can look at everything. */
+  if (Data.readOnlyNow() && !READ_ACTS.has(d.act)) {
+    toast('This sign-in is read-only.');
+    return;
+  }
   switch (d.act) {
     case 'nav': openJob = null; go(d.v); break;
     case 'open': go('jobs', d.id); break;
@@ -4074,6 +4111,11 @@ document.addEventListener('submit', e => {
   const f = e.target;
   e.preventDefault();
   const form = new FormData(f), kind = f.dataset.form;
+  /* Every form in the panel writes something, so a read-only sign-in
+     is stopped once, here, rather than in each of the thirty-odd
+     branches below. The server refuses it anyway; this is so the
+     person is told instead of watching nothing happen. */
+  if (Data.readOnlyNow()) { toast('This sign-in is read-only.'); return; }
   // Which submit button was pressed — "Save job" or "Save and walk".
   if (lastSubmitter && lastSubmitter.name && f.contains(lastSubmitter)) {
     form.set(lastSubmitter.name, lastSubmitter.value);

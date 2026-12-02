@@ -116,6 +116,32 @@ export function backoffMs(attempts) {
   return Math.min(8000, 1000 * Math.pow(2, attempts - 2));  // 1s, 2s, 4s, 8s
 }
 
+/* ---------- how long a session lasts --------------------------------
+   Per role, and here rather than in the login function, so the half
+   that ISSUES a session and the half that verifies it read the same
+   number. Two copies of a duration drift, and the symptom is a cookie
+   the browser still sends and the server no longer accepts, which
+   looks like a bug in neither half.
+
+   Twelve hours is a working day: sign in in the morning, sign in
+   again tomorrow. That is right for a person and wrong for the
+   accounts sync, which runs unattended at about 7:30am and would find
+   yesterday's sign-in expired every single time.
+
+   Thirty days for a reader is only safe BECAUSE a reader cannot
+   write — panel-data.js refuses every POST from one. The long session
+   and the read-only rule are one decision, and granting the first
+   without the second would be handing out a month-long key to the
+   books. So this maps the role to a duration and nothing else gets a
+   long one by default: an unknown role falls to twelve hours. */
+export const SESSION_HOURS = { partner: 12, staff: 12, reader: 24 * 30 };
+export const DEFAULT_SESSION_HOURS = 12;
+
+export function sessionHours(role) {
+  const h = SESSION_HOURS[role];
+  return typeof h === 'number' && h > 0 ? h : DEFAULT_SESSION_HOURS;
+}
+
 export const SESSION_COOKIE = 'flatout_panel';
 
 export function cookieHeader(value, maxAgeSeconds) {

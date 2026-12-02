@@ -77,8 +77,37 @@ const Data = (() => {
          still see the customer's price, because they have to quote. */
       can: { money: false, settings: false, costs: false, commission: false,
              contractors: true, rates: false, remove: false, audit: false }
+    },
+    /* A sign-in that can read the whole business and change none of it.
+
+       It exists for the morning accounts sync: a scheduled task reads
+       the panel and updates the accounts workbook. That needs to see
+       everything a partner sees — the Money page, costs, commission —
+       and needs to write nothing at all. Giving it a partner sign-in
+       meant a job order could go out, or a payment be recorded, from
+       an unattended overnight task that nobody is watching.
+
+       It also solves a smaller problem: a panel session lasts twelve
+       hours, so a sign-in done at 9am has expired by the next 7:30am
+       sync. A reader's session runs for thirty days, which is only
+       safe BECAUSE it cannot write. The two facts belong together and
+       neither should be granted without the other.
+
+       `readOnly` is the flag the server reads. The buttons the panel
+       hides are a courtesy; the refusal in panel-data.js is the
+       protection. */
+    reader: {
+      label: 'Read-only (AI sync)',
+      note: 'Sees everything, including money. Cannot change anything at all. Signs in for thirty days.',
+      can: { money: true, settings: false, costs: true, commission: true,
+             contractors: true, rates: true, remove: false, audit: true },
+      readOnly: true
     }
   };
+
+  /* Whether this role may write at all. Asked in one place so the
+     panel and the server cannot disagree about it. */
+  const isReadOnly = role => !!(ROLES[role] && ROLES[role].readOnly);
 
   let users = [
     { id: 'u-dan',   name: 'Daniel Bell', role: 'partner', active: true },
@@ -3028,7 +3057,12 @@ const Data = (() => {
     /* ---- money --------------------------------------------------- */
     sectionCost, jobCost, customerPrice, paymentTerms, gstWithin, exGst,
     isOneOff, oneOffLines, jobFixedTotal, oneOffComm, isFixedLine, oneOffTotals,
-    ROLES, roleOf, can,
+    ROLES, roleOf, can, isReadOnly,
+    /* The signed-in session's own role, which is what the UI should
+       ask before drawing a button that writes. `roleOf` answers by
+       name and so answers for anyone; this answers for whoever is
+       actually here. */
+    readOnlyNow: () => isReadOnly((window.__SESSION || {}).role),
     listUsers: () => users.filter(u => u.active).slice(),
     getUser: findUser,
 
@@ -3076,8 +3110,13 @@ const Data = (() => {
       if (!n) return { error: 'Give them a name.' };
       if (findUser(n)) return { error: 'Someone with that name already has a login.' };
       if (!ROLES[role]) return { error: 'Pick a role.' };
-      if (role === 'partner' && !can(byOwner, 'settings')) {
-        return { error: 'Only a partner can add another partner.' };
+      /* Any login at all, not only a partner one. This used to guard
+         the partner role alone, which left a staff member able to
+         create a reader — a login that sees every rate, every cost
+         and both partners' shares, which is precisely what a staff
+         login is not shown. Handing out logins is a settings job. */
+      if (!can(byOwner, 'settings')) {
+        return { error: 'Only a partner can add a login.' };
       }
       const u = { id: 'u-' + Date.now().toString(36), name: n, role, active: true };
       users.push(u);
