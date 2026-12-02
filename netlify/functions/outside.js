@@ -65,6 +65,19 @@ export default async (req) => {
       return json(await contractorView(store, who));
     }
 
+    if (action === 'contractorPropose') {
+      const who = await contractorFromToken(store, body.token);
+      if (!who) return json({ error: 'That link is no longer valid.' }, 401);
+      return json(await contractorPropose(store, who, body));
+    }
+    if (action === 'contractorWithdraw') {
+      const who = await contractorFromToken(store, body.token);
+      if (!who) return json({ error: 'That link is no longer valid.' }, 401);
+      delete who.proposal;
+      await store.setJSON('contractor/' + who.id, who);
+      return json({ ok: true });
+    }
+
     /* ---- the agency side ---- */
     if (action === 'pmSignIn') return await pmSignIn(store, body, secret);
     if (action === 'pmSignOut') {
@@ -195,6 +208,103 @@ async function contractorView(store, c) {
           email: business.email || '' }
       : { name: 'FlatOut NZ', phone: '', email: '' }
   };
+}
+
+/* ---------- what a contractor sends back ----------------------------
+   EVERYTHING is a proposal. Nothing a contractor types changes their
+   card until Dan approves it.
+
+   For the rates that is obvious: a card that can change itself can
+   reprice a job that has been quoted and not yet invoiced.
+
+   For the bank account it matters more. Anyone holding the link could
+   otherwise point payments at a different account, and a changed
+   account number is the oldest fraud there is — it looks exactly like
+   an admin update until the money is gone. The same goes for their
+   email address, which is where job orders are sent.
+
+   So there is one review screen in the panel and one answer, and the
+   contractor can see what they have sent and withdraw it. Friction
+   that is the point rather than a cost. */
+const SERVICE_KEYS = ['cleaning', 'rubbish', 'moving', 'storage'];
+const UNITS_MAX = 40;
+
+function cleanLine(v) {
+  const out = {};
+  if (v.rate !== undefined) {
+    const r = Math.round(Number(v.rate) * 100) / 100;
+    /* A rate of zero is a real answer — some lines are included — but
+       a negative one or a six-figure one is a typo, and a typo that
+       reaches a quote is worse than a refusal. */
+    if (!(r >= 0 && r <= 100000)) return null;
+    out.rate = r;
+  }
+  if (v.desc !== undefined) out.desc = String(v.desc).trim().slice(0, 400);
+  if (v.name !== undefined) {
+    const n = String(v.name).trim().slice(0, 120);
+    if (!n) return null;
+    out.name = n;
+  }
+  if (v.unit !== undefined) out.unit = String(v.unit).trim().slice(0, UNITS_MAX);
+  if (v.attendance !== undefined) out.attendance = !!v.attendance;
+  if (v.remove !== undefined) out.remove = !!v.remove;
+  return Object.keys(out).length ? out : null;
+}
+
+async function contractorPropose(store, c, body) {
+  const sent = body.proposal || {};
+  const lines = {};
+  for (const [iid, v] of Object.entries(sent.lines || {})) {
+    if (!(c.items || []).some(i => i.id === iid)) continue;   // not their line
+    const clean = cleanLine(v || {});
+    if (clean) lines[iid] = clean;
+  }
+
+  /* New lines they want adding. Capped, because a form that can add
+     unlimited rows is a form that can fill the store. */
+  const added = (Array.isArray(sent.added) ? sent.added : []).slice(0, 40)
+    .map(v => {
+      const name = String((v && v.name) || '').trim().slice(0, 120);
+      const section = SERVICE_KEYS.includes(v && v.section) ? v.section : '';
+      const rate = Math.round(Number(v && v.rate) * 100) / 100;
+      if (!name || !section || !(rate >= 0 && rate <= 100000)) return null;
+      return { name, section, rate,
+        unit: String((v && v.unit) || 'Job').trim().slice(0, UNITS_MAX),
+        type: v && v.type === 'hourly' ? 'hourly' : 'fixed',
+        desc: String((v && v.desc) || '').trim().slice(0, 400),
+        attendance: !!(v && v.attendance) };
+    }).filter(Boolean);
+
+  const d = sent.details || {};
+  const details = {};
+  if (d.phone !== undefined) details.phone = String(d.phone).trim().slice(0, 40);
+  if (d.email !== undefined) details.email = String(d.email).trim().slice(0, 160);
+  if (d.bank !== undefined) details.bank = String(d.bank).trim().slice(0, 40);
+  if (d.gst !== undefined) details.gst = String(d.gst).trim().slice(0, 40);
+  if (Array.isArray(d.services)) {
+    details.services = d.services.filter(k => SERVICE_KEYS.includes(k));
+  }
+  if (Array.isArray(d.areas)) {
+    details.areas = d.areas.map(a => String(a).trim().slice(0, 60))
+      .filter(Boolean).slice(0, 30);
+  }
+
+  /* When they want it to start. Their answer, not a promise: the panel
+     shows it on the review and Dan decides. Anything that is not a
+     plain date is dropped rather than guessed at. */
+  const from = /^\d{4}-\d\d-\d\d$/.test(String(sent.from || '')) ? String(sent.from) : '';
+
+  if (!Object.keys(lines).length && !added.length && !Object.keys(details).length) {
+    return { error: 'Nothing was changed.' };
+  }
+
+  c.proposal = {
+    at: new Date().toISOString(),
+    lines, added, details, from,
+    note: String(sent.note || '').trim().slice(0, 600)
+  };
+  await store.setJSON('contractor/' + c.id, c);
+  return { ok: true, proposal: c.proposal };
 }
 
 /* =====================================================================

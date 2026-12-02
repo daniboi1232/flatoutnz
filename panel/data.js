@@ -963,6 +963,10 @@ const Data = (() => {
   /* Street types people shorten. The list is deliberately short: a
      wrong merge is far worse than a missed one, so only the forms
      that are unambiguous in Christchurch are folded. */
+  /* Money to the cent, in one place, because a figure rounded in two
+     different ways is a figure that disagrees with itself. */
+  const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
+
   const STREET_WORDS = {
     rd: 'road', st: 'street', ave: 'avenue', av: 'avenue', ln: 'lane',
     dr: 'drive', cres: 'crescent', pl: 'place', tce: 'terrace',
@@ -3251,6 +3255,200 @@ const Data = (() => {
       saveContractor(c);
       return { revoked: true };
     },
+
+    /* ---------- reviewing what a contractor has sent ----------------
+       A proposal is read as a diff, not as a list of new numbers. Six
+       percent across eleven lines is a conversation; the same rise as
+       eleven unlabelled figures is not.
+
+       The blast radius is the other half. For each line they want to
+       change, this says which live jobs use it and which of those
+       froze the old rate. Usually the answer is "none affected", and
+       seeing that is what makes approving quick — the protection
+       already exists, this just shows it is working. */
+    reviewProposal(cid) {
+      const c = getContractor(cid);
+      if (!c || !c.proposal) return null;
+      const p = c.proposal;
+      const pct = (from, to) => from > 0
+        ? Math.round(((to - from) / from) * 1000) / 10 : null;
+
+      const rows = Object.entries(p.lines || {}).map(([iid, want]) => {
+        const i = getRateItem(cid, iid);
+        if (!i) return null;
+        const row = { id: iid, name: i.name, unit: i.unit, remove: !!want.remove,
+          changes: [] };
+        if (want.remove) {
+          row.changes.push({ field: 'remove', was: i.name, now: 'Remove this line' });
+        } else {
+          if (want.rate !== undefined && want.rate !== i.rate) {
+            row.changes.push({ field: 'rate', was: i.rate, now: want.rate,
+              pct: pct(i.rate, want.rate) });
+          }
+          if (want.name !== undefined && want.name !== i.name) {
+            row.changes.push({ field: 'name', was: i.name, now: want.name });
+          }
+          if (want.unit !== undefined && want.unit !== i.unit) {
+            row.changes.push({ field: 'unit', was: i.unit, now: want.unit });
+          }
+          if (want.desc !== undefined && want.desc !== (i.desc || '')) {
+            row.changes.push({ field: 'desc', was: i.desc || '', now: want.desc });
+          }
+          if (want.attendance !== undefined && want.attendance !== !!i.attendance) {
+            row.changes.push({ field: 'attendance', was: !!i.attendance, now: want.attendance });
+          }
+        }
+        /* Which jobs this line is on, and whether they are protected.
+           A frozen line cannot move, which is the whole point of
+           freezing — so the number that matters is the unfrozen one. */
+        const used = [];
+        jobs.filter(j => j.status === 'active').forEach(j => {
+          Object.entries(j.sections || {}).forEach(([key, sec]) => {
+            if (!sec || sec.contractorId !== cid) return;
+            if (!(sec.lines || {})[iid]) return;
+            used.push({ jobId: j.id, customer: j.cust.name, on: j.cust.moveDate,
+              frozen: !!(sec.frozen && sec.frozen[iid]), section: key,
+              quoted: (j.stage || 0) >= 3 });
+          });
+        });
+        row.used = used;
+        row.atRisk = used.filter(u => !u.frozen && u.quoted);
+        return row.changes.length ? row : null;
+      }).filter(Boolean);
+
+      /* What this would have done to the last few jobs of theirs, as
+         one figure. The honest way to read a rate rise. */
+      const recent = jobs.filter(j => j.status === 'active'
+          && Object.values(j.sections || {}).some(s => s && s.contractorId === cid))
+        .slice(0, 5);
+      let wasTotal = 0, nowTotal = 0;
+      recent.forEach(j => {
+        Object.values(j.sections || {}).forEach(sec => {
+          if (!sec || sec.contractorId !== cid) return;
+          Object.entries(sec.lines || {}).forEach(([iid, qty]) => {
+            const i = getRateItem(cid, iid);
+            if (!i) return;
+            const want = (p.lines || {})[iid] || {};
+            const to = want.remove ? 0
+              : (want.rate !== undefined ? want.rate : i.rate);
+            wasTotal += qty * i.rate;
+            nowTotal += qty * to;
+          });
+        });
+      });
+
+      return {
+        contractor: { id: c.id, name: c.name },
+        at: p.at, note: p.note || '', from: p.from || '',
+        rows,
+        added: (p.added || []).map(a => Object.assign({}, a)),
+        details: Object.entries(p.details || {}).map(([field, now]) => ({
+          field,
+          was: field === 'services' ? (c.services || [])
+            : field === 'areas' ? (c.areas || [])
+            : (c[field] || ''),
+          now,
+          /* The two that are a fraud risk rather than an admin update:
+             payments go to the bank account, and job orders go to the
+             email address. Flagged so they are never waved through. */
+          sensitive: field === 'bank' || field === 'email'
+        })),
+        jobsAtRisk: rows.reduce((n, r) => n + r.atRisk.length, 0),
+        onRecent: { jobs: recent.length, was: round2(wasTotal), now: round2(nowTotal),
+          pct: wasTotal > 0 ? Math.round(((nowTotal - wasTotal) / wasTotal) * 1000) / 10 : null }
+      };
+    },
+
+    /* Approve the whole thing, or the parts named. A proposal is
+       applied through the same setters the panel itself uses, so a
+       contractor cannot reach anything Dan could not. */
+    approveProposal(cid, byOwner, only) {
+      if (!can(byOwner, 'rates')) return { error: 'Partners only.' };
+      const c = getContractor(cid);
+      if (!c || !c.proposal) return { error: 'There is nothing to approve.' };
+      const p = c.proposal;
+      const pick = Array.isArray(only) ? new Set(only) : null;
+      const want = k => !pick || pick.has(k);
+      const done = [];
+
+      Object.entries(p.lines || {}).forEach(([iid, v]) => {
+        if (!want('line:' + iid)) return;
+        const i = getRateItem(cid, iid);
+        if (!i) return;
+        if (v.remove) {
+          this.removeRateItem(cid, iid);
+          done.push(`removed ${i.name}`);
+          return;
+        }
+        if (v.name !== undefined) this.setItemName(cid, iid, v.name);
+        if (v.rate !== undefined) { i.rate = v.rate; }
+        if (v.unit !== undefined) { i.unit = String(v.unit).slice(0, 40); }
+        if (v.desc !== undefined) this.setItemDesc(cid, iid, v.desc);
+        if (v.attendance !== undefined) this.setItemAttendance(cid, iid, v.attendance);
+        done.push(i.name);
+      });
+
+      (p.added || []).forEach((a, n) => {
+        if (!want('add:' + n)) return;
+        this.addRateItem(cid, { section: a.section, name: a.name, unit: a.unit,
+          type: a.type, rate: a.rate, desc: a.desc, attendance: a.attendance });
+        done.push(`added ${a.name}`);
+      });
+
+      Object.entries(p.details || {}).forEach(([field, value]) => {
+        if (!want('detail:' + field)) return;
+        if (field === 'services') {
+          /* Dropping a service they still have lines in would orphan
+             those lines, so the existing guard decides. */
+          const r = this.updateContractor(cid, Object.assign({}, c, { services: value }));
+          if (!r.error) done.push('services');
+          return;
+        }
+        c[field] = value;
+        done.push(field);
+      });
+
+      /* Only what was approved leaves the proposal. The rest stays
+         pending, so answering half of it is a real option rather than
+         an all-or-nothing choice. */
+      if (!pick) {
+        delete c.proposal;
+      } else {
+        const left = { at: p.at, note: p.note, from: p.from, lines: {}, added: [], details: {} };
+        Object.entries(p.lines || {}).forEach(([iid, v]) => {
+          if (!pick.has('line:' + iid)) left.lines[iid] = v;
+        });
+        (p.added || []).forEach((a, n) => { if (!pick.has('add:' + n)) left.added.push(a); });
+        Object.entries(p.details || {}).forEach(([f, v]) => {
+          if (!pick.has('detail:' + f)) left.details[f] = v;
+        });
+        const empty = !Object.keys(left.lines).length && !left.added.length
+          && !Object.keys(left.details).length;
+        if (empty) delete c.proposal; else c.proposal = left;
+      }
+      saveContractor(c);
+      return { applied: done, pending: !!c.proposal };
+    },
+
+    rejectProposal(cid, byOwner, why) {
+      if (!can(byOwner, 'rates')) return { error: 'Partners only.' };
+      const c = getContractor(cid);
+      if (!c || !c.proposal) return { error: 'There is nothing to reject.' };
+      /* Kept rather than deleted, so there is a record of what was
+         asked for and what was said. A rate conversation that happens
+         twice a year needs a memory. */
+      c.lastRejected = { at: new Date().toISOString(), by: byOwner,
+        why: String(why || '').trim().slice(0, 400), proposal: c.proposal };
+      delete c.proposal;
+      saveContractor(c);
+      return { rejected: true };
+    },
+
+    pendingProposals: () => contractors.filter(c => c && c.proposal)
+      .map(c => ({ id: c.id, name: c.name, at: c.proposal.at,
+        lines: Object.keys(c.proposal.lines || {}).length
+          + (c.proposal.added || []).length
+          + Object.keys(c.proposal.details || {}).length })),
 
     hasContractorLink: cid => {
       const c = getContractor(cid);
