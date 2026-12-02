@@ -1,3 +1,21 @@
+# Skip the deploy when the commit cannot change the site.
+#
+# Netlify runs this before building. Exit 0 means "nothing to do, skip
+# it"; anything else means build. So this asks: ignoring the files
+# that are not part of the site, did anything actually change?
+#
+# The honest limit of this: almost everything in this repo IS the
+# site, so the only commits it catches are ones touching CLAUDE.md or
+# another .md on its own. It will not save much. The thing that saves
+# build minutes is pushing less often.
+#
+# $CACHED_COMMIT_REF is empty on a first build or after the cache is
+# cleared. The -n test fails in that case, which exits non-zero, which
+# builds — the safe direction. A rule like this must never be able to
+# skip a deploy that was needed.
+[build]
+  ignore = "[ -n \"$CACHED_COMMIT_REF\" ] && git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- . ':(exclude)*.md'"
+
 # Headers and caching for flatoutnz.co.nz.
 #
 # The site has no build step; this file exists only so Netlify sends
