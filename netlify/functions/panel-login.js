@@ -19,7 +19,8 @@
 
 import { getStore } from '@netlify/blobs';
 import {
-  checkCode, signSession, cookieHeader, MAX_ATTEMPTS, backoffMs, sessionHours
+  checkCode, signSession, cookieHeader, MAX_ATTEMPTS, backoffMs, sessionHours,
+  AUD_PANEL
 } from '../shared/session.js';
 import { allKeys } from '../shared/store.js';
 
@@ -141,8 +142,12 @@ export default async (request) => {
      against the user's `codeSetAt`, so issuing a new code ends every
      session minted before it. Without this the cookie would be good
      for its full life no matter what was done to the login. */
+  /* `aud` says which door this session came in by. The panel refuses
+     anything that is not its own, so an outsider's cookie can never be
+     mistaken for a staff one. */
   const token = await signSession(
-    { uid: matched.id, name: matched.name, role: matched.role, iat: now, exp }, secret);
+    { uid: matched.id, name: matched.name, role: matched.role,
+      aud: AUD_PANEL, iat: now, exp }, secret);
 
   /* Record the sign-in on the user, which is what makes "last seen"
      real rather than a guess. The bootstrap identity is not a stored

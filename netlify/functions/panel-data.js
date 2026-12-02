@@ -32,7 +32,8 @@
    ===================================================================== */
 
 import { getStore } from '@netlify/blobs';
-import { readSession, readCookie, SESSION_COOKIE } from '../shared/session.js';
+import { readSession, readCookie, SESSION_COOKIE, audOf, AUD_PANEL,
+  b64url } from '../shared/session.js';
 import { addToIndex, removeFromIndex, allKeys } from '../shared/store.js';
 /* One reader for the whole store, shared with the nightly snapshot so
    the two can never drift apart. */
@@ -110,6 +111,7 @@ export default async (req) => {
          being changed by anyone who edits the request on its way. */
       if (!PARTNER(who.role)) await mergeStaffWrites(store, body);
       switch (body.action) {
+        case 'contractorLink': return json(await contractorLink(store, body, who));
         case 'put':   return json(await put(store, body));
         case 'putMany': return json(await putMany(store, body));
         case 'del':   return json(await del(store, body));
@@ -150,6 +152,19 @@ async function checkAuth(req) {
     /* No WWW-Authenticate: it would make the browser pop up a password
        box that nothing can answer any more. The panel's own code sees
        this and sends the person to /staff/ to enter their code. */
+    return json({ error: 'signed-out' }, 401);
+  }
+  /* ---- which door the session came in by -------------------------
+     An outsider's session is refused outright here, not narrowed to a
+     smaller payload. A contractor and a property manager sign in at
+     their own addresses and carry their own cookie; if one of those
+     ever reached this function, something has gone wrong, and the
+     answer to that is a closed door rather than a careful subtraction.
+
+     This is the line that makes the separate surfaces worth having:
+     the panel's default is "sees everything", and no outsider should
+     be one role-check away from that default. */
+  if (audOf(session) !== AUD_PANEL) {
     return json({ error: 'signed-out' }, 401);
   }
   /* ---- the session is checked against the stored user ------------
@@ -271,6 +286,9 @@ function writeRefusedFor(body, who) {
     : [b.kind];
   const allowed = ['job', 'customer', 'portal', 'alert'];
   if (body.action === 'seed') return 'Only a partner can do that.';
+  /* A contractor's link is a credential for someone outside the
+     business. Minting one is a partner's job. */
+  if (body.action === 'contractorLink') return 'Only a partner can do that.';
   if (body.action === 'del') return 'Only a partner can delete records.';
   if (body.action === 'photo') return '';
   const kinds = kindOf(body);
@@ -354,12 +372,27 @@ async function mergeJob(store, stored, sent) {
 
 /* Strip the payload to what this role may have. A partner gets
    everything, unchanged. */
+/* The hash of a contractor's link never leaves the server. It is not
+   reversible, so this is not the thing standing between a leak and a
+   working link — but the panel has no use for it either, and
+   credential material that is never sent cannot be mishandled. */
+function withoutLinkHashes(all) {
+  if (!all.contractors) return all;
+  return Object.assign({}, all, {
+    contractors: all.contractors.map(c => {
+      if (!c || !c.linkHash) return c;
+      const { linkHash, ...rest } = c;
+      return rest;
+    })
+  });
+}
+
 function forRole(all, who) {
   /* A reader is sent the same payload as a partner. It has to be: the
      accounts sync reconciles costs and commission, which is exactly
      what the staff payload strips out. What makes that safe is that
      the same role cannot write — see READ_ONLY in the POST branch. */
-  if (SEES_ALL(who.role)) return all;
+  if (SEES_ALL(who.role)) return withoutLinkHashes(all);
 
   const price = job => {
     /* The job's price worked out here, from the frozen rates, because
@@ -440,7 +473,7 @@ function forRole(all, who) {
        session gets the access notes it needs on the job it is doing,
        from the job, not a directory of every address FlatOut has ever
        worked at. */
-    agencies: [], properties: [],
+    agencies: [], properties: [], clients: [],
     hours: (all.hours || []).filter(h => h && h.who === who.name),
     users: (all.users || []).filter(u => u && u.id === who.uid)
       .map(u => ({ id: u.id, name: u.name, role: u.role, active: u.active })),
@@ -495,6 +528,56 @@ async function servePhoto(store, key) {
    index makes a new record visible at once, and list still heals the
    index if a write of it is ever lost. Neither source alone is
    trusted, which is what makes it safe. */
+/* ---------- the contractor's link -----------------------------------
+   A cleaner will not keep a password, will not reset one, and the
+   first time they are asked to is the last time they update their
+   rates. So the link itself is the credential, the way a customer's
+   job page is.
+
+   The token is 32 random bytes, which is not guessable. Only its hash
+   is stored, so a leaked blob does not hand out working links. The
+   token is returned exactly once, when it is minted: there is no
+   "show me the link again", because issuing a new one is both how you
+   recover a lost link and how you revoke an old one, and having one
+   action do both means there is no way to revoke and forget. */
+const LINK_PREFIX = 'clink/';
+
+async function linkHash(token) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+  return b64url(bytes);
+}
+
+async function contractorLink(store, { id, revoke }, who) {
+  const c = await store.get('contractor/' + id, { type: 'json' }).catch(() => null);
+  if (!c) return { error: 'That contractor no longer exists.' };
+
+  /* The old link stops working either way: revoking removes it, and
+     issuing replaces it. One of those is not a special case of the
+     other by accident — it is the point. */
+  if (c.linkHash) await store.delete(LINK_PREFIX + c.linkHash).catch(() => {});
+
+  if (revoke) {
+    delete c.linkHash;
+    delete c.link;
+    await store.setJSON('contractor/' + id, c);
+    return { revoked: true };
+  }
+
+  const token = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const hash = await linkHash(token);
+  const issuedAt = new Date().toISOString();
+
+  /* Stored under the hash so a visit is one lookup rather than a scan
+     of every contractor. The record holds the hash too, so issuing
+     again can clean up the one it replaces. */
+  await store.setJSON(LINK_PREFIX + hash, { contractorId: id, issuedAt });
+  c.linkHash = hash;
+  c.link = { issuedAt, by: who.name };
+  await store.setJSON('contractor/' + id, c);
+
+  return { url: '/rates/#' + token, issuedAt };
+}
+
 async function put(store, { kind, id, value }) {
   if (kind === 'settings' || kind === 'business') {
     await store.setJSON(kind, value);

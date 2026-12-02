@@ -5,12 +5,12 @@
    function (which issues). Written against Web Crypto so the same file
    runs in Deno at the edge and in Node in a Netlify Function.
 
-   A session is a signed statement of three things: who you are, what
-   role you hold, and when it stops being true. Nothing else is in it,
-   because anything else would be a copy of data that can change — a
-   role revoked at 9am must not keep working until the cookie expires,
-   so the edge re-checks the role against the stored user on every
-   request rather than trusting what the cookie says.
+   A session is a signed statement of who you are, which door you came
+   in by, and when it stops being true. The role rides along, but it is
+   not trusted: panel-data.js looks the user up and takes the role from
+   the stored record on every request, so a login turned off or
+   demoted at 9am stops working at once rather than when the cookie
+   expires. The signature proves only WHICH record to go and read.
    ===================================================================== */
 
 const enc = new TextEncoder();
@@ -144,9 +144,49 @@ export function sessionHours(role) {
 
 export const SESSION_COOKIE = 'flatout_panel';
 
-export function cookieHeader(value, maxAgeSeconds) {
+/* ---------- which door you came in by -------------------------------
+   Three kinds of session now exist, and they must never be mistaken
+   for one another:
+
+     panel       Dan, Rocky, staff, the read-only sync. The staff tool.
+     pm          a named person at a property management agency.
+     contractor  a cleaner or a mover, who has no password at all.
+
+   The last two belong to OUTSIDERS. They sign in at their own address,
+   carry their own cookie, and are refused by the panel outright — not
+   narrowed, refused. The whole reason these surfaces are separate from
+   the panel is that the panel's default is "sees everything", and no
+   outsider should ever be one role-check away from that default.
+
+   `aud` is checked, not assumed. A session minted before this existed
+   carries no `aud` at all, and those were all panel sessions, so an
+   absent one reads as 'panel' — see PANEL_AUD. */
+export const AUD_PANEL = 'panel';
+export const AUD_PM = 'pm';
+export const AUD_CONTRACTOR = 'contractor';
+
+export const OUTSIDE_COOKIE = 'flatout_outside';
+
+/* A property manager signs in for a fortnight. Long enough that they
+   are not entering a code every time an agency needs a job done,
+   short enough that a laptop left at a desk stops being a key to the
+   portfolio within two weeks. A contractor's link has no session at
+   all — the link IS the credential — so it is not in here. */
+export const OUTSIDE_HOURS = { [AUD_PM]: 24 * 14 };
+export const DEFAULT_OUTSIDE_HOURS = 24 * 14;
+
+export function outsideHours(aud) {
+  const h = OUTSIDE_HOURS[aud];
+  return typeof h === 'number' && h > 0 ? h : DEFAULT_OUTSIDE_HOURS;
+}
+
+/* The audience a session is good for. Absent means panel, because
+   every session minted before `aud` existed was one. */
+export const audOf = session => (session && session.aud) || AUD_PANEL;
+
+export function cookieHeader(value, maxAgeSeconds, name) {
   const bits = [
-    `${SESSION_COOKIE}=${value}`,
+    `${name || SESSION_COOKIE}=${value}`,
     'Path=/',
     'HttpOnly',                 // the page never needs to read it
     'Secure',

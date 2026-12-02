@@ -47,6 +47,7 @@ export function snapshotOf(all, at) {
       movements: (all.movements || []).length,
       agencies: (all.agencies || []).length,
       properties: (all.properties || []).length,
+      clients: (all.clients || []).length,
       users: (all.users || []).length
     },
     jobs: all.jobs || [], customers: all.customers || [],
@@ -57,6 +58,7 @@ export function snapshotOf(all, at) {
     assets: all.assets || [], hours: all.hours || [],
     movements: all.movements || [],
     agencies: all.agencies || [], properties: all.properties || [],
+    clients: all.clients || [],
     users: all.users || [],
     settings: all.settings || null, business: all.business || null
   };

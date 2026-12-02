@@ -381,6 +381,11 @@ const Data = (() => {
      at a property cheaper to run than the first, which is the actual
      margin in agency work. */
   let agencies = [], properties = [];
+  /* The named people at those agencies, who sign in to see their own
+     portfolio. Kept as their own kind rather than as panel users: an
+     outsider must never appear in the list where Dan reasons about who
+     can see the money. */
+  let clients = [];
   let alertSettings = {};
   let ready = false;
 
@@ -950,6 +955,7 @@ const Data = (() => {
      property history that quietly splits in two is worse than no
      history at all. */
   const saveAgency = a => queueSave('agency', a.id, a);
+  const saveClient = c => queueSave('client', c.id, c);
   const saveProperty = p => queueSave('property', p.id, p);
   const getAgency = id => agencies.find(a => a.id === id) || null;
   const getProperty = id => properties.find(p => p.id === id) || null;
@@ -1721,6 +1727,7 @@ const Data = (() => {
       movements = (d.movements || []).sort((a, b) => String(b.date).localeCompare(String(a.date)));
       agencies = (d.agencies || []).sort((a, b) => String(a.name).localeCompare(String(b.name)));
       properties = (d.properties || []).sort((a, b) => String(a.address).localeCompare(String(b.address)));
+      clients = (d.clients || []).sort((a, b) => String(a.name).localeCompare(String(b.name)));
       if (d.users && d.users.length) {
         const extra = d.users.filter(u => OWNERS.indexOf(u.name) === -1);
         users = users.filter(u => OWNERS.indexOf(u.name) !== -1).concat(extra);
@@ -2022,6 +2029,7 @@ const Data = (() => {
       if (d.movements) movements = d.movements.sort((a, b) => String(b.date).localeCompare(String(a.date)));
       if (d.agencies) agencies = d.agencies.sort((a, b) => String(a.name).localeCompare(String(b.name)));
       if (d.properties) properties = d.properties.sort((a, b) => String(a.address).localeCompare(String(b.address)));
+      if (d.clients) clients = d.clients.sort((a, b) => String(a.name).localeCompare(String(b.name)));
       if (d.users) {
         const extra = d.users.filter(u => OWNERS.indexOf(u.name) === -1);
         users = users.filter(u => OWNERS.indexOf(u.name) !== -1).concat(extra);
@@ -3189,6 +3197,130 @@ const Data = (() => {
     /* ---- money --------------------------------------------------- */
     sectionCost, jobCost, customerPrice, paymentTerms, gstWithin, exGst,
     isOneOff, oneOffLines, jobFixedTotal, oneOffComm, isFixedLine, oneOffTotals,
+    /* ---------- the contractor's own link ---------------------------
+       A cleaner is not going to keep a password. They will not reset
+       one either, and the first time they are asked to is the last
+       time they update their rates. So the link IS the credential, the
+       same way a customer's job page is.
+
+       Which means two things have to be true. It must be long enough
+       that it cannot be guessed, and it must be revocable in one
+       click, because a link that cannot be withdrawn is a key you can
+       never take back off a contractor you have stopped using.
+
+       Only the hash is kept. Issuing a new link replaces it, which is
+       what revoking means here: the old URL stops working the moment
+       the new one exists. */
+    async issueContractorLink(cid, byOwner) {
+      if (!can(byOwner, 'rates')) return { error: 'Partners only.' };
+      const c = getContractor(cid);
+      if (!c) return { error: 'That contractor no longer exists.' };
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'contractorLink', id: cid })
+      });
+      if (signedOut(res)) return { error: 'Signed out.' };
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.url) {
+        return { error: out.error || 'Could not make a link.' };
+      }
+      /* The record carries only that a link exists and when, so the
+         panel can show "issued 3 December" without holding the token.
+         The server keeps the hash. */
+      c.link = { issuedAt: out.issuedAt, by: byOwner };
+      saveContractor(c);
+      /* The URL is returned once, here, and never stored. If Dan loses
+         it he issues another, which is the same action as revoking. */
+      return { url: out.url, issuedAt: out.issuedAt };
+    },
+
+    async revokeContractorLink(cid, byOwner) {
+      if (!can(byOwner, 'rates')) return { error: 'Partners only.' };
+      const c = getContractor(cid);
+      if (!c) return { error: 'That contractor no longer exists.' };
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'contractorLink', id: cid, revoke: true })
+      });
+      if (signedOut(res)) return { error: 'Signed out.' };
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: out.error || 'Could not revoke it.' };
+      delete c.link;
+      saveContractor(c);
+      return { revoked: true };
+    },
+
+    hasContractorLink: cid => {
+      const c = getContractor(cid);
+      return !!(c && c.link && c.link.issuedAt);
+    },
+
+    /* ---------- the people at an agency ----------------------------
+       One login per person, not one code per agency. You asked for one
+       code and all their properties, and the second half of that is
+       right — but a shared code cannot tell you WHO approved a quote,
+       and cannot send the invoice to accounts and the day-of update to
+       the property manager. Both of those were on your list, so the
+       login is per person and the PORTFOLIO is per agency.
+
+       These are not panel users and are deliberately a different kind
+       of record. An outsider should never appear in your Users list,
+       because that list is where you reason about who can see the
+       money. */
+    listClients: () => clients.slice(),
+    agencyClients: agencyId => clients.filter(c => c.agencyId === agencyId),
+    getClient: id => clients.find(c => c.id === id) || null,
+
+    saveClient(fields, byOwner) {
+      if (!can(byOwner, 'settings')) return { error: 'Partners only.' };
+      const name = String(fields.name || '').trim().slice(0, 120);
+      const email = String(fields.email || '').trim().slice(0, 160);
+      if (!name) return { error: 'They need a name.' };
+      if (!emailKey(email)) return { error: 'A working email address, please — it is how they sign in.' };
+      const agency = getAgency(fields.agencyId);
+      if (!agency) return { error: 'Which agency are they at?' };
+
+      let c = fields.id ? clients.find(x => x.id === fields.id) : null;
+      const clash = clients.find(x => x.id !== (c && c.id) && emailKey(x.email) === emailKey(email));
+      if (clash) return { error: `${clash.name} already signs in with that address.` };
+
+      if (!c) {
+        c = { id: 'p-' + Math.random().toString(36).slice(2, 10),
+          created: isoDate(new Date()), active: true, lastSeen: '' };
+        clients.push(c);
+      }
+      c.name = name;
+      c.email = email;
+      c.agencyId = agency.id;
+      c.title = String(fields.title || '').trim().slice(0, 80);
+      /* Who gets what. The portfolio manager wants the quote, accounts
+         wants the invoice, the property manager wants the day-of
+         update. Sending all three to one inbox is how your emails
+         start getting filtered. */
+      c.notify = {
+        quotes: fields.notify ? !!fields.notify.quotes : true,
+        invoices: fields.notify ? !!fields.notify.invoices : false,
+        updates: fields.notify ? !!fields.notify.updates : true
+      };
+      if (fields.active !== undefined) c.active = !!fields.active;
+      saveClient(c);
+      return { client: c };
+    },
+
+    /* Turning one off rather than deleting them: the quotes they
+       approved still name them, and a deleted record would leave those
+       approvals pointing at nobody. */
+    setClientActive(id, on, byOwner) {
+      if (!can(byOwner, 'settings')) return { error: 'Partners only.' };
+      const c = clients.find(x => x.id === id);
+      if (!c) return { error: 'That person is no longer listed.' };
+      c.active = !!on;
+      saveClient(c);
+      return { client: c };
+    },
+
     /* ---------- agencies and properties ----------------------------
        The address as a thing that outlives its tenants. */
     listAgencies: () => agencies.slice(),
@@ -5039,11 +5171,12 @@ const Data = (() => {
           expenses: expenses.length, trips: trips.length,
           assets: assets.length, hours: hoursLog.length,
           movements: movements.length, agencies: agencies.length,
-          properties: properties.length, users: users.length },
+          properties: properties.length, clients: clients.length,
+          users: users.length },
         jobs, customers, contractors, documents, acceptances,
         portals: portalGates, templates, alerts,
         expenses, trips, assets, hours: hoursLog, movements,
-        agencies, properties, users,
+        agencies, properties, clients, users,
         settings: alertSettings, business
       };
     },
@@ -5087,6 +5220,7 @@ const Data = (() => {
       (data.movements || []).forEach(x => put('movement', x.id, x));
       (data.agencies || []).forEach(x => put('agency', x.id, x));
       (data.properties || []).forEach(x => put('property', x.id, x));
+      (data.clients || []).forEach(x => put('client', x.id, x));
       (data.users || []).forEach(x => put('user', x.id, x));
       if (data.settings) put('settings', '', data.settings);
       if (data.business) put('business', '', data.business);
@@ -5112,13 +5246,14 @@ const Data = (() => {
          to send. */
       const RECORDS = { expenses: 'expenses', trips: 'trips', assets: 'assets',
         hours: 'hours', movements: 'movements', agencies: 'agencies',
-        properties: 'properties' };
+        properties: 'properties', clients: 'clients' };
       const missing = Object.keys(RECORDS).filter(k => !Array.isArray(data[k]));
       templates = data.templates || templates;
       expenses = data.expenses || [];
       trips = data.trips || []; assets = data.assets || []; hoursLog = data.hours || [];
       movements = data.movements || [];
       agencies = data.agencies || []; properties = data.properties || [];
+      clients = data.clients || [];
       if (data.settings) alertSettings = data.settings;
       if (data.business) business = Object.assign({}, BUSINESS_DEFAULTS, data.business);
       return { restored: data.counts || {}, by: byOwner, missing,

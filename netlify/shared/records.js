@@ -16,7 +16,7 @@ import { allKeys } from './store.js';
 
 export const KINDS = ['job', 'contractor', 'customer', 'document', 'acceptance',
   'portal', 'template', 'alert', 'expense', 'trip', 'asset', 'hours', 'user',
-  'movement', 'agency', 'property'];
+  'movement', 'agency', 'property', 'client'];
 
 export const PLURAL = {
   job: 'jobs', contractor: 'contractors', customer: 'customers',
@@ -33,14 +33,19 @@ export const PLURAL = {
      has always carried its address as a string, which works for a
      student moving out once and fails for a flat that comes back every
      twelve months with the same oven and the same key safe. */
-  agency: 'agencies', property: 'properties'
+  agency: 'agencies', property: 'properties',
+  /* A named person at a property management agency, who signs in to
+     their own portfolio. Their own kind rather than a panel user, so
+     an outsider never appears in the list where the partners reason
+     about who can see the money. */
+  client: 'clients'
 };
 
 export async function loadAll(store) {
   const out = { jobs: [], contractors: [], customers: [], documents: [],
     acceptances: [], portals: [], templates: [], alerts: [], expenses: [],
     trips: [], assets: [], hours: [], movements: [], agencies: [],
-    properties: [], users: [], settings: null, business: null };
+    properties: [], clients: [], users: [], settings: null, business: null };
 
   for (const kind of KINDS) {
     /* Both sources, unioned. The index carries what was written in the
