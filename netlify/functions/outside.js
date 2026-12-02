@@ -70,6 +70,11 @@ export default async (req) => {
       if (!who) return json({ error: 'That link is no longer valid.' }, 401);
       return json(await contractorPropose(store, who, body));
     }
+    if (action === 'contractorAnswer') {
+      const who = await contractorFromToken(store, body.token);
+      if (!who) return json({ error: 'That link is no longer valid.' }, 401);
+      return json(await contractorAnswer(store, who, body));
+    }
     if (action === 'contractorWithdraw') {
       const who = await contractorFromToken(store, body.token);
       if (!who) return json({ error: 'That link is no longer valid.' }, 401);
@@ -158,8 +163,14 @@ async function contractorView(store, c) {
       mine.push({
         po: po.no,
         service: key,
-        status: po.status || 'sent',
-        sentAt: po.sentAt || '',
+        /* The panel calls a job order waiting for an answer
+           "awaiting"; outside it is "sent", because that is what it is
+           from their side. One word each way, mapped here, so the page
+           never has to know both. */
+        status: (po.status || 'awaiting') === 'awaiting' ? 'sent' : po.status,
+        answeredAt: po.answeredAt || '',
+        reason: po.status === 'declined' ? (po.reason || '') : '',
+        sentAt: po.sentAt || po.issued || '',
         on: (j.cust && j.cust.moveDate) || '',
         address: (j.cust && j.cust.address) || '',
         customer: (j.cust && j.cust.name) || '',
@@ -261,6 +272,58 @@ function cleanLine(v) {
   return Object.keys(out).length ? out : null;
 }
 
+/* Answering a job order.
+
+   This one is NOT a proposal, and the difference is the point. A rate
+   is FlatOut's cost and only Dan may move it; whether a contractor
+   takes Saturday's work is theirs alone, and making Dan approve their
+   own answer would mean the panel showed "sent" while the cleaner had
+   already said no.
+
+   So it writes straight to the job order — but only to one of theirs,
+   and only while it is still waiting for an answer. An order already
+   accepted, declined, superseded or finished is closed: re-answering
+   it would rewrite a day that has already happened. */
+async function contractorAnswer(store, c, body) {
+  const no = String(body.po || '');
+  const yes = body.answer === 'accept';
+  if (!yes && body.answer !== 'decline') return { error: 'Accept it or decline it.' };
+
+  const jobs = await allOf(store, 'job');
+  let job = null, po = null;
+  for (const j of jobs) {
+    const found = (j && j.pos || []).find(x => x && x.no === no);
+    if (!found) continue;
+    /* Theirs is decided by the section the order belongs to, not by
+       anything in the form. */
+    const sec = (j.sections || {})[found.key];
+    if (!sec || sec.contractorId !== c.id) continue;
+    job = j; po = found; break;
+  }
+  if (!po) return { error: 'That job order is not one of yours.' };
+  if (job.status === 'cancelled') return { error: 'That job has been cancelled.' };
+  if ((po.status || 'awaiting') !== 'awaiting') {
+    return { error: 'That one has already been answered. Ring us if it needs changing.' };
+  }
+
+  const now = new Date().toISOString();
+  po.status = yes ? 'accepted' : 'declined';
+  po.answeredAt = now;
+  /* How it was answered, so the panel can tell an answer the
+     contractor gave from one Dan ticked on their behalf. */
+  po.answeredHow = 'link';
+  if (!yes) {
+    po.reason = String(body.reason || '').trim().slice(0, 300)
+      || 'No reason given';
+  }
+  job.log = Array.isArray(job.log) ? job.log : [];
+  job.log.push(`${c.name} ${yes ? 'accepted' : 'declined'} ${po.no} on their own link`
+    + (yes ? '' : ': ' + po.reason));
+  await store.setJSON('job/' + job.id, job);
+  await addToIndexSafely(store, 'job', job.id);
+  return { ok: true, status: po.status };
+}
+
 async function contractorPropose(store, c, body) {
   const sent = body.proposal || {};
   const lines = {};
@@ -291,6 +354,16 @@ async function contractorPropose(store, c, body) {
   if (d.email !== undefined) details.email = String(d.email).trim().slice(0, 160);
   if (d.bank !== undefined) details.bank = String(d.bank).trim().slice(0, 40);
   if (d.gst !== undefined) details.gst = String(d.gst).trim().slice(0, 40);
+  /* When their public liability cover runs out. A proposal like
+     everything else, because a contractor who could set this field
+     themselves could clear a warning without renewing anything. Only a
+     plain date is taken; blanking it is allowed, since a certificate
+     can genuinely lapse. */
+  if (d.insurance !== undefined) {
+    const raw = String(d.insurance).trim();
+    if (!raw) details.insurance = '';
+    else if (/^\d{4}-\d\d-\d\d$/.test(raw)) details.insurance = raw;
+  }
   if (Array.isArray(d.services)) {
     details.services = d.services.filter(k => SERVICE_KEYS.includes(k));
   }

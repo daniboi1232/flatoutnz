@@ -148,6 +148,7 @@ footer{text-align:center;padding:0 20px 36px;color:var(--muted);font-size:11px;l
   let details = {};         // contact, bank, services, areas
   let from = '';            // when they want it to start
   let note = '';
+  let declining = '';       // the job order they are giving a reason for
   let busy = false;
 
   async function api(action, body) {
@@ -234,11 +235,21 @@ footer{text-align:center;padding:0 20px 36px;color:var(--muted);font-size:11px;l
       ${data.orders.map(o => `<div class="job">
         <div class="top">
           <b>${esc(o.address)}</b>
-          <span class="pill ${o.cancelled ? 'grey' : o.left > 0 ? 'wait' : 'ok'}">${
-            o.cancelled ? 'Cancelled' : o.left > 0 ? money(o.left) + ' to come' : 'Paid'}</span>
+          <span class="pill ${o.cancelled ? 'grey' : o.status === 'declined' ? 'grey'
+            : o.status === 'sent' ? 'go' : o.left > 0 ? 'wait' : 'ok'}">${
+            o.cancelled ? 'Cancelled'
+            : o.status === 'declined' ? 'You said no'
+            : o.status === 'sent' ? 'Needs an answer'
+            : o.left > 0 ? money(o.left) + ' to come' : 'Paid'}</span>
         </div>
         <p class="tiny" style="margin:3px 0 0">${esc(SERVICE[o.service] || o.service)}
           · ${esc(plainDate(o.on))} · ${esc(o.po)}${o.customer ? ' · ' + esc(o.customer) : ''}</p>
+        ${/* Tapping the address opens it in whatever maps app they
+             have, rather than making them retype it at the kerb. */
+          o.address ? `<p class="tiny" style="margin:3px 0 0"><a
+            href="https://www.google.com/maps/search/?api=1&query=${
+              encodeURIComponent(o.address + ', Christchurch, New Zealand')}"
+            target="_blank" rel="noreferrer noopener">Open in maps</a></p>` : ''}
         <div class="lines">
           ${o.lines.map(l => `<div class="l"><span>${esc(l.name)}${
             l.qty > 1 ? ' × ' + l.qty : ''}</span><span>${money(l.amount)}</span></div>`).join('')}
@@ -248,8 +259,73 @@ footer{text-align:center;padding:0 20px 36px;color:var(--muted);font-size:11px;l
             x.method ? ' · ' + esc(x.method) : ''}</span><span>−${money(x.amount)}</span></div>`).join('')}
         </div>
         ${o.notes ? `<p class="tiny" style="margin-top:7px">${esc(o.notes)}</p>` : ''}
+        ${answerBlock(o)}
       </div>`).join('')}
     </div>`;
+  }
+
+  /* What we currently hold for their cover, said plainly.
+
+     A contractor with no certificate on file is not being accused of
+     anything — more often we simply never asked. So the line states
+     what we have and why it matters to them (we cannot send work
+     without it), rather than scolding. */
+  function insuranceLine(c) {
+    const ins = c.insurance || {};
+    const given = details.insurance !== undefined ? details.insurance : (ins.expiry || '');
+    /* Always says that a new date is checked before it takes effect,
+       rather than only once they have typed one. A line that appears
+       after the fact reads as a catch; said up front it is just how it
+       works. */
+    const checked = ' Like a price, a new date goes to Dan before it changes anything.';
+    if (!given) {
+      return `<p class="tiny" style="margin-top:5px">We do not have a date for this.
+        Jobs can still come to you, but we have to note on each one that your cover
+        was not on file.${checked}</p>`;
+    }
+    return ins.expired
+      ? `<p class="tiny" style="margin-top:5px;color:var(--warn-ink)">This ran out on
+         ${esc(plainDate(ins.expiry))}. Put the new date in and we will square it
+         away.${checked}</p>`
+      : `<p class="tiny" style="margin-top:5px">Good until
+         ${esc(plainDate(ins.expiry))}.${checked}</p>`;
+  }
+
+  /* Answering a job order.
+
+     Until now this went by text and somebody had to tick it in the
+     panel. The answer is theirs to give, so it is a button here and
+     not a proposal — but it can only be given once, because an order
+     already answered belongs to a day that has started being planned
+     around. */
+  function answerBlock(o) {
+    if (o.cancelled) return '';
+    if (o.status === 'declined') {
+      return `<p class="tiny" style="margin-top:8px;color:var(--warn-ink)">You declined
+        this${o.answeredAt ? ' on ' + esc(plainDate(o.answeredAt)) : ''}${
+        o.reason ? ' — ' + esc(o.reason) : ''}. Ring us if that has changed.</p>`;
+    }
+    if (o.status === 'accepted' || o.status === 'done') {
+      return o.answeredAt ? `<p class="tiny" style="margin-top:8px;color:var(--ok-ink)">You
+        took this on ${esc(plainDate(o.answeredAt))}.</p>` : '';
+    }
+    if (o.status !== 'sent') return '';
+    if (declining === o.po) {
+      return `<form class="answerform" data-po="${esc(o.po)}" style="margin-top:10px">
+        <label for="why-${esc(o.po)}">Why not? We will not send you this one again.</label>
+        <input type="text" id="why-${esc(o.po)}" maxlength="300"
+          placeholder="Already booked that day">
+        <div class="chips" style="margin-top:9px">
+          <button class="btn primary" type="submit">Decline it</button>
+          <button class="btn ghost" type="button" data-undecline="1">Back</button>
+        </div></form>`;
+    }
+    return `<div class="chips" style="margin-top:10px">
+      <button class="btn primary" data-accept="${esc(o.po)}">I'll take it</button>
+      <button class="btn ghost" data-decline="${esc(o.po)}">Can't do it</button>
+    </div>
+    <p class="tiny" style="margin-top:6px">Answering here saves you texting.
+      Once you take it, the day is yours.</p>`;
   }
 
   function ratesCard(c) {
@@ -348,6 +424,9 @@ footer{text-align:center;padding:0 20px 36px;color:var(--muted);font-size:11px;l
           placeholder="00-0000-0000000-00" inputmode="numeric"></div>
       <div class="field"><label for="f-gst">GST number, if you are registered</label>
         <input type="text" id="f-gst" data-f="gst" value="${esc(v('gst'))}" inputmode="numeric"></div>
+      <div class="field"><label for="f-ins">When does your public liability cover run out?</label>
+        <input type="date" id="f-ins" data-f="insurance" value="${esc(v('insurance'))}">
+        ${insuranceLine(c)}</div>
 
       <div class="field"><label>What do you do?</label>
         <div class="chips">${Object.entries(SERVICE).map(([k, n]) => `
@@ -451,6 +530,37 @@ footer{text-align:center;padding:0 20px 36px;color:var(--muted);font-size:11px;l
 
     const wd = app.querySelector('#withdraw');
     if (wd) wd.addEventListener('click', withdraw);
+
+    on('[data-accept]', 'click', e =>
+      answer(e.target.getAttribute('data-accept'), 'accept', '', e.target));
+    on('[data-decline]', 'click', e => {
+      declining = e.target.getAttribute('data-decline'); render();
+    });
+    on('[data-undecline]', 'click', () => { declining = ''; render(); });
+    on('.answerform', 'submit', e => {
+      e.preventDefault();
+      const po = e.target.getAttribute('data-po');
+      const why = (e.target.querySelector('input') || {}).value || '';
+      answer(po, 'decline', why, e.target.querySelector('button[type="submit"]'));
+    });
+  }
+
+  async function answer(po, which, reason, btn) {
+    if (busy) return;
+    busy = true;
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+    try {
+      await api('contractorAnswer', { po, answer: which, reason });
+      declining = '';
+      await load();
+      say(which === 'accept'
+        ? 'Thanks — that one is yours. We will be in touch before the day.'
+        : 'Noted. We will find someone else for that one.', 'good');
+    } catch (err) {
+      say(err.message, 'bad');
+      if (btn) { btn.disabled = false;
+        btn.textContent = which === 'accept' ? "I'll take it" : 'Decline it'; }
+    } finally { busy = false; }
   }
 
   function touch(id, field, value) {
