@@ -140,14 +140,15 @@
      SEASONAL BANNER
      TO TURN OFF: add the word  hidden  to the <div> on the next line.
      TO TURN ON:  remove it.
-     Change the dates in the text to match the season.
+     The text works itself out from the date — see /season.js. Nobody
+     needs to come back and change a month in here.
      =================================================================== -->
 <div class="season-bar" id="season-bar">
   <div class="container season-bar__inner">
     <span class="season-bar__tag">Move-out season</span>
     <span class="season-bar__text">
-      Booking now for late November. Give us two weeks and you'll get the
-      date you want.
+      Booking now for the move-out season. Give us two weeks and you'll
+      get the date you want.
     </span>
     <a class="season-bar__link" href="/quote/">Get a quote&nbsp;&rarr;</a>
   </div>
@@ -414,5 +415,6 @@
   show();
 })();
 </script>
+<script src="/season.js" defer></script>
 </body>
 </html>
