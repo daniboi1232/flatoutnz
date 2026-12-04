@@ -504,7 +504,7 @@ function forRole(all, who) {
     business: (({ name, tradingName, phone, email, address, nzbn, terms,
       termsVersion, gstRegistered, pricesIncludeGst, logo }) =>
       ({ name, tradingName, phone, email, address, nzbn, terms, termsVersion,
-         gstRegistered, pricesIncludeGst, logo }))(all.business || {})
+         gstRegistered: gstOnNow(all.business), pricesIncludeGst, logo }))(all.business || {})
   };
 }
 function Deno_env(k) {
@@ -745,3 +745,9 @@ function json(obj, status = 200) {
    already covers /panel/* covers the data API too — one rule, nothing
    to forget. The check inside this file stays as a second lock. */
 export const config = { path: '/panel/api/data' };
+
+/* GST from its start date, worked out in New Zealand time. Mirrors
+   gstOnNow() in panel/data.js: the stored tick, and today on or after
+   "Registered from" when one is set. */
+const gstOnNow = b => !!(b && b.gstRegistered) && (!b.gstRegisteredFrom ||
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland' }).format(new Date()) >= b.gstRegisteredFrom);

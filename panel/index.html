@@ -3173,15 +3173,15 @@ function vSettings() {
     <div class="hrule"></div>
 
     <div class="card-head" style="margin-top:4px"><h3 style="font-size:1rem">GST</h3>
-      <span class="eyebrow">${b.gstRegistered ? 'Registered' : 'Not registered'}</span></div>
+      <span class="eyebrow">${b.gstRegistered ? 'Registered' : b.gstTicked && b.gstRegisteredFrom ? 'Starts ' + esc(b.gstRegisteredFrom) : 'Not registered'}</span></div>
     <div class="options" style="margin-top:10px">
-      <label class="option"><input type="checkbox" name="gstRegistered" ${b.gstRegistered ? 'checked' : ''}><span>FlatOut NZ is registered for GST</span></label>
+      <label class="option"><input type="checkbox" name="gstRegistered" ${b.gstTicked ? 'checked' : ''}><span>FlatOut NZ is registered for GST</span></label>
     </div>
     <div class="form-grid" style="margin-top:12px">
       <div class="field"><label for="se-gst">GST number</label><input class="input" id="se-gst" name="gstNumber" value="${esc(b.gstNumber)}" placeholder="123-456-789"></div>
       <div class="field"><label for="se-gstfrom">Registered from</label><input class="input" id="se-gstfrom" name="gstRegisteredFrom" type="date" value="${esc(b.gstRegisteredFrom || '')}"></div>
     </div>
-    <p class="small muted">Leave this off until you actually register. You must register once turnover passes $60,000 in any twelve months. Turning it on adds the GST lines, the number and the words "Tax Invoice"; leaving it off keeps every document saying plainly that no GST is charged.</p>
+    <p class="small muted">With the box ticked and a "Registered from" date set, GST starts by itself on that date: documents made before it charge none, documents made on or after it add GST. Leave this off until you actually register. You must register once turnover passes $60,000 in any twelve months. Turning it on adds the GST lines, the number and the words "Tax Invoice"; leaving it off keeps every document saying plainly that no GST is charged.</p>
 
     <div class="field" style="margin-top:14px"><span class="flabel">What your rate-card prices mean</span>
       <div class="options">
@@ -3190,7 +3190,7 @@ function vSettings() {
         <label class="option" for="se-exc"><input type="radio" name="pricesIncludeGst" value="exc" id="se-exc" ${b.pricesIncludeGst ? '' : 'checked'}>
           <span><b>GST is added on top</b><br><span class="small muted">Customers pay 15% more. You keep what you kept before.</span></span></label>
       </div></div>
-    ${b.gstRegistered ? (() => {
+    ${b.gstTicked ? (() => {
       const demo = 500;
       const inc = { gst: Math.round(demo - demo / 1.15), pays: demo };
       const exc = { gst: Math.round(demo * 0.15), pays: Math.round(demo * 1.15) };

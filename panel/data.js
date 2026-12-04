@@ -426,6 +426,23 @@ const Data = (() => {
   };
   let business = Object.assign({}, BUSINESS_DEFAULTS);
 
+  /* GST from a date, not from a day someone remembers. The tick in
+     Settings says "we are registered"; "Registered from" says when
+     that starts. Until that date arrives nothing changes: documents
+     keep saying no GST is charged. From it, every new document adds
+     GST without anyone touching Settings on New Year's Day.
+
+     `business.gstRegistered` stays the stored tick. Everything that
+     prices or prints asks gstOnNow(); the Settings form shows the tick
+     (gstTicked) so saving it never writes the date's answer back over
+     what was chosen. Jobs already quoted keep their locked prices. */
+  const todayNZ = () => new Intl.DateTimeFormat('en-CA',
+    { timeZone: 'Pacific/Auckland' }).format(new Date());
+  const gstOnNow = () => !!business.gstRegistered &&
+    (!business.gstRegisteredFrom || todayNZ() >= business.gstRegisteredFrom);
+  const effectiveBusiness = () => Object.assign(JSON.parse(JSON.stringify(business)),
+    { gstRegistered: gstOnNow(), gstTicked: !!business.gstRegistered });
+
   const getContractor = id => contractors.find(c => c.id === id) || null;
   const getCustomer = id => customers.find(c => c.id === id) || null;
   const contractorsCovering = key => contractors.filter(c => c.services.includes(key));
@@ -811,7 +828,7 @@ const Data = (() => {
        pays. So GST is added here, once, and nothing else has to know
        about it. On GST-inclusive prices the figure is already gross and
        is returned untouched. */
-    return business.gstRegistered && !business.pricesIncludeGst
+    return gstOnNow() && !business.pricesIncludeGst
       ? Math.round(net * (1 + business.gstRate))
       : net;
   };
@@ -823,7 +840,7 @@ const Data = (() => {
      a period total that rounds every job first drifts away from the
      sum of the invoices — which is the one number a return must match.
      Formatting rounds at the point of display instead. */
-  const gstWithin = gross => business.gstRegistered
+  const gstWithin = gross => gstOnNow()
     ? gross - (gross / (1 + business.gstRate)) : 0;
   const exGst = gross => gross - gstWithin(gross);
 
@@ -1445,7 +1462,7 @@ const Data = (() => {
       issuedByTitle: TITLES[byOwner] || '',
       issuedVerb: type === 'invoice' || type === 'receipt' ? 'Issued by' : 'Prepared by',
       termsVersion: business.termsVersion,
-      business: JSON.parse(JSON.stringify(business)),
+      business: effectiveBusiness(),
       customer: {
         name: job.cust.name,
         surname: nameParts.length > 1 ? nameParts[nameParts.length - 1] : nameParts[0],
@@ -2452,13 +2469,13 @@ const Data = (() => {
     },
 
     /* ---- the business details that go on every document ---------- */
-    getBusiness: () => JSON.parse(JSON.stringify(business)),
+    getBusiness: effectiveBusiness,
     saveBusinessDetails(fields, byOwner) {
       business = Object.assign({}, business, fields,
         { bank: Object.assign({}, business.bank, fields.bank || {}) });
       business.gstRate = Number(business.gstRate) || 0.15;
       saveBusiness();
-      return { business: JSON.parse(JSON.stringify(business)), by: byOwner };
+      return { business: effectiveBusiness(), by: byOwner };
     },
     bankReady: () => !!(business.bank.accountName && business.bank.accountNumber),
 
