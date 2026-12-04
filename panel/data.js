@@ -3844,6 +3844,38 @@ const Data = (() => {
       return !!(u && u.codeHash && u.codeSalt);
     },
 
+    /* A read-only key for a reader login, for scheduled tasks that
+       cannot type a code. Shown once, stored only as a SHA-256 hash.
+       Issuing a new one replaces the old one at once; so does
+       revoking. The server refuses a key unless its login is an
+       active reader, so changing the role also ends it. */
+    async issueKey(id, byOwner) {
+      if (!can(byOwner, 'settings')) return { error: 'Only a partner can issue a key.' };
+      const u = users.find(x => x.id === id);
+      if (!u) return { error: 'No such login.' };
+      if (u.role !== 'reader') return { error: 'Keys are only for read-only logins.' };
+      const key = Session.newReadKey(u.id);
+      u.keyHash = await Session.hashKey(key.split('.')[2]);
+      u.keySetAt = new Date().toISOString();
+      u.keySetBy = byOwner;
+      queueSave('user', u.id, u);
+      return { user: u, key };
+    },
+
+    revokeKey(id, byOwner) {
+      if (!can(byOwner, 'settings')) return { error: 'Only a partner can revoke a key.' };
+      const u = users.find(x => x.id === id);
+      if (!u) return { error: 'No such login.' };
+      delete u.keyHash; delete u.keySetAt; delete u.keySetBy;
+      queueSave('user', u.id, u);
+      return { ok: true };
+    },
+
+    hasKey: id => {
+      const u = users.find(x => x.id === id);
+      return !!(u && u.keyHash);
+    },
+
     addUser(name, role, byOwner) {
       const n = String(name || '').trim().slice(0, 60);
       if (!n) return { error: 'Give them a name.' };

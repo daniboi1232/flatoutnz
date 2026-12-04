@@ -3072,6 +3072,15 @@ function loginsCard() {
             <button class="linkbtn" data-act="hideCode">Done</button>
           </div>` : `
           <button class="btn sm ghost" data-act="issueCode" data-u="${u.id}">${hasCode ? 'Reset code' : 'Give them a code'}</button>`}
+        ${u.role === 'reader' ? (ui.shownKey && ui.shownKey.id === u.id ? `
+          <div class="codeshow">
+            <span class="small muted">Read-only key, shown once. Paste it into the Claude environment's network secret, nowhere else.</span>
+            <b style="word-break:break-all;font-size:12px">${esc(ui.shownKey.key)}</b>
+            <button class="linkbtn" data-act="copyCode" data-c="${esc(ui.shownKey.key)}">Copy</button>
+            <button class="linkbtn" data-act="hideKey">Done</button>
+          </div>` : `
+          <button class="btn sm ghost" data-act="issueKey" data-u="${u.id}">${Data.hasKey(u.id) ? 'Replace key' : 'Give it a read-only key'}</button>
+          ${Data.hasKey(u.id) ? `<button class="linkbtn danger" data-act="revokeKey" data-u="${u.id}">Revoke key</button>` : ''}`) : ''}
         ${partner ? '<span class="pill p-grey">Fixed</span>' : `
           <select class="select inline" data-act="setRole" data-u="${u.id}" aria-label="Role for ${esc(u.name)}">
             ${Object.entries(R).map(([k, r]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}
@@ -4287,6 +4296,18 @@ document.addEventListener('click', async e => {
       });
       break; }
     case 'hideCode': ui.shownCode = null; render(); break;
+    case 'issueKey': {
+      Data.issueKey(d.u, owner()).then(r => {
+        if (r.error) { toast(r.error); return; }
+        ui.shownKey = { id: d.u, key: r.key };
+        render();
+      });
+      break; }
+    case 'hideKey': ui.shownKey = null; render(); break;
+    case 'revokeKey': {
+      const r = Data.revokeKey(d.u, owner());
+      toast(r.error || 'Key revoked. Anything using it stops working now.');
+      render(); break; }
     case 'copyCode': copy(d.c, 'Code copied. It will not be shown again.'); break;
 
     case 'showUser': ui.addUser = true; render(); break;

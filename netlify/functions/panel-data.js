@@ -33,7 +33,7 @@
 
 import { getStore } from '@netlify/blobs';
 import { readSession, readCookie, SESSION_COOKIE, audOf, AUD_PANEL,
-  b64url } from '../shared/session.js';
+  b64url, parseReadKey, checkKey } from '../shared/session.js';
 import { addToIndex, removeFromIndex, allKeys } from '../shared/store.js';
 /* One reader for the whole store, shared with the nightly snapshot so
    the two can never drift apart. */
@@ -146,6 +146,27 @@ async function checkAuth(req) {
   if (!secret || secret.length < 24) {
     return json({ error: 'The panel is not configured. Set PANEL_SECRET in Netlify and redeploy.' }, 503);
   }
+  /* ---- a read-only key, for scheduled tasks --------------------
+     Checked before the cookie. Only a GET is accepted, the key must
+     belong to a login that is still active and still a reader, and
+     the role handed back is 'reader' no matter what — so the POST
+     branch refuses it even if every other check were wrong. A key
+     that is present but bad is refused outright rather than falling
+     through to the cookie, so a typo cannot ride on someone's
+     browser session. */
+  const authz = req.headers.get('authorization') || '';
+  if (/^Bearer\s/i.test(authz)) {
+    const parts = parseReadKey(authz);
+    if (!parts || req.method !== 'GET') return json({ error: 'Bad key.' }, 401);
+    const kstore = getStore({ name: STORE, consistency: 'strong' });
+    const user = await kstore.get('user/' + parts.uid, { type: 'json' }).catch(() => null);
+    const good = user && user.active !== false && user.role === 'reader' &&
+      await checkKey(parts.secret, user.keyHash);
+    if (!good) return json({ error: 'Bad key.' }, 401);
+    await touchLastSeen(kstore, user).catch(() => {});
+    return { uid: user.id, name: user.name, role: 'reader', viaKey: true };
+  }
+
   const token = readCookie(req.headers.get('cookie') || '', SESSION_COOKIE);
   const session = token && await readSession(token, secret);
   if (!session) {

@@ -35,6 +35,18 @@ export default async (request, context) => {
     );
   }
 
+  /* A read-only key (scheduled tasks) carries no cookie. The edge
+     lets it reach the data API only — a GET, and nothing else under
+     /panel/ — and panel-data.js does the real check against the
+     stored login on every request. Nothing is served on the strength
+     of the header alone: the API refuses a bad key with 401. */
+  const reqUrl = new URL(request.url);
+  if (request.method === 'GET' && reqUrl.pathname === '/panel/api/data' &&
+      /^Bearer\s+fo_read\./.test(request.headers.get('authorization') || '')) {
+    const response = await context.next();
+    return new Response(response.body, { status: response.status, headers: withGuards(response.headers) });
+  }
+
   const token = readCookie(request.headers.get('cookie'), SESSION_COOKIE);
   const session = await readSession(token, secret);
 
