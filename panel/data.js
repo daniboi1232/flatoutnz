@@ -422,8 +422,18 @@ const Data = (() => {
        deciding this is the quiet 13% pay cut. */
     pricesIncludeGst: true,
     gstRegisteredFrom: '',
-    gstFilingBasis: '2-monthly'
+    gstFilingBasis: '2-monthly',
+    /* The business's bank accounts, when there is more than one. Empty
+       means one account and the single bank figure below. The first
+       one is where customers pay in and contractors are paid from. */
+    accounts: [],
+    accountBalances: {}
   };
+  /* The set FlatOut opened in December 2026. Offered as the starting
+     list; names can be changed in Settings later. */
+  const DEFAULT_ACCOUNTS = [
+    { id: 'main', name: 'Main' }, { id: 'customer', name: 'Customer money' },
+    { id: 'gst', name: 'GST' }, { id: 'tax', name: 'Tax' }, { id: 'savings', name: 'Savings' }];
   let business = Object.assign({}, BUSINESS_DEFAULTS);
   /* Quote-form submissions posted in by the form's Apps Script. */
   let enquiries = [];
@@ -2519,6 +2529,79 @@ const Data = (() => {
     },
     clearBankActual() { delete business.bankActual; saveBusiness(); return { ok: true }; },
 
+    /* ---- separate bank accounts -----------------------------------
+       The panel tracks money in and out of the business as a whole.
+       With several accounts, customers pay into the first (Main) and
+       contractors and expenses go out of it, so every other account
+       only changes through transfers recorded here. That makes each
+       account's expected balance knowable: the others are their
+       transfers, and Main is the business total less the others —
+       the same way the accounts workbook works it out. */
+    DEFAULT_ACCOUNTS,
+    listAccounts: () => (business.accounts || []).slice(),
+    setUpAccounts(byOwner) {
+      if (!can(byOwner, 'settings')) return { error: 'Only a partner can change the accounts.' };
+      if ((business.accounts || []).length) return { error: 'Accounts are already set up.' };
+      business.accounts = DEFAULT_ACCOUNTS.map(a => Object.assign({}, a));
+      saveBusiness();
+      return { accounts: business.accounts };
+    },
+    renameAccount(id, name, byOwner) {
+      if (!can(byOwner, 'settings')) return { error: 'Only a partner can change the accounts.' };
+      const a = (business.accounts || []).find(x => x.id === id);
+      const n = String(name || '').trim().slice(0, 40);
+      if (!a || !n) return { error: 'Give it a name.' };
+      a.name = n; saveBusiness();
+      return { account: a };
+    },
+
+    /* What each account should hold, from transfers alone (plus Main
+       taking the rest), next to what the bank last said. */
+    accountsPosition() {
+      const accts = business.accounts || [];
+      if (!accts.length) return null;
+      const total = this.expectedBalance().expected;
+      const net = Object.fromEntries(accts.map(a => [a.id, 0]));
+      movements.filter(m => m.kind === 'transfer').forEach(m => {
+        if (m.from in net) net[m.from] -= m.amount;
+        if (m.to in net) net[m.to] += m.amount;
+      });
+      const mainId = accts[0].id;
+      const others = accts.slice(1).reduce((t, a) => t + net[a.id], 0);
+      const bal = business.accountBalances || {};
+      const rows = accts.map(a => {
+        const expected = Math.round((a.id === mainId ? total - others : net[a.id]) * 100) / 100;
+        const actual = bal[a.id] || null;
+        return { id: a.id, name: a.name, expected, actual,
+          diff: actual ? Math.round((actual.amount - expected) * 100) / 100 : null };
+      });
+      return { rows, total };
+    },
+
+    /* What the bank says, account by account. The single total the
+       rest of the panel (and the morning accounts sync) compares
+       against is kept as the sum, so nothing that reads it changes. */
+    setAccountBalances(amounts, onISO, byOwner) {
+      const accts = business.accounts || [];
+      if (!accts.length) return { error: 'Set up your bank accounts first.' };
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(onISO || '')) ? onISO : isoDate(today());
+      const next = Object.assign({}, business.accountBalances || {});
+      for (const a of accts) {
+        const raw = amounts[a.id];
+        if (raw === '' || raw == null) continue;
+        const n = Number(raw);
+        if (!isFinite(n)) return { error: 'Check the figure for ' + a.name + '.' };
+        next[a.id] = { amount: Math.round(n * 100) / 100, on: date, by: byOwner };
+      }
+      const missing = accts.filter(a => !next[a.id]).map(a => a.name);
+      if (missing.length) return { error: 'Add a figure for ' + missing.join(', ') + ' (0 is fine).' };
+      business.accountBalances = next;
+      const sum = accts.reduce((t, a) => t + next[a.id].amount, 0);
+      business.bankActual = { amount: Math.round(sum * 100) / 100, on: date, by: byOwner };
+      saveBusiness();
+      return { bankActual: business.bankActual, balances: next };
+    },
+
     /* ---- the customer accepting a quote ---------------------------
        Called from the panel when they ring, and by the public function
        when they tap the button. Either way it is recorded against the
@@ -4537,7 +4620,12 @@ const Data = (() => {
       reimburse: { label: 'Paid a partner back', dir: -1, needsWho: true,
         note: 'Settling up for something they paid for themselves. Not a drawing — it is their own money coming back.' },
       fee:     { label: 'Bank fee or charge', dir: -1, needsWho: false,
-        note: 'What the account does on its own. Nobody enters these until the balance will not line up.' }
+        note: 'What the account does on its own. Nobody enters these until the balance will not line up.' },
+      /* Moving money between the business's own accounts — Main to
+         Tax, say. Changes nothing about the total, which is why its
+         direction is 0; it only changes which account holds what. */
+      transfer: { label: 'Between our own accounts', dir: 0, needsWho: false, needsAccounts: true,
+        note: 'Moving money from one of the business’s accounts to another. The total stays the same.' }
     },
 
     listMovements(fromISO, toISO) {
@@ -4564,11 +4652,19 @@ const Data = (() => {
       if (kind.needsWho && !OWNERS.includes(who)) {
         return { error: 'Say which of you it was.' };
       }
+      let from = '', to = '';
+      if (kind.needsAccounts) {
+        const ids = (business.accounts || []).map(a => a.id);
+        if (ids.length < 2) return { error: 'Set up your bank accounts first (on this card).' };
+        from = String(fields.from || ''); to = String(fields.to || '');
+        if (!ids.includes(from) || !ids.includes(to)) return { error: 'Pick both accounts.' };
+        if (from === to) return { error: 'Pick two different accounts.' };
+      }
 
       const existing = fields.id ? movements.find(m => m.id === fields.id) : null;
       const m = existing || { id: 'M-' + rid(), createdAt: new Date().toISOString() };
       Object.assign(m, { kind: fields.kind, amount, date,
-        who: kind.needsWho ? who : '',
+        who: kind.needsWho ? who : '', from, to,
         note: String(fields.note || '').trim().slice(0, 200), by: byOwner });
       if (!existing) movements.push(m);
       movements.sort((a, b) => String(b.date).localeCompare(String(a.date)));

@@ -2335,6 +2335,8 @@ function movementsCard() {
   const b = Data.getBusiness();
   const actual = b.bankActual;
   const diff = actual ? Math.round((actual.amount - e.expected) * 100) / 100 : null;
+  const acc = Data.accountsPosition();
+  const accName = id => ((acc && acc.rows.find(r => r.id === id)) || { name: id }).name;
   const list = Data.listMovements();
   const owed = Data.partnerBalances();
   const kind = ui.moveKind && K[ui.moveKind] ? ui.moveKind : 'drawing';
@@ -2353,6 +2355,14 @@ function movementsCard() {
       <tr class="total"><td>Should be in the account</td><td class="num">${money(e.expected)}</td></tr>
     </tbody></table></div>
 
+  ${acc ? `<div class="tablewrap" style="margin-top:12px"><table>
+    <thead><tr><th>Account</th><th class="num">Should hold</th><th class="num">Bank says</th><th class="num">Difference</th></tr></thead>
+    <tbody>${acc.rows.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${money(r.expected)}</td>
+      <td class="num">${r.actual ? money(r.actual.amount) + `<br><span class="small muted">${fdOr(r.actual.on)}</span>` : '<span class="muted">—</span>'}</td>
+      <td class="num">${r.diff === null ? '' : r.diff === 0 ? '<span style="color:var(--teal)">Matches</span>' : `<b style="color:var(--red)">${r.diff < 0 ? '−' : '+'}${money(Math.abs(r.diff))}</b>`}</td></tr>`).join('')}</tbody></table></div>
+    <p class="small muted" style="margin-top:6px">Customers pay into ${esc(acc.rows[0].name)} and contractors are paid from it, so the other accounts only change through transfers recorded below. A difference on one of them is usually a transfer that has not been recorded.</p>`
+  : `<p class="small muted" style="margin-top:8px">More than one bank account? <button class="linkbtn" data-act="setUpAccounts">Set up separate accounts</button> (Main, Customer money, GST, Tax, Savings) and the panel will track each one.</p>`}
+
   ${actual ? `<p class="small" style="margin-top:10px">${diff === 0
     ? `<b style="color:var(--teal)">Matches the bank</b> as at ${fdOr(actual.on)}.`
     : `<b style="color:var(--red)">${money(Math.abs(diff))} ${diff < 0 ? 'missing' : 'more than expected'}.</b>
@@ -2363,7 +2373,18 @@ function movementsCard() {
     <button class="linkbtn" data-act="showActual">Update</button></p>`
     : `<p class="small muted" style="margin-top:10px">Put in what your bank actually says — every business account added together — and the panel will tell you if it has drifted. <button class="linkbtn" data-act="showActual">Enter the bank balance</button></p>`}
 
-  ${ui.showActual ? `<div class="formbox" style="margin-top:10px">
+  ${ui.showActual && acc ? `<div class="formbox" style="margin-top:10px">
+    <div class="form-grid">
+      ${acc.rows.map(r => `<div class="field"><label for="bank-acc-${esc(r.id)}">${esc(r.name)}</label>
+        <input class="input" id="bank-acc-${esc(r.id)}" type="number" step="0.01" value="${r.actual ? r.actual.amount : ''}" placeholder="0.00"></div>`).join('')}
+      <div class="field"><label for="bank-on">As at</label>
+        <input class="input" id="bank-on" type="date" value="${esc((actual && actual.on) || Data.isoDate(Data.today()))}"></div>
+    </div>
+    <p class="small muted" style="margin-top:4px">What each account shows in the ASB app. The total is worked out for you.</p>
+    <div class="chips" style="margin-top:10px">
+      <button class="btn sm" data-act="saveActual">Save</button>
+      <button class="btn sm ghost" data-act="hideActual">Cancel</button></div>
+  </div>` : ui.showActual ? `<div class="formbox" style="margin-top:10px">
     <div class="form-grid">
       <div class="field"><label for="bank-actual">What the bank says, all accounts added up</label>
         <input class="input" id="bank-actual" type="number" step="0.01"
@@ -2405,6 +2426,10 @@ function movementsCard() {
       <div class="field"><label for="m-date">Date</label>
         <input class="input" id="m-date" type="date" value="${
           esc((ui.moveKeep && ui.moveKeep.date) || Data.isoDate(Data.today()))}"></div>
+      ${K[kind].needsAccounts && acc ? `<div class="field"><label for="m-from">From</label>
+        <select class="select" id="m-from">${acc.rows.map((r, i) => `<option value="${esc(r.id)}"${i === 0 ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="m-to">To</label>
+        <select class="select" id="m-to">${acc.rows.map((r, i) => `<option value="${esc(r.id)}"${i === 1 ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>` : ''}
       ${K[kind].needsWho ? `<div class="field"><label for="m-who">Which of you</label>
         <select class="select" id="m-who">
           ${Data.OWNERS.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
@@ -2424,8 +2449,8 @@ function movementsCard() {
     <tbody>${list.map(m => `<tr>
       <td>${fdOr(m.date)}</td>
       <td>${esc(K[m.kind] ? K[m.kind].label : m.kind)}${m.note ? `<br><span class="small muted">${esc(m.note)}</span>` : ''}</td>
-      <td>${m.who ? esc(m.who) : '<span class="muted">—</span>'}</td>
-      <td class="num">${(K[m.kind] || {}).dir === 1 ? '+' : '−'}${money(m.amount)}</td>
+      <td>${m.kind === 'transfer' ? `${esc(accName(m.from))} → ${esc(accName(m.to))}` : m.who ? esc(m.who) : '<span class="muted">—</span>'}</td>
+      <td class="num">${m.kind === 'transfer' ? '' : (K[m.kind] || {}).dir === 1 ? '+' : '−'}${money(m.amount)}</td>
       <td class="num"><button class="linkbtn" data-act="delMove" data-m="${esc(m.id)}">Remove</button></td>
     </tr>`).join('')}</tbody></table></div>`
     : '<p class="small muted" style="margin-top:12px">Nothing recorded yet. A drawing, a transfer out to buy something, or a bank fee all belong here.</p>'}
@@ -4380,7 +4405,7 @@ document.addEventListener('click', async e => {
     case 'saveMove': {
       const r = Data.saveMovement({
         kind: val('m-kind'), amount: val('m-amt'), date: val('m-date'),
-        who: val('m-who'), note: val('m-note')
+        who: val('m-who'), note: val('m-note'), from: val('m-from'), to: val('m-to')
       }, owner());
       if (r.error) { toast(r.error); break; }
       toast('Recorded.');
@@ -4391,8 +4416,16 @@ document.addEventListener('click', async e => {
       render(); break; }
     case 'showActual': ui.showActual = true; render(); focus('bank-actual'); break;
     case 'hideActual': ui.showActual = false; render(); break;
+    case 'setUpAccounts': {
+      const r = Data.setUpAccounts(owner());
+      toast(r.error || 'Accounts set up. Enter what each one shows in the bank.');
+      if (!r.error) ui.showActual = true;
+      render(); break; }
     case 'saveActual': {
-      const r = Data.setBankActual(val('bank-actual'), val('bank-on'), owner());
+      const accts = Data.listAccounts();
+      const r = accts.length
+        ? Data.setAccountBalances(Object.fromEntries(accts.map(a => [a.id, val('bank-acc-' + a.id)])), val('bank-on'), owner())
+        : Data.setBankActual(val('bank-actual'), val('bank-on'), owner());
       if (r.error) { toast(r.error); break; }
       ui.showActual = false;
       const e = Data.expectedBalance();
