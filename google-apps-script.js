@@ -52,6 +52,31 @@ var OWNER_EMAIL = 'admin@flatoutnz.co.nz';
 // written — the submission is never lost because an email bounced.
 // ---------------------------------------------------------------------
 
+/* Copy the row into the Employees Panel's "New enquiries" list.
+   Best-effort, like the emails: the row is already in the sheet, so a
+   failure here must never fail the customer's submission.
+   Needs the script property PANEL_ENQUIRY_KEY (Project Settings >
+   Script properties) set to the same value as ENQUIRY_SECRET in
+   Netlify. With no key set it does nothing. */
+function sendToPanel(kind, row, reference) {
+  try {
+    var key = PropertiesService.getScriptProperties().getProperty('PANEL_ENQUIRY_KEY');
+    if (!key || !reference) return;
+    var cells = row.map(function (c) {
+      return c instanceof Date
+        ? Utilities.formatDate(c, 'Pacific/Auckland', 'yyyy-MM-dd HH:mm:ss')
+        : String(c == null ? '' : c);
+    });
+    UrlFetchApp.fetch('https://flatoutnz.co.nz/api/enquiry', {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { 'x-flatout-key': key },
+      payload: JSON.stringify({ kind: kind, ref: String(reference), row: cells }),
+      muteHttpExceptions: true
+    });
+  } catch (err) {}
+}
+
 function doPost(e) {
   try {
     var data;
@@ -84,7 +109,7 @@ function doPost(e) {
       throw new Error('Sheet tab "' + SHEET_NAME + '" was not found.');
     }
 
-    sheet.appendRow([
+    var row = [
       new Date(),                          // A  Timestamp
       data.email || '',                    // B  Email address
       data.fullName || '',                 // C  Full Name
@@ -104,7 +129,9 @@ function doPost(e) {
       data.reference || '',                // Q  Reference
       data.termsVersion || '',             // R  Terms version
       data.consentedAt || ''               // S  Consented at
-    ]);
+    ];
+    sheet.appendRow(row);
+    sendToPanel('tenant', row, data.reference);
 
     // Emails are best-effort. The row is already saved, so a send
     // failure must never turn into a failed submission.
@@ -146,7 +173,7 @@ function handleLandlord(data, services) {
     throw new Error('Sheet tab "' + LANDLORD_SHEET_NAME + '" was not found.');
   }
 
-  sheet.appendRow([
+  var row = [
     new Date(),                        // A  Timestamp
     data.email || '',                  // B  Email address
     data.fullName || '',               // C  Full Name / Company Name
@@ -166,7 +193,9 @@ function handleLandlord(data, services) {
     data.reference || '',              // Q  Reference
     data.termsVersion || '',           // R  Terms version
     data.consentedAt || ''             // S  Consented at
-  ]);
+  ];
+  sheet.appendRow(row);
+  sendToPanel('landlord', row, data.reference);
 
   if (NOTIFY_OWNER) {
     try {

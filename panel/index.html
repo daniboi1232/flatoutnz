@@ -670,6 +670,16 @@ function vHome() {
       : '<p class="muted">Nothing overdue, nothing waiting on you. Good spot to be in.</p>'}
   </section>
 
+  ${(() => { const enq = Data.listEnquiries(); return enq.length ? `<section class="card"><div class="card-head"><h3>New enquiries</h3><span class="eyebrow">${enq.length} from the quote form</span></div>
+    <div class="rows">${enq.map(e => { const r = e.row || []; const land = e.kind === 'landlord';
+      const name = r[2] || 'No name', when = land ? (r[8] || r[7] || '') : (r[5] || ''), where = land ? (r[6] || '') : (r[6] || ''), what = land ? (r[10] || '') : (r[9] || '');
+      return `<div class="row"><div class="main"><b>${esc(name)}</b> ${land ? '<span class="pill p-navy">Landlord</span>' : ''} <span class="muted small">${esc(e.id)}</span><br>
+        <span class="small muted">${esc([where, when ? 'by ' + when : '', what].filter(Boolean).join(' · '))}</span><br>
+        <span class="small muted">Came in ${fdWhen(e.receivedAt)}</span></div>
+        <button class="btn sm" data-act="enqStart" data-id="${esc(e.id)}">Start job</button>
+        <button class="linkbtn" data-act="enqDismiss" data-id="${esc(e.id)}">Dismiss</button></div>`; }).join('')}</div>
+    <p class="small muted" style="margin-top:10px">Straight from the quote form. One drops off this list once a job has its reference.</p></section>` : ''; })()}
+
   <div class="grid2">
     <section class="card"><div class="card-head"><h3>Start a job</h3><span class="eyebrow">From a quote request</span></div>
       <p class="muted small">Paste the row straight out of the quote sheet and it fills in the details for you to check.</p>
@@ -4296,6 +4306,24 @@ document.addEventListener('click', async e => {
       });
       break; }
     case 'hideCode': ui.shownCode = null; render(); break;
+    case 'enqStart': {
+      const r = Data.enquiryAsPaste(d.id);
+      if (r.error) { toast(r.error); break; }
+      ui.paste.kind = r.kind;
+      ui.paste.parsed = r.parsed;
+      const dup = Data.findPossibleDuplicate(r.parsed);
+      ui.paste.dup = dup;
+      ui.paste.dupOn = dup
+        ? (dup.cust.ref && dup.cust.ref === r.parsed.ref ? 'quote reference'
+          : 'same person and the same move-out date')
+        : null;
+      ui.paste.match = Data.findCustomerByContact(r.parsed.phone, r.parsed.email);
+      ui.paste.useMatch = true;
+      go('walk'); break; }
+    case 'enqDismiss': {
+      const r = Data.dismissEnquiry(d.id, owner());
+      toast(r.error || 'Dismissed. It stays in the Google Sheet.');
+      render(); break; }
     case 'issueKey': {
       Data.issueKey(d.u, owner()).then(r => {
         if (r.error) { toast(r.error); return; }

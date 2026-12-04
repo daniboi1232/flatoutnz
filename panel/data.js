@@ -425,6 +425,8 @@ const Data = (() => {
     gstFilingBasis: '2-monthly'
   };
   let business = Object.assign({}, BUSINESS_DEFAULTS);
+  /* Quote-form submissions posted in by the form's Apps Script. */
+  let enquiries = [];
 
   /* GST from a date, not from a day someone remembers. The tick in
      Settings says "we are registered"; "Registered from" says when
@@ -1769,6 +1771,7 @@ const Data = (() => {
       customers = (d.customers || []).sort((a, b) => a.name.localeCompare(b.name));
       documents = (d.documents || []).sort((a, b) => String(b.issuedAt).localeCompare(String(a.issuedAt)));
       acceptances = d.acceptances || [];
+      enquiries = d.enquiries || [];
       portalGates = d.portals || [];
       jobs = (d.jobs || []).map(migrateJob)
         .sort((a, b) => String(b.id).localeCompare(String(a.id)));
@@ -1800,10 +1803,30 @@ const Data = (() => {
     },
 
     /* ---- enquiries ------------------------------------------------
-       Typed in by hand for now. The Google Sheet feed is Stage 3; when
-       it arrives, only this function changes. */
-    listEnquiries: () => [],
-    getEnquiry: () => null,
+       Posted in by the quote form's Apps Script as the sheet row it
+       wrote. One drops off the list once a job carries its reference
+       or someone dismisses it. Turning one into a job goes through the
+       same reader as pasting a row, so there is one parser, not two. */
+    listEnquiries: () => {
+      const refs = new Set(jobs.map(j => j.cust && j.cust.ref).filter(Boolean));
+      return enquiries
+        .filter(e => e && !e.dismissed && !refs.has(e.id))
+        .sort((a, b) => String(b.receivedAt).localeCompare(String(a.receivedAt)));
+    },
+    getEnquiry: id => enquiries.find(e => e.id === id) || null,
+    enquiryAsPaste(id) {
+      const e = enquiries.find(x => x.id === id);
+      if (!e) return { error: 'That enquiry is no longer here.' };
+      const parsed = parseSheetRow(e.row.join('\t'), e.kind);
+      return parsed.error ? parsed : { parsed, kind: e.kind };
+    },
+    dismissEnquiry(id, byOwner) {
+      const e = enquiries.find(x => x.id === id);
+      if (!e) return { error: 'That enquiry is no longer here.' };
+      e.dismissed = true; e.dismissedBy = byOwner; e.dismissedAt = new Date().toISOString();
+      queueSave('enquiry', e.id, e);
+      return { ok: true };
+    },
     bookVisit() { return null; },
 
     /* ---- customers ----------------------------------------------- */
@@ -2082,6 +2105,7 @@ const Data = (() => {
       const accBefore = acceptances.length;
       jobs = fresh;
       acceptances = d.acceptances || [];
+      enquiries = d.enquiries || [];
       portalGates = d.portals || [];
       const newlyAccepted = acceptances.length > accBefore;
       contractors = d.contractors || contractors;

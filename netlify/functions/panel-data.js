@@ -305,7 +305,8 @@ function writeRefusedFor(body, who) {
   const kindOf = b => b.action === 'putMany'
     ? [...new Set((b.items || []).map(i => i.kind))]
     : [b.kind];
-  const allowed = ['job', 'customer', 'portal', 'alert'];
+  /* enquiry: staff turn enquiries into jobs and dismiss the junk. */
+  const allowed = ['job', 'customer', 'portal', 'alert', 'enquiry'];
   if (body.action === 'seed') return 'Only a partner can do that.';
   /* A contractor's link is a credential for someone outside the
      business. Minting one is a partner's job. */
@@ -476,6 +477,9 @@ function forRole(all, who) {
   return {
     jobs,
     customers: all.customers || [],
+    /* Quote-form enquiries: a name, a phone and what they asked for —
+       the same thing the staff member is about to type into a job. */
+    enquiries: all.enquiries || [],
     /* Who they are and how to reach them. Not what they charge. */
     contractors: (all.contractors || []).map(c => ({
       id: c.id, name: c.name, services: c.services, contact: c.contact,

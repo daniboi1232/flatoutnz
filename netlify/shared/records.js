@@ -16,7 +16,7 @@ import { allKeys } from './store.js';
 
 export const KINDS = ['job', 'contractor', 'customer', 'document', 'acceptance',
   'portal', 'template', 'alert', 'expense', 'trip', 'asset', 'hours', 'user',
-  'movement', 'agency', 'property', 'client'];
+  'movement', 'agency', 'property', 'client', 'enquiry'];
 
 export const PLURAL = {
   job: 'jobs', contractor: 'contractors', customer: 'customers',
@@ -38,14 +38,18 @@ export const PLURAL = {
      their own portfolio. Their own kind rather than a panel user, so
      an outsider never appears in the list where the partners reason
      about who can see the money. */
-  client: 'clients'
+  client: 'clients',
+  /* A quote-form submission, posted here by the form's Apps Script at
+     the same moment it is written to the Google Sheet. Kept as the
+     sheet row, so the panel's paste-a-row reader turns it into a job. */
+  enquiry: 'enquiries'
 };
 
 export async function loadAll(store) {
   const out = { jobs: [], contractors: [], customers: [], documents: [],
     acceptances: [], portals: [], templates: [], alerts: [], expenses: [],
     trips: [], assets: [], hours: [], movements: [], agencies: [],
-    properties: [], clients: [], users: [], settings: null, business: null };
+    properties: [], clients: [], users: [], enquiries: [], settings: null, business: null };
 
   for (const kind of KINDS) {
     /* Both sources, unioned. The index carries what was written in the
