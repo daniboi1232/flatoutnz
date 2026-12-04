@@ -51,6 +51,16 @@ const Session = (() => {
       return b64url(crypto.getRandomValues(new Uint8Array(16)));
     },
 
+    /* A read-only key for unattended jobs. Must match KEY_PREFIX,
+       parseReadKey and hashKey in netlify/shared/session.js. */
+    newReadKey(uid) {
+      return 'fo_read.' + uid + '.' + b64url(crypto.getRandomValues(new Uint8Array(32)));
+    },
+
+    async hashKey(secret) {
+      return b64url(await crypto.subtle.digest('SHA-256', enc.encode(String(secret))));
+    },
+
     async hashCode(code, salt, iterations) {
       const key = await crypto.subtle.importKey('raw', enc.encode(String(code)),
         'PBKDF2', false, ['deriveBits']);

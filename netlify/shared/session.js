@@ -104,6 +104,48 @@ export async function checkCode(code, salt, expected, iterations = CODE_ITERATIO
   return diff === 0;
 }
 
+/* ---------- the read-only key ---------------------------------------
+   For unattended jobs that cannot type a code: the morning accounts
+   sync and the other scheduled tasks. A key is a long random secret
+   handed over once, kept by the caller's secret store (never by the
+   AI that uses it), and sent as   Authorization: Bearer <key>.
+
+   It only ever belongs to a READER login, and panel-data.js checks
+   that on every request — so a key can read the business and cannot
+   change one byte of it. Revoking it, removing the login, or changing
+   its role ends it on the next request.
+
+   Shape:  fo_read.<user id>.<secret>
+   The user id rides in the key so the server can go straight to one
+   record instead of trying every user. The secret is 32 random bytes,
+   so it is stored as a plain SHA-256: there is nothing to brute-force,
+   unlike a six-digit code, and PBKDF2 would only slow every request. */
+
+export const KEY_PREFIX = 'fo_read.';
+
+export async function hashKey(secret) {
+  const bits = await crypto.subtle.digest('SHA-256', enc.encode(String(secret)));
+  return b64url(bits);
+}
+
+/* The parts of a key from an Authorization header, or null. Shape is
+   checked strictly so nothing odd reaches the store lookup. */
+export function parseReadKey(header) {
+  const m = /^Bearer\s+(fo_read\.[A-Za-z0-9-]{1,40}\.[A-Za-z0-9_-]{40,60})\s*$/.exec(header || '');
+  if (!m) return null;
+  const [, uid, secret] = m[1].split('.');
+  return { uid, secret };
+}
+
+export async function checkKey(secret, expected) {
+  if (!expected) return false;
+  const got = await hashKey(secret);
+  if (got.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
 /* ---------- lockout ---------------------------------------------------
    Delay first, then lock. The delay handles the person who fat-fingered
    their own code; the lock handles everything that is not a person.
