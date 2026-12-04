@@ -31,7 +31,7 @@ var SHEET_NAME = 'Tenant responses';
 // actually named in the sheet. Getting it wrong means getByName returns
 // null and the submission is rejected.
 var LANDLORD_SHEET_NAME = 'Landlord  property management';   // note: two spaces, as the tab is actually named
-var BUSINESS_EMAIL = 'admin@flatoutnz.co.nz';
+var BUSINESS_EMAIL = 'enquiries@flatoutnz.co.nz';
 var BUSINESS_PHONE = '027 408 6895';
 
 // Send the customer a confirmation email with their reference number.
@@ -45,7 +45,7 @@ var EMAIL_CUSTOMER = true;
 // Tenant subject line:   "FlatOut request: <name> (<ref>)"
 // Landlord subject line: "FlatOut LANDLORD enquiry: <name> (<ref>)"
 var NOTIFY_OWNER = true;
-var OWNER_EMAIL = 'admin@flatoutnz.co.nz';
+var OWNER_EMAIL = 'enquiries@flatoutnz.co.nz';
 
 // Gmail caps consumer accounts at 100 recipients a day and Workspace at
 // 1500. Nowhere near your volume, but if a send fails the row is still
