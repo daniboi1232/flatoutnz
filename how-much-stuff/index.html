@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How much stuff have you got? Van and trailer size | FlatOut NZ</title>
+  <meta name="description" content="Tick what is in your flat and find out how many cubic metres it is, what size van or trailer it needs, and whether it is one trip or three. The figures we use are published too." />
+  <link rel="canonical" href="https://flatoutnz.co.nz/how-much-stuff/" />
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" content="#14283A" />
+
+  <link rel="preload" href="/fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/karla-variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/site.css" />
+  <style>
+    .vol{--v-line:#E2E7EA;--v-ink:#14283A;--v-soft:#3B4A58;--v-muted:#5A6B78;
+      --v-teal:#3D8C82;--v-cream:#F4F0E8;--v-okbg:#EBF2F1;--v-ok:#2C6E66;
+      --v-warnbg:#FBF1E8;--v-warn:#9A5420;max-width:46rem;margin:0 auto}
+    .vol *{box-sizing:border-box}
+    .vol__room{margin:0 0 1.4rem}
+    .vol__room h3{margin:0 0 .6rem;font-size:1.02rem}
+    .vol__line{display:grid;grid-template-columns:1fr auto;gap:.6rem 1rem;align-items:center;
+      padding:.5rem 0;border-bottom:1px solid var(--v-line)}
+    .vol__line:last-child{border-bottom:0}
+    .vol__line span.n{font-size:.95rem;color:var(--v-ink)}
+    .vol__line span.m{font-size:.76rem;color:var(--v-muted);display:block}
+    .vol__pm{display:flex;align-items:center;gap:.3rem}
+    .vol__pm button{width:2.1rem;height:2.1rem;border:1.5px solid var(--v-line);background:#fff;
+      border-radius:.5rem;font:700 1.05rem/1 system-ui;color:var(--v-ink);cursor:pointer}
+    .vol__pm button:hover{border-color:var(--v-teal)}
+    .vol__pm button:focus-visible{outline:2.5px solid var(--v-teal);outline-offset:2px}
+    .vol__pm input{width:3rem;border:1.5px solid var(--v-line);border-radius:.5rem;
+      padding:.45rem .3rem;font:inherit;font-size:1rem;text-align:center;color:var(--v-ink);
+      background:#fff;font-variant-numeric:tabular-nums}
+    .vol__has input{border-color:var(--v-teal);background:var(--v-okbg)}
+    .vol__out{position:sticky;bottom:0;background:var(--v-cream);border-radius:.8rem;
+      padding:1.1rem 1.25rem;margin:1.4rem 0 0;box-shadow:0 -.4rem 1.2rem rgba(20,40,58,.06)}
+    .vol__big{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+    .vol__big b{font-size:1.9rem;font-variant-numeric:tabular-nums;line-height:1.1}
+    .vol__big span{font-weight:700;font-size:.95rem}
+    .vol__sub{font-size:.88rem;color:var(--v-soft);margin:.5rem 0 0}
+    .vol__fit{background:var(--v-okbg);border-left:4px solid var(--v-ok);border-radius:.7rem;
+      padding:1rem 1.2rem;margin:1rem 0 0}
+    .vol__fit p{margin:0 0 .5rem;font-size:.95rem;color:var(--v-soft)}
+    .vol__fit p:last-child{margin-bottom:0}
+    .vol__dl{display:inline-flex;align-items:center;gap:.5rem}
+    @media (max-width:30rem){.vol__line{grid-template-columns:1fr}.vol__pm{justify-self:start}}
+  </style>
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FlatOut NZ" />
+  <meta property="og:title" content="How much stuff have you got? Van and trailer size | FlatOut NZ" />
+  <meta property="og:description" content="Tick what is in your flat and find out how many cubic metres it is, what size van or trailer it needs, and whether it is one trip or three. The figures we use are published too." />
+  <meta property="og:url" content="https://flatoutnz.co.nz/how-much-stuff/" />
+  <meta property="og:image" content="https://flatoutnz.co.nz/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "@id": "https://flatoutnz.co.nz/#business",
+    "name": "FlatOut NZ",
+    "alternateName": "FlatOut",
+    "description": "FlatOut NZ arranges student move-out services in Christchurch — moving, end-of-tenancy cleaning, rubbish removal and storage.",
+    "url": "https://flatoutnz.co.nz/",
+    "telephone": "+64274086895",
+    "email": "enquiries@flatoutnz.co.nz",
+    "logo": "https://flatoutnz.co.nz/images/logo-icon.png",
+    "image": "https://flatoutnz.co.nz/og-image.png",
+    "areaServed": [
+      { "@type": "City", "name": "Christchurch" },
+      { "@type": "Place", "name": "Ilam" },
+      { "@type": "Place", "name": "Riccarton" },
+      { "@type": "Place", "name": "Upper Riccarton" },
+      { "@type": "Place", "name": "Addington" }
+    ],
+    "knowsAbout": [
+      "Moving", "End-of-tenancy cleaning", "Rubbish removal", "Student storage"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home",
+         "item": "https://flatoutnz.co.nz/" },
+      { "@type": "ListItem", "position": 2, "name": "How much stuff have you got",
+         "item": "https://flatoutnz.co.nz/how-much-stuff/" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What size van do I need to move a flat?",
+        "acceptedAnswer": { "@type": "Answer", "text": "It depends on volume rather than the number of rooms. A single room with a bed, a desk and a dozen boxes is usually around 3 cubic metres once packing space is allowed for, which fits a small van. A whole flat is more often 8 to 12, which needs a long wheelbase or a box van." }
+      },
+      {
+        "@type": "Question",
+        "name": "How much fits in a 6x4 trailer?",
+        "acceptedAnswer": { "@type": "Answer", "text": "About 0.7 cubic metres in one strapped layer with no sides, or around 1.3 with cage sides on. That is a mattress and a few boxes, not a bedroom." }
+      }
+    ]
+  }
+  </script>
+
+</head>
+<body class="">
+  <a class="skip-link" href="#main">Skip to content</a>
+  
+<!-- ===================================================================
+     SEASONAL BANNER
+     TO TURN OFF: add the word  hidden  to the <div> on the next line.
+     TO TURN ON:  remove it.
+     The text works itself out from the date — see /season.js. Nobody
+     needs to come back and change a month in here.
+     =================================================================== -->
+<div class="season-bar" id="season-bar">
+  <div class="container season-bar__inner">
+    <span class="season-bar__tag">Move-out season</span>
+    <span class="season-bar__text">
+      Booking now for the move-out season. Give us two weeks and you'll
+      get the date you want.
+    </span>
+    <a class="season-bar__link" href="/quote/">Get a quote&nbsp;&rarr;</a>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="site-logo" href="/" aria-label="FlatOut home">
+      <img class="site-logo__mark" src="/images/logo-icon.png" width="36" height="36" alt="" />
+      <span class="site-logo__word">FlatOut</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <details class="navdrop"><summary>Services</summary>
+        <div class="navdrop__panel">
+          <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning<span>Bond and exit cleans</span></a>
+          <a href="/rubbish-removal/">Rubbish removal<span>Furniture, junk and tip runs</span></a>
+          <a href="/student-storage/">Storage<span>Over summer, delivered back</span></a>
+          <a href="/services/moving-in/">Moving in<span>For February</span></a>
+          <hr>
+          <a href="/house-clearance/">House clearance<span>Estates and downsizing</span></a>
+          <a href="/services/">All services</a>
+        </div></details><details class="navdrop"><summary>Guides &amp; tools</summary>
+        <div class="navdrop__panel">
+          <a href="/bond-check/">Will you lose your bond?<span>Nine questions, scored here</span></a>
+          <a href="/moving-out-cost/">What it costs to do it yourself<span>With current tip fees</span></a>
+          <a href="/move-out-checklist/">Move-out checklist<span>What to do, in order</span></a>
+        </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+    </nav>
+
+    <div class="site-header__actions">
+      <a class="site-header__phone" href="tel:+64274086895">027 408 6895</a>
+      <a class="btn btn-on-dark" href="/quote/">Get a Quote</a>
+      <details class="nav-toggle">
+        <summary aria-label="Menu">
+          <span class="nav-toggle__icon"><span></span><span></span><span></span></span>
+        </summary>
+        <div class="nav-toggle__panel">
+          <details class="navdrop"><summary>Services</summary>
+            <div class="navdrop__panel">
+              <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning</a>
+              <a href="/rubbish-removal/">Rubbish removal</a>
+              <a href="/student-storage/">Storage</a>
+              <a href="/services/moving-in/">Moving in</a>
+              <a href="/house-clearance/">House clearance</a>
+              <a href="/services/">All services</a>
+            </div></details><details class="navdrop"><summary>Guides &amp; tools</summary>
+            <div class="navdrop__panel">
+              <a href="/bond-check/">Will you lose your bond?</a>
+              <a href="/moving-out-cost/">What it costs to do it yourself</a>
+              <a href="/move-out-checklist/">Move-out checklist</a>
+            </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+          <a class="site-header__phone" href="tel:+64274086895">027 408 6895</a>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+      <main id="main">
+
+<section class="section section--tight section--cream">
+  <div class="container form-intro">
+    <p class="eyebrow muted"><a href="/services/">Services</a> / How much stuff have you got</p>
+    <h1>How much stuff have you actually got?</h1>
+    <p class="hero__sub">
+      Everybody underestimates this, and it is the thing that decides whether
+      your move is one trip or three. Tick what you have and find out what it
+      adds up to, and what it needs to shift it.
+    </p>
+    <p class="muted">
+      The figures behind it are published, so you can check the number rather
+      than take our word for it.
+    </p>
+  </div>
+</section>
+
+<section class="section section--off-white">
+  <div class="container">
+    <div class="vol" id="vol">
+      <div class="vol__room">
+        <h3>Bedroom</h3>
+        <div class="vol__line" data-k="bed1">
+          <span class="n">Single bed and mattress<span class="m">0.80 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="bed1" aria-label="One fewer Single bed and mattress">&minus;</button>
+            <input type="number" id="q-bed1" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.8" aria-label="How many Single bed and mattress" />
+            <button type="button" data-step="1" data-for="bed1" aria-label="One more Single bed and mattress">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="bed2">
+          <span class="n">Double or queen bed<span class="m">1.05 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="bed2" aria-label="One fewer Double or queen bed">&minus;</button>
+            <input type="number" id="q-bed2" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="1.05" aria-label="How many Double or queen bed" />
+            <button type="button" data-step="1" data-for="bed2" aria-label="One more Double or queen bed">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="matt">
+          <span class="n">Mattress on its own<span class="m">0.45 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="matt" aria-label="One fewer Mattress on its own">&minus;</button>
+            <input type="number" id="q-matt" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.45" aria-label="How many Mattress on its own" />
+            <button type="button" data-step="1" data-for="matt" aria-label="One more Mattress on its own">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="draw">
+          <span class="n">Chest of drawers<span class="m">0.50 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="draw" aria-label="One fewer Chest of drawers">&minus;</button>
+            <input type="number" id="q-draw" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.5" aria-label="How many Chest of drawers" />
+            <button type="button" data-step="1" data-for="draw" aria-label="One more Chest of drawers">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="ward">
+          <span class="n">Wardrobe<span class="m">0.80 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="ward" aria-label="One fewer Wardrobe">&minus;</button>
+            <input type="number" id="q-ward" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.8" aria-label="How many Wardrobe" />
+            <button type="button" data-step="1" data-for="ward" aria-label="One more Wardrobe">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="desk">
+          <span class="n">Desk<span class="m">0.50 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="desk" aria-label="One fewer Desk">&minus;</button>
+            <input type="number" id="q-desk" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.5" aria-label="How many Desk" />
+            <button type="button" data-step="1" data-for="desk" aria-label="One more Desk">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="chair">
+          <span class="n">Desk or office chair<span class="m">0.30 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="chair" aria-label="One fewer Desk or office chair">&minus;</button>
+            <input type="number" id="q-chair" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.3" aria-label="How many Desk or office chair" />
+            <button type="button" data-step="1" data-for="chair" aria-label="One more Desk or office chair">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="bedside">
+          <span class="n">Bedside table<span class="m">0.12 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="bedside" aria-label="One fewer Bedside table">&minus;</button>
+            <input type="number" id="q-bedside" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.12" aria-label="How many Bedside table" />
+            <button type="button" data-step="1" data-for="bedside" aria-label="One more Bedside table">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="shelf">
+          <span class="n">Bookshelf<span class="m">0.40 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="shelf" aria-label="One fewer Bookshelf">&minus;</button>
+            <input type="number" id="q-shelf" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.4" aria-label="How many Bookshelf" />
+            <button type="button" data-step="1" data-for="shelf" aria-label="One more Bookshelf">+</button>
+          </span>
+        </div>
+      </div>
+      <div class="vol__room">
+        <h3>Living room</h3>
+        <div class="vol__line" data-k="sofa2">
+          <span class="n">Two-seat couch<span class="m">1.20 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="sofa2" aria-label="One fewer Two-seat couch">&minus;</button>
+            <input type="number" id="q-sofa2" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="1.2" aria-label="How many Two-seat couch" />
+            <button type="button" data-step="1" data-for="sofa2" aria-label="One more Two-seat couch">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="sofa3">
+          <span class="n">Three-seat couch<span class="m">1.80 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="sofa3" aria-label="One fewer Three-seat couch">&minus;</button>
+            <input type="number" id="q-sofa3" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="1.8" aria-label="How many Three-seat couch" />
+            <button type="button" data-step="1" data-for="sofa3" aria-label="One more Three-seat couch">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="arm">
+          <span class="n">Armchair or beanbag<span class="m">0.70 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="arm" aria-label="One fewer Armchair or beanbag">&minus;</button>
+            <input type="number" id="q-arm" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.7" aria-label="How many Armchair or beanbag" />
+            <button type="button" data-step="1" data-for="arm" aria-label="One more Armchair or beanbag">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="coffee">
+          <span class="n">Coffee table<span class="m">0.30 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="coffee" aria-label="One fewer Coffee table">&minus;</button>
+            <input type="number" id="q-coffee" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.3" aria-label="How many Coffee table" />
+            <button type="button" data-step="1" data-for="coffee" aria-label="One more Coffee table">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="tv">
+          <span class="n">TV and stand<span class="m">0.45 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="tv" aria-label="One fewer TV and stand">&minus;</button>
+            <input type="number" id="q-tv" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.45" aria-label="How many TV and stand" />
+            <button type="button" data-step="1" data-for="tv" aria-label="One more TV and stand">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="rug">
+          <span class="n">Rug, rolled<span class="m">0.15 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="rug" aria-label="One fewer Rug, rolled">&minus;</button>
+            <input type="number" id="q-rug" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.15" aria-label="How many Rug, rolled" />
+            <button type="button" data-step="1" data-for="rug" aria-label="One more Rug, rolled">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="lamp">
+          <span class="n">Floor lamp<span class="m">0.10 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="lamp" aria-label="One fewer Floor lamp">&minus;</button>
+            <input type="number" id="q-lamp" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.1" aria-label="How many Floor lamp" />
+            <button type="button" data-step="1" data-for="lamp" aria-label="One more Floor lamp">+</button>
+          </span>
+        </div>
+      </div>
+      <div class="vol__room">
+        <h3>Kitchen and laundry</h3>
+        <div class="vol__line" data-k="fridge">
+          <span class="n">Fridge or freezer<span class="m">0.80 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="fridge" aria-label="One fewer Fridge or freezer">&minus;</button>
+            <input type="number" id="q-fridge" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.8" aria-label="How many Fridge or freezer" />
+            <button type="button" data-step="1" data-for="fridge" aria-label="One more Fridge or freezer">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="wash">
+          <span class="n">Washing machine<span class="m">0.65 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="wash" aria-label="One fewer Washing machine">&minus;</button>
+            <input type="number" id="q-wash" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.65" aria-label="How many Washing machine" />
+            <button type="button" data-step="1" data-for="wash" aria-label="One more Washing machine">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="table">
+          <span class="n">Dining table<span class="m">0.85 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="table" aria-label="One fewer Dining table">&minus;</button>
+            <input type="number" id="q-table" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.85" aria-label="How many Dining table" />
+            <button type="button" data-step="1" data-for="table" aria-label="One more Dining table">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="dchair">
+          <span class="n">Dining chair<span class="m">0.15 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="dchair" aria-label="One fewer Dining chair">&minus;</button>
+            <input type="number" id="q-dchair" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.15" aria-label="How many Dining chair" />
+            <button type="button" data-step="1" data-for="dchair" aria-label="One more Dining chair">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="micro">
+          <span class="n">Microwave<span class="m">0.10 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="micro" aria-label="One fewer Microwave">&minus;</button>
+            <input type="number" id="q-micro" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.1" aria-label="How many Microwave" />
+            <button type="button" data-step="1" data-for="micro" aria-label="One more Microwave">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="kbox">
+          <span class="n">Box of kitchen things<span class="m">0.10 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="kbox" aria-label="One fewer Box of kitchen things">&minus;</button>
+            <input type="number" id="q-kbox" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.1" aria-label="How many Box of kitchen things" />
+            <button type="button" data-step="1" data-for="kbox" aria-label="One more Box of kitchen things">+</button>
+          </span>
+        </div>
+      </div>
+      <div class="vol__room">
+        <h3>Everything else</h3>
+        <div class="vol__line" data-k="box">
+          <span class="n">Standard moving box<span class="m">0.08 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="box" aria-label="One fewer Standard moving box">&minus;</button>
+            <input type="number" id="q-box" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.08" aria-label="How many Standard moving box" />
+            <button type="button" data-step="1" data-for="box" aria-label="One more Standard moving box">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="bag">
+          <span class="n">Rubbish bag or laundry sack of soft things<span class="m">0.09 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="bag" aria-label="One fewer Rubbish bag or laundry sack of soft things">&minus;</button>
+            <input type="number" id="q-bag" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.09" aria-label="How many Rubbish bag or laundry sack of soft things" />
+            <button type="button" data-step="1" data-for="bag" aria-label="One more Rubbish bag or laundry sack of soft things">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="case">
+          <span class="n">Suitcase<span class="m">0.12 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="case" aria-label="One fewer Suitcase">&minus;</button>
+            <input type="number" id="q-case" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.12" aria-label="How many Suitcase" />
+            <button type="button" data-step="1" data-for="case" aria-label="One more Suitcase">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="bike">
+          <span class="n">Bike<span class="m">0.45 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="bike" aria-label="One fewer Bike">&minus;</button>
+            <input type="number" id="q-bike" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.45" aria-label="How many Bike" />
+            <button type="button" data-step="1" data-for="bike" aria-label="One more Bike">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="rack">
+          <span class="n">Clothes drying rack<span class="m">0.15 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="rack" aria-label="One fewer Clothes drying rack">&minus;</button>
+            <input type="number" id="q-rack" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.15" aria-label="How many Clothes drying rack" />
+            <button type="button" data-step="1" data-for="rack" aria-label="One more Clothes drying rack">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="vac">
+          <span class="n">Vacuum cleaner<span class="m">0.12 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="vac" aria-label="One fewer Vacuum cleaner">&minus;</button>
+            <input type="number" id="q-vac" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.12" aria-label="How many Vacuum cleaner" />
+            <button type="button" data-step="1" data-for="vac" aria-label="One more Vacuum cleaner">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="sport">
+          <span class="n">Sports gear, skis or a surfboard<span class="m">0.20 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="sport" aria-label="One fewer Sports gear, skis or a surfboard">&minus;</button>
+            <input type="number" id="q-sport" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.2" aria-label="How many Sports gear, skis or a surfboard" />
+            <button type="button" data-step="1" data-for="sport" aria-label="One more Sports gear, skis or a surfboard">+</button>
+          </span>
+        </div>
+        <div class="vol__line" data-k="plant">
+          <span class="n">Large pot plant<span class="m">0.15 m&sup3; each</span></span>
+          <span class="vol__pm">
+            <button type="button" data-step="-1" data-for="plant" aria-label="One fewer Large pot plant">&minus;</button>
+            <input type="number" id="q-plant" value="0" min="0" max="99" step="1"
+                   inputmode="numeric" data-m3="0.15" aria-label="How many Large pot plant" />
+            <button type="button" data-step="1" data-for="plant" aria-label="One more Large pot plant">+</button>
+          </span>
+        </div>
+      </div>
+
+      <div class="vol__out" id="v-out">
+        <div class="vol__big"><span>Packed into a vehicle</span><b id="v-m3">0.00 m&sup3;</b></div>
+        <p class="vol__sub" id="v-sub">Nothing ticked yet.</p>
+      </div>
+
+      <div class="vol__fit" id="v-fit"></div>
+
+      <p class="muted" style="margin-top:var(--space-md)">
+        <a class="btn btn-outline vol__dl" href="/downloads/flatout-what-things-take-up.pdf" download>
+          Download the figures we used (PDF)
+        </a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight section--cream">
+  <div class="container split">
+    <div class="split__main">
+      <p class="eyebrow muted">Why the number is bigger than your total</p>
+      <h2 class="section-title">Nothing stacks perfectly</h2>
+      <p class="muted">
+        Add up the raw volume of your furniture and you get one number. Load it
+        into a trailer and you need about a third more space than that, because
+        a couch has legs, a bike has handlebars, and nobody packs a van like a
+        game of Tetris at seven in the morning.
+      </p>
+      <p class="muted">
+        So the figure above already has that third added. It is what you
+        actually need, not what your things measure.
+      </p>
+      <p class="muted">
+        When you are between two sizes, take the bigger one. Two trips in a
+        small trailer costs more in fuel, hire and daylight than one trip in
+        something that fits.
+      </p>
+    </div>
+    <aside class="sidecard">
+      <p class="sidecard__title">Makes a load smaller</p>
+      <ul class="sidecard__list">
+        <li>Empty the drawers and the wardrobe</li>
+        <li>Take the front wheel off the bike</li>
+        <li>Flat-pack the desk if it came flat-packed</li>
+        <li>Soft things in sacks, not boxes</li>
+        <li>Get rid of what you are not taking first</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<section class="section section--tight section--off-white">
+  <div class="container split">
+    <div class="split__main">
+      <p class="eyebrow muted">Next</p>
+      <h2 class="section-title">And what it costs to shift it yourself</h2>
+      <p class="muted">
+        Now you know the size, the other half is what the hire, the tip runs
+        and your own weekend add up to.
+      </p>
+      <p class="muted">
+        <a class="btn btn-outline" href="/moving-out-cost/">Work out the cost</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--navy band-centre">
+  <div class="container">
+    <p class="eyebrow">Or do not do it yourself</p>
+    <h2 class="section-title section-title--on-dark">Tell us the number and we will price it</h2>
+    <p class="band-centre__copy">
+      Your estimate above is a good starting point. We come and look, and
+      come back with a figure for the whole thing.
+    </p>
+    <a class="btn btn-on-dark" href="/quote/">Get a Quote</a>
+    <p class="band-centre__note">Takes about a minute. The visit and the quote are free.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer" id="contact">
+  <div class="container">
+    <div class="site-footer__grid">
+      <div>
+        <a class="site-logo" href="/" aria-label="FlatOut home">
+          <img class="site-logo__mark" src="/images/logo-icon.png" width="32" height="32" alt="" />
+          <span class="site-logo__word">FlatOut</span>
+        </a>
+        <p class="muted" style="margin-top: var(--space-sm); max-width: 26rem;">
+          FlatOut arranges move-out services for Christchurch students —
+          moving, end-of-tenancy cleaning, rubbish removal and storage.
+        </p>
+      </div>
+
+      <div>
+        <h2>Contact</h2>
+        <ul class="site-footer__list">
+          <li><a href="tel:+64274086895">027 408 6895</a></li>
+          <li><a href="mailto:enquiries@flatoutnz.co.nz">enquiries@flatoutnz.co.nz</a></li>
+          <li class="muted">Christchurch, New Zealand</li>
+          <li class="muted">NZBN 9429053975751</li>
+          <li><a href="https://www.facebook.com/profile.php?id=61596260176217" rel="noopener">FlatOut on Facebook</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Explore</h2>
+        <ul class="site-footer__list">
+          <li><a href="/#how-it-works">How It Works</a></li><li><a href="/services/">Services</a></li><li><a href="/house-clearance/">House Clearance</a></li><li><a href="/landlord/">For Landlords</a></li><li><a href="/contact/">Contact</a></li>
+          <li><a href="/terms/">Terms</a></li>
+          <li><a href="/staff/">Employees</a></li>
+          <li><a href="/move-out-checklist/">Move-out checklist</a></li>
+          <li><a href="/quote/">Get a Quote</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="site-footer__bottom">
+      <span>&copy; 2026 FlatOut. All rights reserved.</span>
+      <a href="/privacy/">Privacy</a>
+    </div>
+  </div>
+</footer>
+
+  <!-- Mobile call bar. Phones only; hidden from 48rem up where the
+       header phone number is already visible. -->
+  <div class="call-bar" role="complementary" aria-label="Contact FlatOut">
+    <a class="call-bar__btn call-bar__btn--call" href="tel:+64274086895">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>
+      Call
+    </a>
+    <a class="call-bar__btn call-bar__btn--text" href="sms:+64274086895">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+      Text
+    </a>
+    <a class="call-bar__btn call-bar__btn--quote" href="/quote/">Get a quote</a>
+  </div>
+
+
+<!-- Sticky action bar. Phones only; appears once the hero is scrolled past. -->
+<div class="mobile-cta" id="mobile-cta" aria-hidden="true">
+  <a class="btn btn-primary mobile-cta__quote" href="/quote/">Get a quote</a>
+  <a class="mobile-cta__call" href="tel:+64274086895" aria-label="Call FlatOut">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/>
+    </svg>
+  </a>
+</div>
+<script>
+/* Show the bar once the first screenful is behind us, so it never covers
+   the hero's own call to action. */
+(function () {
+  var bar = document.getElementById('mobile-cta');
+  if (!bar) return;
+  var show = function () {
+    var past = window.scrollY > Math.min(window.innerHeight * 0.8, 520);
+    bar.classList.toggle('is-visible', past);
+    bar.setAttribute('aria-hidden', past ? 'false' : 'true');
+  };
+  window.addEventListener('scroll', show, { passive: true });
+  show();
+})();
+</script>
+<script src="/season.js" defer></script>
+<script src="/nav.js" defer></script>
+
+
+<script>
+/* How much stuff have you got.
+
+   Runs in the page; nothing is sent anywhere. Every figure here is also
+   in the downloadable sheet, generated from the same source, so the two
+   cannot drift apart. */
+(function () {
+  'use strict';
+  var PACK = 1.35;   /* nothing stacks perfectly */
+
+  var VEHICLES = [["A car boot", 0.4, "Hatchback with the back seats up"], ["A station wagon, seats down", 1.0, "Nothing on the parcel shelf"], ["A 6x4 trailer, no sides", 0.7, "One layer only, strapped"], ["A 6x4 trailer with cage sides", 1.3, "The most common hire trailer"], ["An 8x5 caged trailer", 2.5, "Needs a towbar and some nerve"], ["A small van", 3.0, "Short wheelbase"], ["A long wheelbase van", 6.0, "What most one-flat moves use"], ["A Luton or box van", 10.0, "Whole flat in one go"], ["A three tonne truck", 15.0, "Several flats, or a big house"]];
+
+  var el = function (id) { return document.getElementById(id); };
+  var inputs = [].slice.call(document.querySelectorAll('#vol input[type=number]'));
+
+  function run() {
+    var raw = 0, count = 0;
+    inputs.forEach(function (i) {
+      var n = parseInt(i.value, 10);
+      if (!isFinite(n) || n < 0) { n = 0; }
+      raw += n * parseFloat(i.getAttribute('data-m3'));
+      count += n;
+      i.closest('.vol__line').classList.toggle('vol__has', n > 0);
+    });
+    var packed = raw * PACK;
+
+    el('v-m3').textContent = packed.toFixed(2) + ' m\u00b3';
+    el('v-sub').textContent = count
+      ? count + ' item' + (count === 1 ? '' : 's') + ', '
+        + raw.toFixed(2) + ' m\u00b3 of furniture, plus a third for packing space.'
+      : 'Nothing ticked yet.';
+
+    fit(packed, count);
+  }
+
+  function fit(packed, count) {
+    var box = el('v-fit');
+    box.innerHTML = '';
+    if (!count) {
+      add(box, 'Tick what you have above and this will tell you what it needs.');
+      return;
+    }
+
+    /* The smallest vehicle that takes it in one go. */
+    var one = null;
+    for (var i = 0; i < VEHICLES.length; i++) {
+      if (VEHICLES[i][1] >= packed) { one = VEHICLES[i]; break; }
+    }
+
+    if (one) {
+      add(box, 'That is one trip in ' + one[0].toLowerCase()
+        + ' (' + one[1].toFixed(2) + ' m\u00b3). ' + (one[2] ? one[2] + '.' : ''));
+    } else {
+      var big = VEHICLES[VEHICLES.length - 1];
+      add(box, 'That is more than ' + big[0].toLowerCase() + ' holds, so it is '
+        + Math.ceil(packed / big[1]) + ' loads or a bigger truck.');
+    }
+
+    /* And what it means in the thing most students actually have. */
+    var trailer = VEHICLES[3];     /* 6x4 with cage sides */
+    var trips = Math.ceil(packed / trailer[1]);
+    if (trips > 1 && trips <= 6) {
+      add(box, 'In the trailer most people can borrow, that is ' + trips
+        + ' trips. Each one is loading, driving, unloading and driving back.');
+    }
+
+    if (trips > 6) {
+      add(box, 'Doing that in a borrowed trailer is ' + trips + ' trips, which is '
+        + 'not really a weekend. At this size it is one hired van or a truck.');
+    }
+
+    var wagon = VEHICLES[1];
+    if (packed > wagon[1] * 2 && packed <= wagon[1] * 6) {
+      add(box, 'It is well past what a car can do in a couple of runs, which is '
+        + 'usually the point at which hiring something or handing it over wins.');
+    }
+  }
+
+  function add(box, text) {
+    var p = document.createElement('p');
+    p.textContent = text;
+    box.appendChild(p);
+  }
+
+  document.querySelectorAll('#vol [data-step]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var i = el('q-' + b.getAttribute('data-for'));
+      var n = (parseInt(i.value, 10) || 0) + parseInt(b.getAttribute('data-step'), 10);
+      i.value = Math.max(0, Math.min(99, n));
+      run();
+    });
+  });
+  inputs.forEach(function (i) {
+    i.addEventListener('input', run);
+    i.addEventListener('change', run);
+  });
+  run();
+})();
+</script>
+
+</body>
+</html>

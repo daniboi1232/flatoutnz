@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fair wear and tear, or damage? | NZ tenancy | FlatOut NZ</title>
+  <meta name="description" content="Worn carpet or a burn? Scuffed paint or a hole? Pick what happened and see where it usually falls, and why. The burden of proving it is not fair wear and tear sits with the landlord." />
+  <link rel="canonical" href="https://flatoutnz.co.nz/wear-or-damage/" />
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" content="#14283A" />
+
+  <link rel="preload" href="/fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/karla-variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/site.css" />
+  <style>
+    .wd{--d-line:#E2E7EA;--d-ink:#14283A;--d-soft:#3B4A58;--d-muted:#5A6B78;
+      --d-teal:#3D8C82;--d-okbg:#EBF2F1;--d-ok:#2C6E66;--d-warnbg:#FBF1E8;
+      --d-warn:#9A5420;--d-red:#C24444;--d-redbg:#FDF4F4;max-width:42rem;margin:0 auto}
+    .wd *{box-sizing:border-box}
+    .wd__q{font-size:.78rem;letter-spacing:.06em;font-weight:700;color:var(--d-muted);
+      text-transform:uppercase;margin:0 0 .6rem}
+    .wd__pick{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1.4rem}
+    .wd__pick button{border:1.5px solid var(--d-line);background:#fff;border-radius:.65rem;
+      padding:.7rem 1rem;font:inherit;font-size:.95rem;color:var(--d-ink);cursor:pointer;min-height:2.8rem}
+    .wd__pick button:hover{border-color:var(--d-teal)}
+    .wd__pick button[aria-pressed=true]{border-color:var(--d-teal);background:var(--d-okbg);font-weight:700}
+    .wd__pick button:focus-visible{outline:2.5px solid var(--d-teal);outline-offset:2px}
+    .wd__what{display:flex;flex-direction:column;gap:.5rem;margin:0 0 1.2rem}
+    .wd__what button{text-align:left;border:1.5px solid var(--d-line);background:#fff;
+      border-radius:.65rem;padding:.85rem 1rem;font:inherit;font-size:1rem;color:var(--d-ink);
+      cursor:pointer;min-height:3rem}
+    .wd__what button:hover{border-color:var(--d-teal)}
+    .wd__what button:focus-visible{outline:2.5px solid var(--d-teal);outline-offset:2px}
+    .wd__ans{border-radius:.8rem;padding:1.15rem 1.3rem;margin:0 0 1rem}
+    .wd__ans h3{margin:0 0 .4rem;font-size:1.25rem}
+    .wd__ans p{margin:0;font-size:.97rem;color:var(--d-soft)}
+    .wd__ans--wear{background:var(--d-okbg);border-left:4px solid var(--d-ok)}
+    .wd__ans--damage{background:var(--d-redbg);border-left:4px solid var(--d-red)}
+    .wd__ans--depends{background:var(--d-warnbg);border-left:4px solid var(--d-warn)}
+    .wd__cap{font-size:.88rem;color:var(--d-muted);margin:.7rem 0 0}
+    .wd__again{background:none;border:0;padding:.4rem 0;font:inherit;font-size:.9rem;
+      color:var(--d-muted);cursor:pointer;text-decoration:underline}
+    .wd__rules{display:grid;gap:.7rem;margin:0 0 1.4rem}
+    @media (min-width:44rem){.wd__rules{grid-template-columns:repeat(3,1fr)}}
+    .wd__rule{background:#fff;border:1px solid var(--d-line);border-radius:.7rem;padding:.9rem 1rem}
+    .wd__rule b{display:block;font-size:.92rem;margin-bottom:.2rem}
+    .wd__rule span{font-size:.84rem;color:var(--d-soft);line-height:1.5}
+  </style>
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FlatOut NZ" />
+  <meta property="og:title" content="Fair wear and tear, or damage? | NZ tenancy | FlatOut NZ" />
+  <meta property="og:description" content="Worn carpet or a burn? Scuffed paint or a hole? Pick what happened and see where it usually falls, and why. The burden of proving it is not fair wear and tear sits with the landlord." />
+  <meta property="og:url" content="https://flatoutnz.co.nz/wear-or-damage/" />
+  <meta property="og:image" content="https://flatoutnz.co.nz/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "@id": "https://flatoutnz.co.nz/#business",
+    "name": "FlatOut NZ",
+    "alternateName": "FlatOut",
+    "description": "FlatOut NZ arranges student move-out services in Christchurch — moving, end-of-tenancy cleaning, rubbish removal and storage.",
+    "url": "https://flatoutnz.co.nz/",
+    "telephone": "+64274086895",
+    "email": "enquiries@flatoutnz.co.nz",
+    "logo": "https://flatoutnz.co.nz/images/logo-icon.png",
+    "image": "https://flatoutnz.co.nz/og-image.png",
+    "areaServed": [
+      { "@type": "City", "name": "Christchurch" },
+      { "@type": "Place", "name": "Ilam" },
+      { "@type": "Place", "name": "Riccarton" },
+      { "@type": "Place", "name": "Upper Riccarton" },
+      { "@type": "Place", "name": "Addington" }
+    ],
+    "knowsAbout": [
+      "Moving", "End-of-tenancy cleaning", "Rubbish removal", "Student storage"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home",
+         "item": "https://flatoutnz.co.nz/" },
+      { "@type": "ListItem", "position": 2, "name": "Fair wear and tear or damage",
+         "item": "https://flatoutnz.co.nz/wear-or-damage/" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What counts as fair wear and tear in a New Zealand rental?",
+        "acceptedAnswer": { "@type": "Answer", "text": "The deterioration that happens from ordinary use over time: carpet thinning where people walk, paint fading, silicone discolouring, a tap washer going. A tenant is never liable for fair wear and tear." }
+      },
+      {
+        "@type": "Question",
+        "name": "Who has to prove whether something is damage or wear and tear?",
+        "acceptedAnswer": { "@type": "Answer", "text": "The landlord. Where there is a dispute about whether something is damage, it is for the landlord to prove it is not fair wear and tear." }
+      },
+      {
+        "@type": "Question",
+        "name": "How much can a tenant be charged for damage?",
+        "acceptedAnswer": { "@type": "Answer", "text": "For careless damage, liability is capped at the landlord’s insurance excess or four weeks rent, whichever is lower. Damage done on purpose is not capped." }
+      }
+    ]
+  }
+  </script>
+
+</head>
+<body class="">
+  <a class="skip-link" href="#main">Skip to content</a>
+  
+<!-- ===================================================================
+     SEASONAL BANNER
+     TO TURN OFF: add the word  hidden  to the <div> on the next line.
+     TO TURN ON:  remove it.
+     The text works itself out from the date — see /season.js. Nobody
+     needs to come back and change a month in here.
+     =================================================================== -->
+<div class="season-bar" id="season-bar">
+  <div class="container season-bar__inner">
+    <span class="season-bar__tag">Move-out season</span>
+    <span class="season-bar__text">
+      Booking now for the move-out season. Give us two weeks and you'll
+      get the date you want.
+    </span>
+    <a class="season-bar__link" href="/quote/">Get a quote&nbsp;&rarr;</a>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="site-logo" href="/" aria-label="FlatOut home">
+      <img class="site-logo__mark" src="/images/logo-icon.png" width="36" height="36" alt="" />
+      <span class="site-logo__word">FlatOut</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <details class="navdrop"><summary>Services</summary>
+        <div class="navdrop__panel">
+          <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning<span>Bond and exit cleans</span></a>
+          <a href="/rubbish-removal/">Rubbish removal<span>Furniture, junk and tip runs</span></a>
+          <a href="/student-storage/">Storage<span>Over summer, delivered back</span></a>
+          <a href="/services/moving-in/">Moving in<span>For February</span></a>
+          <hr>
+          <a href="/house-clearance/">House clearance<span>Estates and downsizing</span></a>
+          <a href="/services/">All services</a>
+        </div></details><details class="navdrop"><summary>Guides &amp; tools</summary>
+        <div class="navdrop__panel">
+          <a href="/bond-check/">Will you lose your bond?<span>Nine questions, scored here</span></a>
+          <a href="/moving-out-cost/">What it costs to do it yourself<span>With current tip fees</span></a>
+          <a href="/move-out-checklist/">Move-out checklist<span>What to do, in order</span></a>
+        </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+    </nav>
+
+    <div class="site-header__actions">
+      <a class="site-header__phone" href="tel:+64274086895">027 408 6895</a>
+      <a class="btn btn-on-dark" href="/quote/">Get a Quote</a>
+      <details class="nav-toggle">
+        <summary aria-label="Menu">
+          <span class="nav-toggle__icon"><span></span><span></span><span></span></span>
+        </summary>
+        <div class="nav-toggle__panel">
+          <details class="navdrop"><summary>Services</summary>
+            <div class="navdrop__panel">
+              <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning</a>
+              <a href="/rubbish-removal/">Rubbish removal</a>
+              <a href="/student-storage/">Storage</a>
+              <a href="/services/moving-in/">Moving in</a>
+              <a href="/house-clearance/">House clearance</a>
+              <a href="/services/">All services</a>
+            </div></details><details class="navdrop"><summary>Guides &amp; tools</summary>
+            <div class="navdrop__panel">
+              <a href="/bond-check/">Will you lose your bond?</a>
+              <a href="/moving-out-cost/">What it costs to do it yourself</a>
+              <a href="/move-out-checklist/">Move-out checklist</a>
+            </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+          <a class="site-header__phone" href="tel:+64274086895">027 408 6895</a>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+      <main id="main">
+
+<section class="section section--tight section--cream">
+  <div class="container form-intro">
+    <p class="eyebrow muted"><a href="/bond-check/">Bond check</a> / Wear or damage</p>
+    <h1>Fair wear and tear, or damage?</h1>
+    <p class="hero__sub">
+      This is the argument almost every bond dispute comes down to. Pick what
+      happened and see where it usually falls, and more importantly why, so
+      you can make the case yourself.
+    </p>
+  </div>
+</section>
+
+<section class="section section--off-white">
+  <div class="container">
+    <div class="wd" id="wd">
+
+      <div class="wd__rules">
+        <div class="wd__rule"><b>Wear is never yours</b>
+          <span>A tenant is not liable for fair wear and tear. The place getting older is the owner&rsquo;s cost.</span></div>
+        <div class="wd__rule"><b>They have to prove it</b>
+          <span>Where it is disputed, the landlord must show it is not fair wear and tear. Not the other way round.</span></div>
+        <div class="wd__rule"><b>Careless damage is capped</b>
+          <span>At the insurance excess or four weeks rent, whichever is lower. Deliberate damage is not capped.</span></div>
+      </div>
+
+      <div id="wd-step1">
+        <p class="wd__q">What is it</p>
+        <div class="wd__pick" id="wd-items"></div>
+      </div>
+
+      <div id="wd-step2" hidden>
+        <p class="wd__q" id="wd-itemname">&nbsp;</p>
+        <div class="wd__what" id="wd-whats"></div>
+        <button type="button" class="wd__again" id="wd-other">Pick something else</button>
+      </div>
+
+      <div id="wd-step3" hidden>
+        <div class="wd__ans" id="wd-ans">
+          <h3 id="wd-verdict">&nbsp;</h3>
+          <p id="wd-why">&nbsp;</p>
+        </div>
+        <p class="wd__cap" id="wd-cap"></p>
+        <div class="chips" style="margin-top:1rem;display:flex;gap:.6rem;flex-wrap:wrap">
+          <button type="button" class="btn btn-outline" id="wd-back">Something else on this</button>
+          <button type="button" class="wd__again" id="wd-reset">Start again</button>
+        </div>
+      </div>
+
+      <p class="muted" style="margin-top:var(--space-md)">
+        <a class="btn btn-outline" href="/downloads/flatout-wear-or-damage.pdf" download>
+          Download the whole reference (PDF)
+        </a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight section--cream">
+  <div class="container split">
+    <div class="split__main">
+      <p class="eyebrow muted">The thing that decides most of these</p>
+      <h2 class="section-title">Did you tell them, and have you got a photo?</h2>
+      <p class="muted">
+        Almost every one of these arguments turns on two things: whether the
+        landlord was told promptly when something broke, and whether anybody
+        has a picture of what it looked like at the start.
+      </p>
+      <p class="muted">
+        Telling them late is how a leak that was theirs becomes a floor that is
+        yours. Having no move-in photos is how worn carpet becomes stained
+        carpet.
+      </p>
+      <p class="muted">
+        <a class="btn btn-outline" href="/move-in-inspection/">Record the flat properly</a>
+      </p>
+    </div>
+    <aside class="sidecard">
+      <p class="sidecard__title">If you cannot agree</p>
+      <ul class="sidecard__list">
+        <li>Put it in writing, politely</li>
+        <li>Send the photos you have</li>
+        <li>Ask for theirs, and for the ingoing report</li>
+        <li>Tenancy Services mediation is free</li>
+        <li>The Tribunal is the last step, not the first</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<section class="section section--tight section--off-white">
+  <div class="container form-intro">
+    <h2 class="section-title">What this is, and is not</h2>
+    <p class="muted">
+      General information about renting in New Zealand, not legal advice, and
+      not a ruling about your flat. Every tenancy is different and your own
+      agreement is what applies to you. Where something here says
+      &ldquo;usually&rdquo;, that is doing real work: these are the ordinary
+      positions, not guarantees about what an adjudicator would decide.
+    </p>
+    <p class="muted">
+      Tenancy Services runs a free mediation service, and most disagreements
+      are settled there rather than at the Tribunal:
+      <a href="https://www.tenancy.govt.nz/" rel="noopener">tenancy.govt.nz</a>.
+    </p>
+  </div>
+</section>
+
+<section class="section section--navy band-centre">
+  <div class="container">
+    <p class="eyebrow">If the answer is clean it properly</p>
+    <h2 class="section-title section-title--on-dark">That part we can take off you</h2>
+    <p class="band-centre__copy">
+      Cleaning is the most common deduction there is, and the easiest one to
+      avoid. Tell us what the flat needs and we will scope it.
+    </p>
+    <a class="btn btn-on-dark" href="/quote/">Get a Quote</a>
+    <p class="band-centre__note">Takes about a minute. The visit and the quote are free.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer" id="contact">
+  <div class="container">
+    <div class="site-footer__grid">
+      <div>
+        <a class="site-logo" href="/" aria-label="FlatOut home">
+          <img class="site-logo__mark" src="/images/logo-icon.png" width="32" height="32" alt="" />
+          <span class="site-logo__word">FlatOut</span>
+        </a>
+        <p class="muted" style="margin-top: var(--space-sm); max-width: 26rem;">
+          FlatOut arranges move-out services for Christchurch students —
+          moving, end-of-tenancy cleaning, rubbish removal and storage.
+        </p>
+      </div>
+
+      <div>
+        <h2>Contact</h2>
+        <ul class="site-footer__list">
+          <li><a href="tel:+64274086895">027 408 6895</a></li>
+          <li><a href="mailto:enquiries@flatoutnz.co.nz">enquiries@flatoutnz.co.nz</a></li>
+          <li class="muted">Christchurch, New Zealand</li>
+          <li class="muted">NZBN 9429053975751</li>
+          <li><a href="https://www.facebook.com/profile.php?id=61596260176217" rel="noopener">FlatOut on Facebook</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Explore</h2>
+        <ul class="site-footer__list">
+          <li><a href="/#how-it-works">How It Works</a></li><li><a href="/services/">Services</a></li><li><a href="/house-clearance/">House Clearance</a></li><li><a href="/landlord/">For Landlords</a></li><li><a href="/contact/">Contact</a></li>
+          <li><a href="/terms/">Terms</a></li>
+          <li><a href="/staff/">Employees</a></li>
+          <li><a href="/move-out-checklist/">Move-out checklist</a></li>
+          <li><a href="/quote/">Get a Quote</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="site-footer__bottom">
+      <span>&copy; 2026 FlatOut. All rights reserved.</span>
+      <a href="/privacy/">Privacy</a>
+    </div>
+  </div>
+</footer>
+
+  <!-- Mobile call bar. Phones only; hidden from 48rem up where the
+       header phone number is already visible. -->
+  <div class="call-bar" role="complementary" aria-label="Contact FlatOut">
+    <a class="call-bar__btn call-bar__btn--call" href="tel:+64274086895">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>
+      Call
+    </a>
+    <a class="call-bar__btn call-bar__btn--text" href="sms:+64274086895">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+      Text
+    </a>
+    <a class="call-bar__btn call-bar__btn--quote" href="/quote/">Get a quote</a>
+  </div>
+
+
+<!-- Sticky action bar. Phones only; appears once the hero is scrolled past. -->
+<div class="mobile-cta" id="mobile-cta" aria-hidden="true">
+  <a class="btn btn-primary mobile-cta__quote" href="/quote/">Get a quote</a>
+  <a class="mobile-cta__call" href="tel:+64274086895" aria-label="Call FlatOut">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/>
+    </svg>
+  </a>
+</div>
+<script>
+/* Show the bar once the first screenful is behind us, so it never covers
+   the hero's own call to action. */
+(function () {
+  var bar = document.getElementById('mobile-cta');
+  if (!bar) return;
+  var show = function () {
+    var past = window.scrollY > Math.min(window.innerHeight * 0.8, 520);
+    bar.classList.toggle('is-visible', past);
+    bar.setAttribute('aria-hidden', past ? 'false' : 'true');
+  };
+  window.addEventListener('scroll', show, { passive: true });
+  show();
+})();
+</script>
+<script src="/season.js" defer></script>
+<script src="/nav.js" defer></script>
+
+
+<script>
+/* Fair wear and tear, or damage. Entirely in the page.
+
+   Every answer carries its reasoning, because the point is not to tell
+   somebody an answer to quote at their property manager — it is to let
+   them make the argument themselves. */
+(function () {
+  'use strict';
+  var CASES = [{"k": "carpet", "item": "The carpet", "rows": [{"w": "Worn thin along the hallway and in the doorways", "v": "wear", "why": "Carpet wears where people walk. A year of ordinary use thinning the traffic lanes is the floor getting older, not you damaging it."}, {"w": "Faded where the sun hits it", "v": "wear", "why": "Sunlight fades carpet whoever is living there. Nothing you did caused it and nothing you could have done would have stopped it."}, {"w": "A stain from something spilled", "v": "depends", "why": "A spill that was cleaned up promptly and left a faint mark is closer to wear. One that was left to soak in is closer to carelessness. The difference is usually whether anything was done about it at the time."}, {"w": "A burn, a tear or a cut", "v": "damage", "why": "None of those happen through ordinary use. They are careless damage, which a tenant is liable for, but only up to the landlord’s insurance excess or four weeks rent, whichever is lower."}]}, {"k": "walls", "item": "Walls and paint", "rows": [{"w": "Paint faded or gone slightly yellow", "v": "wear", "why": "Paint ages. Three years in, a wall does not look like it did on day one, and repainting on that cycle is a landlord cost."}, {"w": "Scuff marks behind furniture and along the hallway", "v": "wear", "why": "Furniture against a wall and people carrying bags past it leave marks. This is the most commonly over-claimed item at a final inspection."}, {"w": "Small picture hook holes", "v": "depends", "why": "Often accepted as ordinary living, but some agreements say ask first. Read yours. If it does, and you did not, that is on you."}, {"w": "Large holes, or anything punched or kicked", "v": "damage", "why": "Intentional damage, and liability for intentional damage is not capped at all."}]}, {"k": "oven", "item": "The oven and rangehood", "rows": [{"w": "General discolouration of the enamel from use", "v": "wear", "why": "An oven darkens with cooking. That is the appliance ageing."}, {"w": "Baked-on grease that was never cleaned", "v": "damage", "why": "This is not wear, it is the flat not being left reasonably clean. It is also the single most common deduction, and the easiest one to avoid."}, {"w": "The rangehood filter clogged with fat", "v": "damage", "why": "A filter is meant to be washed during the tenancy. Nobody expects a new one, but a solid one is a cleaning failure."}, {"w": "An element or the thermostat failed", "v": "wear", "why": "Appliances fail. Unless you broke it, repair and replacement are the landlord’s. Tell them as soon as it happens."}]}, {"k": "bench", "item": "Benchtops and cupboards", "rows": [{"w": "Light scratches from ordinary kitchen use", "v": "wear", "why": "A bench gets used. Fine scratching over a year is what a bench looks like."}, {"w": "A burn mark from a hot pot", "v": "damage", "why": "Careless damage. Capped at the insurance excess or four weeks rent, whichever is lower, but chargeable."}, {"w": "Swelling at the join by the sink", "v": "depends", "why": "Usually a slow leak or a failed seal, which is the landlord’s, unless water was repeatedly left standing and nobody said anything."}, {"w": "A cupboard door off its hinge", "v": "depends", "why": "Hinges loosen with use. A door hanging off because the screws pulled through old chipboard is wear. One off because somebody swung on it is not."}]}, {"k": "bathroom", "item": "The bathroom", "rows": [{"w": "Silicone gone yellow or grey", "v": "wear", "why": "Silicone discolours. It is a maintenance item on a cycle of a few years."}, {"w": "Black mould on the ceiling and around the shower", "v": "depends", "why": "This is the argument that goes to the Tribunal most. If the extractor fan works and the windows open and it still grew, that points at the building, which is now the landlord’s problem under the healthy homes standards. If there was ventilation and nobody ever used it, that points the other way."}, {"w": "A cracked basin, toilet or tile", "v": "damage", "why": "Porcelain does not crack on its own. Something hit it."}, {"w": "The extractor fan does not work", "v": "wear", "why": "A failed fan is the landlord’s to fix, and since July 2025 a working one in the bathroom is a legal requirement rather than a nicety."}]}, {"k": "curtains", "item": "Curtains and blinds", "rows": [{"w": "Faded or gone thin where the sun hits", "v": "wear", "why": "Sun destroys fabric. That is why curtains are replaced on a cycle."}, {"w": "Mould spots on the lining", "v": "depends", "why": "Same question as bathroom mould: was the room ventilated and heated to the standard it should have been."}, {"w": "Torn, or a blind with broken slats", "v": "damage", "why": "Fabric does not tear and slats do not snap through ordinary opening and closing."}]}, {"k": "garden", "item": "The lawn and the garden", "rows": [{"w": "Long grass at the end of the tenancy", "v": "depends", "why": "Only if the agreement makes the lawns yours, which it often does. Read that clause. If it is yours, mow it before you hand the keys back."}, {"w": "Plants died over a dry summer", "v": "wear", "why": "Unless the agreement specifically makes you responsible for watering the garden, a dry Canterbury summer killing plants is not your doing."}, {"w": "Weeds taken over a bed that was clear at the start", "v": "depends", "why": "If garden upkeep is in the agreement, this is a tidying cost. If it is not, it is not yours."}]}, {"k": "general", "item": "The whole flat", "rows": [{"w": "Not cleaned before you left", "v": "damage", "why": "The standard is reasonably clean and tidy, not better than you found it. But below that line it is a chargeable cleaning cost, and it is the most common deduction there is."}, {"w": "Rubbish or furniture left behind", "v": "damage", "why": "It gets removed and charged, usually at more than it would have cost you to deal with it."}, {"w": "A break-in, a storm or an earthquake", "v": "wear", "why": "None of that is yours. A tenant is not liable for damage from burglaries or natural events."}, {"w": "Something broke and you told them straight away", "v": "wear", "why": "Telling them promptly is the thing that protects you. Sitting on a leak until the floor is ruined moves the extra damage onto you."}]}];
+  var LABEL = { wear: 'Usually fair wear and tear',
+                damage: 'Usually damage',
+                depends: 'It depends' };
+  var CAP = {
+    wear: 'If this is being deducted from your bond, it is worth querying. A tenant '
+        + 'is not liable for fair wear and tear, and where it is disputed the landlord '
+        + 'has to show it is not.',
+    damage: 'Where damage was careless rather than deliberate, what you can be charged '
+          + 'stops at the landlord\u2019s insurance excess or four weeks rent, whichever is '
+          + 'lower. Ask which figure they are using.',
+    depends: 'This one turns on the detail, which means it turns on evidence. Photos '
+           + 'from when you moved in, and anything you put in writing at the time, are '
+           + 'what decide it.'
+  };
+
+  var el = function (id) { return document.getElementById(id); };
+  var at = null;
+
+  function items() {
+    var box = el('wd-items');
+    box.innerHTML = '';
+    CASES.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = c.item;
+      b.addEventListener('click', function () { pick(c); });
+      box.appendChild(b);
+    });
+  }
+
+  function pick(c) {
+    at = c;
+    el('wd-step1').hidden = true;
+    el('wd-step2').hidden = false;
+    el('wd-step3').hidden = true;
+    el('wd-itemname').textContent = c.item + ' \u2014 what happened?';
+    var box = el('wd-whats');
+    box.innerHTML = '';
+    c.rows.forEach(function (r) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = r.w;
+      b.addEventListener('click', function () { answer(r); });
+      box.appendChild(b);
+    });
+  }
+
+  function answer(r) {
+    el('wd-step2').hidden = true;
+    el('wd-step3').hidden = false;
+    var a = el('wd-ans');
+    a.className = 'wd__ans wd__ans--' + r.v;
+    el('wd-verdict').textContent = LABEL[r.v];
+    el('wd-why').textContent = r.why;
+    el('wd-cap').textContent = CAP[r.v];
+    a.setAttribute('tabindex', '-1');
+    a.focus();
+  }
+
+  el('wd-other').addEventListener('click', reset);
+  el('wd-reset').addEventListener('click', reset);
+  el('wd-back').addEventListener('click', function () { if (at) { pick(at); } });
+
+  function reset() {
+    at = null;
+    el('wd-step1').hidden = false;
+    el('wd-step2').hidden = true;
+    el('wd-step3').hidden = true;
+  }
+
+  items();
+})();
+</script>
+
+</body>
+</html>
