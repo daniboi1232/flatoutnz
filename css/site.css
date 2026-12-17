@@ -2047,3 +2047,10 @@ h2.sidecard__title { font-size: 1.0625rem; line-height: 1.3; letter-spacing: 0; 
     font-weight: 600;
   }
 }
+
+/* A long unbreakable string (the email address) was setting the contact
+   card's min-content width, pushing the grid item wider than the viewport
+   at 320px. Let the value wrap and stop the track being forced open. */
+.contact-grid > * { min-width: 0; }
+.contact-card__value,
+.contact-card__note { overflow-wrap: anywhere; }
