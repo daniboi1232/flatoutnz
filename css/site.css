@@ -1871,3 +1871,141 @@ h2.sidecard__title { font-size: 1.0625rem; line-height: 1.3; letter-spacing: 0; 
   font-weight: 700; font-size: 0.95rem;
 }
 @media (min-width: 48rem) { .checklist { grid-template-columns: 1fr 1fr; } }
+
+/* ===================================================================
+   NAV DROPDOWNS
+   Two menus — Services, and Guides & tools — built on <details>, so
+   they open with a click, work with the keyboard, and work with no
+   JavaScript at all. /nav.js only adds the niceties: closing one when
+   another opens, on an outside click, and on Escape.
+   =================================================================== */
+.site-nav .navdrop { position: relative; }
+.site-nav .navdrop > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--white);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  padding-block: var(--space-3xs);
+  border-bottom: 2px solid transparent;
+  transition: border-color 0.15s ease;
+}
+.site-nav .navdrop > summary::-webkit-details-marker { display: none; }
+.site-nav .navdrop > summary::after {
+  content: "";
+  width: 0.375rem;
+  height: 0.375rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translate(-0.0625rem, -0.0625rem);
+  transition: transform 0.15s ease;
+}
+.site-nav .navdrop > summary:hover,
+.site-nav .navdrop > summary:focus-visible { border-color: var(--teal); }
+.site-nav .navdrop[open] > summary { border-color: var(--teal); }
+.site-nav .navdrop[open] > summary::after {
+  transform: rotate(225deg) translate(-0.125rem, -0.125rem);
+}
+
+.navdrop__panel {
+  position: absolute;
+  top: calc(100% + 0.75rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  min-width: 17rem;
+  background: var(--white);
+  border: 1px solid var(--line, #E2E7EA);
+  border-radius: 0.75rem;
+  box-shadow: 0 1rem 2.5rem rgba(20, 40, 58, 0.2);
+  padding: 0.5rem;
+}
+.navdrop__panel a {
+  display: block;
+  color: var(--navy-deep);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.5rem;
+  border-bottom: 0;
+  text-decoration: none;
+}
+.navdrop__panel a:hover,
+.navdrop__panel a:focus-visible {
+  background: var(--cream);
+  border-color: transparent;
+}
+.navdrop__panel a span {
+  display: block;
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: var(--blue);
+  margin-top: 0.0625rem;
+}
+.navdrop__panel hr {
+  border: 0;
+  border-top: 1px solid var(--line, #E2E7EA);
+  margin: 0.5rem 0.25rem;
+}
+
+/* The same two menus inside the phone sheet, stacked rather than floating. */
+.nav-toggle__panel .navdrop > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+.nav-toggle__panel .navdrop > summary::-webkit-details-marker { display: none; }
+.nav-toggle__panel .navdrop > summary::after {
+  content: "";
+  margin-left: auto;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.6;
+}
+.nav-toggle__panel .navdrop[open] > summary::after { transform: rotate(225deg); }
+.nav-toggle__panel .navdrop__panel {
+  position: static;
+  transform: none;
+  min-width: 0;
+  box-shadow: none;
+  border: 0;
+  background: transparent;
+  padding: 0 0 0.25rem 0.75rem;
+}
+.nav-toggle__panel .navdrop__panel a { font-weight: 500; }
+.nav-toggle__panel .navdrop__panel a span { display: none; }
+
+/* ===================================================================
+   READING
+   Two changes, both asked for: hold running text to a readable
+   measure, and calm the rhythm of the colour bands down the page.
+   =================================================================== */
+
+/* A line of body text stops being easy to read somewhere past 70
+   characters, because the eye loses its place coming back. */
+.section p,
+.section li { max-width: 34rem; }
+.section .sidecard p,
+.section .sidecard li,
+.section .card p,
+.section .card li,
+.band-centre p { max-width: none; }
+.band-centre__copy { max-width: 36rem; margin-inline: auto; }
+
+/* Two bands of the same colour next to each other read as one longer,
+   calmer stretch instead of a stripe every screenful. */
+.section--cream + .section--cream,
+.section--off-white + .section--off-white { padding-block-start: 0; }
+
+@media (min-width: 48rem) {
+  .section { padding-block: calc(var(--space-2xl) * 1.2); }
+}
