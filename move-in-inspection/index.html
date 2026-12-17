@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Move-in inspection and photo record | Christchurch flats | FlatOut NZ</title>
+  <meta name="description" content="Walk your new flat room by room, record what is already marked, and build a dated list to send your property manager. The twenty minutes that decides your bond a year later." />
+  <link rel="canonical" href="https://flatoutnz.co.nz/move-in-inspection/" />
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" content="#14283A" />
+
+  <link rel="preload" href="/fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/karla-variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/site.css" />
+  <style>
+    .rec{--r-line:#E2E7EA;--r-ink:#14283A;--r-soft:#3B4A58;--r-muted:#5A6B78;
+      --r-teal:#3D8C82;--r-orange:#D97A35;--r-okbg:#EBF2F1;--r-ok:#2C6E66;
+      --r-warnbg:#FBF1E8;--r-warn:#9A5420;max-width:40rem;margin:0 auto}
+    .rec *{box-sizing:border-box}
+    .rec__bar{height:6px;border-radius:999px;background:var(--r-line);overflow:hidden;margin-bottom:1.1rem}
+    .rec__bar i{display:block;height:100%;background:var(--r-teal);width:0;transition:width .25s ease}
+    .rec__step{font-size:.78rem;letter-spacing:.06em;font-weight:700;color:var(--r-muted);
+      text-transform:uppercase;margin:0 0 .35rem}
+    .rec__room{font-size:1.4rem;line-height:1.25;margin:0 0 .3rem;font-weight:600}
+    .rec__hint{font-size:.93rem;color:var(--r-soft);margin:0 0 1rem}
+    .rec__shots{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1.1rem}
+    .rec__shot{display:inline-flex;align-items:center;gap:.5rem;border:1.5px solid var(--r-line);
+      border-radius:999px;padding:.55rem .85rem;font-size:.88rem;background:#fff;cursor:pointer;
+      color:var(--r-ink);min-height:2.5rem}
+    .rec__shot input{width:1rem;height:1rem;margin:0;accent-color:var(--r-teal)}
+    .rec__shot.on{border-color:var(--r-teal);background:var(--r-okbg)}
+    .rec__field{margin:0 0 1rem}
+    .rec__field label{display:block;font-size:.88rem;color:var(--r-soft);margin-bottom:.35rem}
+    .rec textarea{width:100%;border:1.5px solid var(--r-line);border-radius:.6rem;padding:.7rem .8rem;
+      font:inherit;font-size:1rem;color:var(--r-ink);background:#fff;min-height:4rem;resize:vertical}
+    .rec textarea:focus-visible{outline:2.5px solid var(--r-teal);outline-offset:2px}
+    .rec__nav{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+    .rec__back{background:none;border:0;padding:.4rem 0;font:inherit;font-size:.88rem;
+      color:var(--r-muted);cursor:pointer;text-decoration:underline}
+    .rec__out{border:1px solid var(--r-line);border-radius:.7rem;padding:1rem 1.15rem;
+      margin:0 0 .7rem;background:#fff}
+    .rec__out h3{margin:0 0 .3rem;font-size:1rem}
+    .rec__out p{margin:0;font-size:.92rem;color:var(--r-soft)}
+    .rec__out .none{color:var(--r-ok)}
+    .rec__band{background:var(--r-okbg);border-left:4px solid var(--r-ok);border-radius:.7rem;
+      padding:1.1rem 1.25rem;margin:0 0 1.1rem}
+    .rec__band h2{margin:0 0 .3rem;font-size:1.4rem}
+    .rec__band p{margin:0;font-size:.95rem;color:var(--r-soft)}
+    .rec__acts{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.1rem 0 0}
+    .rec__done{font-size:.88rem;color:var(--r-ok);font-weight:700;margin:.6rem 0 0}
+    .rec__ta{position:absolute;left:-9999px;top:0}
+  </style>
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FlatOut NZ" />
+  <meta property="og:title" content="Move-in inspection and photo record | Christchurch flats | FlatOut NZ" />
+  <meta property="og:description" content="Walk your new flat room by room, record what is already marked, and build a dated list to send your property manager. The twenty minutes that decides your bond a year later." />
+  <meta property="og:url" content="https://flatoutnz.co.nz/move-in-inspection/" />
+  <meta property="og:image" content="https://flatoutnz.co.nz/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "@id": "https://flatoutnz.co.nz/#business",
+    "name": "FlatOut NZ",
+    "alternateName": "FlatOut",
+    "description": "FlatOut NZ arranges student move-out services in Christchurch — moving, end-of-tenancy cleaning, rubbish removal and storage.",
+    "url": "https://flatoutnz.co.nz/",
+    "telephone": "+64274086895",
+    "email": "enquiries@flatoutnz.co.nz",
+    "logo": "https://flatoutnz.co.nz/images/logo-icon.png",
+    "image": "https://flatoutnz.co.nz/og-image.png",
+    "areaServed": [
+      { "@type": "City", "name": "Christchurch" },
+      { "@type": "Place", "name": "Ilam" },
+      { "@type": "Place", "name": "Riccarton" },
+      { "@type": "Place", "name": "Upper Riccarton" },
+      { "@type": "Place", "name": "Addington" }
+    ],
+    "knowsAbout": [
+      "Moving", "End-of-tenancy cleaning", "Rubbish removal", "Student storage"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home",
+         "item": "https://flatoutnz.co.nz/" },
+      { "@type": "ListItem", "position": 2, "name": "Move-in inspection",
+         "item": "https://flatoutnz.co.nz/move-in-inspection/" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Why do I need photos when I move into a flat?",
+        "acceptedAnswer": { "@type": "Answer", "text": "At the end of the tenancy the landlord has to prove that damage is not fair wear and tear. Photos from the day you moved in are what settles that, because without them it is one person’s memory against another’s a year later." }
+      },
+      {
+        "@type": "Question",
+        "name": "What is an ingoing inspection report?",
+        "acceptedAnswer": { "@type": "Answer", "text": "A record of the property’s condition at the start of the tenancy. If you were not given one, ask the property manager for a copy, and send your own list and photos so there is something on file either way." }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I check my bond was lodged?",
+        "acceptedAnswer": { "@type": "Answer", "text": "The landlord has 23 working days from receiving your bond to lodge it with Tenancy Services. You should get confirmation from Tenancy Services with a bond number. If nothing has arrived after that, contact Tenancy Services directly." }
+      }
+    ]
+  }
+  </script>
+
+</head>
+<body class="">
+  <a class="skip-link" href="#main">Skip to content</a>
+  
+<!-- ===================================================================
+     SEASONAL BANNER
+     TO TURN OFF: add the word  hidden  to the <div> on the next line.
+     TO TURN ON:  remove it.
+     The text works itself out from the date — see /season.js. Nobody
+     needs to come back and change a month in here.
+     =================================================================== -->
+<div class="season-bar" id="season-bar">
+  <div class="container season-bar__inner">
+    <span class="season-bar__tag">Move-out season</span>
+    <span class="season-bar__text">
+      Booking now for the move-out season. Give us two weeks and you'll
+      get the date you want.
+    </span>
+    <a class="season-bar__link" href="/quote/">Get a quote&nbsp;&rarr;</a>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="site-logo" href="/" aria-label="FlatOut home">
+      <img class="site-logo__mark" src="/images/logo-icon.png" width="36" height="36" alt="" />
+      <span class="site-logo__word">FlatOut</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <details class="navdrop"><summary>Services</summary>
+        <div class="navdrop__panel">
+          <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning<span>Bond and exit cleans</span></a>
+          <a href="/rubbish-removal/">Rubbish removal<span>Furniture, junk and tip runs</span></a>
+          <a href="/student-storage/">Storage<span>Over summer, delivered back</span></a>
+          <a href="/services/moving-in/">Moving in<span>For February</span></a>
+          <hr>
+          <a href="/house-clearance/">House clearance<span>Estates and downsizing</span></a>
+          <a href="/services/">All services</a>
+        </div></details><details class="navdrop"><summary>Guides &amp; tools</summary>
+        <div class="navdrop__panel">
+          <p class="grp">Moving out</p>
+          <a href="/bond-check/">Will you lose your bond?<span>Nine questions, scored here</span></a>
+          <a href="/moving-out-cost/">What it costs to do it yourself<span>With current tip fees</span></a>
+          <a href="/move-out-checklist/">Move-out checklist<span>What to do, in order</span></a>
+          <hr>
+          <p class="grp">Moving in</p>
+          <a href="/before-you-sign/">Before you sign<span>What to check, and what they must provide</span></a>
+          <a href="/move-in-inspection/">Move-in record<span>Photograph it before you unpack</span></a>
+          <a href="/moving-in-cost/">What moving in costs<span>Bond, advance and the rest</span></a>
+          <a href="/moving-in-checklist/">Your first week<span>Moving day, power, what to buy</span></a>
+        </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+    </nav>
+
+    <div class="site-header__actions">
+      <a class="site-header__phone" href="tel:+64274086895">027 408 6895</a>
+      <a class="btn btn-on-dark" href="/quote/">Get a Quote</a>
+      <details class="nav-toggle">
+        <summary aria-label="Menu">
+          <span class="nav-toggle__icon"><span></span><span></span><span></span></span>
+        </summary>
+        <div class="nav-toggle__panel">
+          <details class="navdrop"><summary>Services</summary>
+            <div class="navdrop__panel">
+              <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning</a>
+              <a href="/rubbish-removal/">Rubbish removal</a>
+              <a href="/student-storage/">Storage</a>
+              <a href="/services/moving-in/">Moving in</a>
+              <a href="/house-clearance/">House clearance</a>
+              <a href="/services/">All services</a>
+            </div></details><details class="navdrop"><summary>Guides &amp; tools</summary>
+            <div class="navdrop__panel">
+              <p class="grp">Moving out</p>
+              <a href="/bond-check/">Will you lose your bond?</a>
+              <a href="/moving-out-cost/">What it costs to do it yourself</a>
+              <a href="/move-out-checklist/">Move-out checklist</a>
+              <p class="grp">Moving in</p>
+              <a href="/before-you-sign/">Before you sign</a>
+              <a href="/move-in-inspection/">Move-in record</a>
+              <a href="/moving-in-cost/">What moving in costs</a>
+              <a href="/moving-in-checklist/">Your first week</a>
+            </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+          <a class="site-header__phone" href="tel:+64274086895">027 408 6895</a>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+      <main id="main">
+
+<section class="section section--tight section--cream">
+  <div class="container form-intro">
+    <p class="eyebrow muted"><a href="/services/moving-in/">Moving in</a> / Move-in record</p>
+    <h1>Record the flat before you unpack</h1>
+    <p class="hero__sub">
+      At the end of the tenancy, the landlord has to prove that any damage is
+      not fair wear and tear. Photos from the day you moved in are what settles
+      that argument. Without them it is your memory against theirs, a year
+      later, with your bond in the middle.
+    </p>
+    <p class="muted">
+      Walk the flat, tick what you photograph, note what is already marked. You
+      get a list to send your property manager. It takes about twenty minutes
+      and it is the single most useful thing you will do this week.
+    </p>
+  </div>
+</section>
+
+<section class="section section--off-white">
+  <div class="container">
+    <div class="rec" id="rec">
+      <div class="rec__bar" aria-hidden="true"><i id="rc-fill"></i></div>
+
+      <div id="rc-walk">
+        <p class="rec__step" id="rc-step">Room 1 of 8</p>
+        <h2 class="rec__room" id="rc-room">&nbsp;</h2>
+        <p class="rec__hint" id="rc-hint">&nbsp;</p>
+
+        <p class="rec__step" style="margin-bottom:.5rem">Photograph these</p>
+        <div class="rec__shots" id="rc-shots"></div>
+
+        <div class="rec__field">
+          <label for="rc-note">Anything already marked, broken or dirty</label>
+          <textarea id="rc-note" placeholder="Burn mark on the bench by the kettle. Second drawer does not close."></textarea>
+        </div>
+
+        <div class="rec__nav">
+          <button type="button" class="btn btn-primary" id="rc-next">Next room</button>
+          <button type="button" class="rec__back" id="rc-back" hidden>Back</button>
+        </div>
+      </div>
+
+      <div id="rc-result" hidden>
+        <div class="rec__band">
+          <h2>Your record</h2>
+          <p id="rc-summary">&nbsp;</p>
+        </div>
+        <div id="rc-list"></div>
+        <div class="rec__acts">
+          <button type="button" class="btn btn-outline" id="rc-copy">Copy it</button>
+          <button type="button" class="rec__back" id="rc-again">Start again</button>
+        </div>
+        <p class="rec__done" id="rc-copied" hidden>Copied. Email it to your property manager today, with the photos attached.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight section--cream">
+  <div class="container split">
+    <div class="split__main">
+      <p class="eyebrow muted">Then send it</p>
+      <h2 class="section-title">Email it, do not just keep it</h2>
+      <p class="muted">
+        A list sitting in your notes app proves nothing. Emailed to the property
+        manager in your first week, it is dated, it is on their system, and
+        nobody can say later that you never raised it.
+      </p>
+      <p class="muted">
+        Attach the photos. Keep the sent email. That is the whole trick.
+      </p>
+      <p class="muted">
+        If they sent you an <b>ingoing inspection report</b>, compare it against
+        what you found and reply with anything they missed. If they did not send
+        one, ask for it, and send yours anyway so there is something on file
+        either way.
+      </p>
+    </div>
+    <aside class="sidecard">
+      <p class="sidecard__title">Keep these four things</p>
+      <ul class="sidecard__list">
+        <li>The photos, somewhere that is not just your phone</li>
+        <li>The email you sent, and any reply</li>
+        <li>The ingoing inspection report</li>
+        <li>Your bond number from Tenancy Services</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<section class="section section--tight section--off-white" id="bond-lodged">
+  <div class="container split">
+    <div class="split__main">
+      <p class="eyebrow muted">The other thing to check this week</p>
+      <h2 class="section-title">Make sure your bond was actually lodged</h2>
+      <p class="muted">
+        Your bond is not supposed to sit in the landlord&rsquo;s account. They have
+        <b>23 working days</b> from receiving it to lodge it with Tenancy
+        Services, who hold it independently until the tenancy ends.
+      </p>
+      <p class="muted">
+        You should get confirmation from Tenancy Services with a bond number.
+        If a month has gone by and nothing has arrived, contact Tenancy
+        Services directly and ask whether a bond has been lodged for your
+        address. Not lodging it is an unlawful act, and the Tribunal can order
+        the landlord to pay compensation.
+      </p>
+      <p class="muted">
+        It is worth doing. If the bond was never lodged, you want to know in
+        week three, not at the end of the year when you are chasing it.
+      </p>
+      <p class="muted">
+        <a href="https://www.tenancy.govt.nz/rent-bond-and-bills/bond/" rel="noopener">Bond information at tenancy.govt.nz</a>
+      </p>
+    </div>
+    <aside class="sidecard">
+      <p class="sidecard__title">The numbers</p>
+      <ul class="sidecard__list">
+        <li>Bond: up to 4 weeks rent</li>
+        <li>Pet bond, if agreed: up to 2 more weeks</li>
+        <li>Lodged within 23 working days</li>
+        <li>Refunded within 10 working days at the end, unless there is a claim</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<section class="section section--tight section--cream">
+  <div class="container form-intro">
+    <h2 class="section-title">A note on what this is</h2>
+    <p class="muted">
+      General information about renting in New Zealand, not legal advice. Your
+      tenancy agreement is what applies to your flat. If something goes wrong
+      later, Tenancy Services runs a free mediation service and most
+      disagreements are settled there rather than at the Tribunal:
+      <a href="https://www.tenancy.govt.nz/" rel="noopener">tenancy.govt.nz</a>.
+    </p>
+  </div>
+</section>
+
+<section class="section section--navy band-centre">
+  <div class="container">
+    <p class="eyebrow">If the flat needs work before you unpack</p>
+    <h2 class="section-title section-title--on-dark">Tell us what you walked into</h2>
+    <p class="band-centre__copy">
+      Sometimes the place you are handed is not the place you looked at. Send
+      us the photos and we will scope a clean with you.
+    </p>
+    <a class="btn btn-on-dark" href="/quote/">Get a Quote</a>
+    <p class="band-centre__note">Takes about a minute. The visit and the quote are free.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer" id="contact">
+  <div class="container">
+    <div class="site-footer__grid">
+      <div>
+        <a class="site-logo" href="/" aria-label="FlatOut home">
+          <img class="site-logo__mark" src="/images/logo-icon.png" width="32" height="32" alt="" />
+          <span class="site-logo__word">FlatOut</span>
+        </a>
+        <p class="muted" style="margin-top: var(--space-sm); max-width: 26rem;">
+          FlatOut arranges move-out services for Christchurch students —
+          moving, end-of-tenancy cleaning, rubbish removal and storage.
+        </p>
+      </div>
+
+      <div>
+        <h2>Contact</h2>
+        <ul class="site-footer__list">
+          <li><a href="tel:+64274086895">027 408 6895</a></li>
+          <li><a href="mailto:enquiries@flatoutnz.co.nz">enquiries@flatoutnz.co.nz</a></li>
+          <li class="muted">Christchurch, New Zealand</li>
+          <li class="muted">NZBN 9429053975751</li>
+          <li><a href="https://www.facebook.com/profile.php?id=61596260176217" rel="noopener">FlatOut on Facebook</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Explore</h2>
+        <ul class="site-footer__list">
+          <li><a href="/#how-it-works">How It Works</a></li>
+          <li><a href="/services/">Services</a></li>
+          <li><a href="/services/moving-in/">Moving in</a></li>
+          <li><a href="/house-clearance/">House Clearance</a></li>
+          <li><a href="/landlord/">For Landlords</a></li>
+          <li><a href="/contact/">Contact</a></li>
+          <li><a href="/quote/">Get a Quote</a></li>
+          <li><a href="/terms/">Terms</a></li>
+          <li><a href="/staff/">Employees</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Guides</h2>
+        <ul class="site-footer__list">
+          <li><a href="/before-you-sign/">Before you sign</a></li>
+          <li><a href="/move-in-inspection/">Move-in record</a></li>
+          <li><a href="/moving-in-cost/">What moving in costs</a></li>
+          <li><a href="/moving-in-checklist/">Your first week</a></li>
+          <li><a href="/bond-check/">Will you lose your bond?</a></li>
+          <li><a href="/moving-out-cost/">What a DIY move-out costs</a></li>
+          <li><a href="/move-out-checklist/">Move-out checklist</a></li>
+        </ul>
+      </div>
+</div>
+
+    <div class="site-footer__bottom">
+      <span>&copy; 2026 FlatOut. All rights reserved.</span>
+      <a href="/privacy/">Privacy</a>
+    </div>
+  </div>
+</footer>
+
+  <!-- Mobile call bar. Phones only; hidden from 48rem up where the
+       header phone number is already visible. -->
+  <div class="call-bar" role="complementary" aria-label="Contact FlatOut">
+    <a class="call-bar__btn call-bar__btn--call" href="tel:+64274086895">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>
+      Call
+    </a>
+    <a class="call-bar__btn call-bar__btn--text" href="sms:+64274086895">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+      Text
+    </a>
+    <a class="call-bar__btn call-bar__btn--quote" href="/quote/">Get a quote</a>
+  </div>
+
+
+<!-- Sticky action bar. Phones only; appears once the hero is scrolled past. -->
+<div class="mobile-cta" id="mobile-cta" aria-hidden="true">
+  <a class="btn btn-primary mobile-cta__quote" href="/quote/">Get a quote</a>
+  <a class="mobile-cta__call" href="tel:+64274086895" aria-label="Call FlatOut">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/>
+    </svg>
+  </a>
+</div>
+<script>
+/* Show the bar once the first screenful is behind us, so it never covers
+   the hero's own call to action. */
+(function () {
+  var bar = document.getElementById('mobile-cta');
+  if (!bar) return;
+  var show = function () {
+    var past = window.scrollY > Math.min(window.innerHeight * 0.8, 520);
+    bar.classList.toggle('is-visible', past);
+    bar.setAttribute('aria-hidden', past ? 'false' : 'true');
+  };
+  window.addEventListener('scroll', show, { passive: true });
+  show();
+})();
+</script>
+<script src="/season.js" defer></script>
+<script src="/nav.js" defer></script>
+
+
+<script>
+/* Move-in record.
+
+   Everything happens in this page: no answer is sent anywhere, nothing
+   is stored, and there is no form to submit. The photos stay on the
+   visitor's own phone — this only tells them what to take and turns
+   their notes into something they can send. */
+(function () {
+  'use strict';
+
+  var ROOMS = [
+    { name: 'The kitchen',
+      hint: 'The room that costs people the most at the end, so start here.',
+      shots: ['Inside the oven', 'The rangehood filter', 'Benchtops', 'Inside the cupboards',
+              'Under the sink', 'The floor'] },
+    { name: 'The bathroom',
+      hint: 'Mould and silicone are the two things that get argued about.',
+      shots: ['Ceiling and corners', 'Around the shower', 'The extractor fan',
+              'Grout and silicone', 'Window tracks'] },
+    { name: 'The living room',
+      hint: 'Wide shots first, then anything already marked.',
+      shots: ['The whole room, each corner', 'The carpet', 'Walls and skirting',
+              'The heater', 'Curtains or blinds'] },
+    { name: 'Your bedroom',
+      hint: 'Do this for every bedroom in the flat, not just yours.',
+      shots: ['The whole room', 'The carpet', 'Inside the wardrobe',
+              'Walls, including behind the door', 'The window and its tracks'] },
+    { name: 'The other bedrooms',
+      hint: 'Worth doing even if they are not yours. The bond is shared.',
+      shots: ['Each room, wide', 'Carpets', 'Any marks on the walls'] },
+    { name: 'Hallway, laundry and storage',
+      hint: 'The bits nobody photographs and everybody gets charged for.',
+      shots: ['The hallway carpet', 'The laundry and under the tub',
+              'Inside the hot water cupboard', 'Any storage space'] },
+    { name: 'Outside',
+      hint: 'Including whatever the last tenants left behind.',
+      shots: ['The lawn and garden as they are now', 'The shed or garage inside',
+              'Anything already left behind', 'The letterbox and bins'] },
+    { name: 'Meters and alarms',
+      hint: 'Two minutes now, and your first power bill is not a surprise.',
+      shots: ['The power meter reading', 'The gas or water meter if there is one',
+              'Every smoke alarm', 'The fuse box'] }
+  ];
+
+  var at = 0;
+  var found = [];
+  var shot = [];
+
+  var el = function (id) { return document.getElementById(id); };
+  var walk = el('rc-walk'), res = el('rc-result');
+
+  function paint() {
+    var r = ROOMS[at];
+    el('rc-fill').style.width = ((at / ROOMS.length) * 100) + '%';
+    el('rc-step').textContent = 'Room ' + (at + 1) + ' of ' + ROOMS.length;
+    el('rc-room').textContent = r.name;
+    el('rc-hint').textContent = r.hint;
+
+    var taken = shot[at] || [];
+    var box = el('rc-shots');
+    box.innerHTML = '';
+    r.shots.forEach(function (s) {
+      var lab = document.createElement('label');
+      lab.className = 'rec__shot' + (taken.indexOf(s) > -1 ? ' on' : '');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = s;
+      cb.checked = taken.indexOf(s) > -1;
+      cb.addEventListener('change', function () {
+        lab.classList.toggle('on', cb.checked);
+      });
+      var sp = document.createElement('span');
+      sp.textContent = s;
+      lab.appendChild(cb); lab.appendChild(sp);
+      box.appendChild(lab);
+    });
+
+    el('rc-note').value = found[at] || '';
+    el('rc-back').hidden = at === 0;
+    el('rc-next').textContent = at === ROOMS.length - 1 ? 'Finish' : 'Next room';
+  }
+
+  function keep() {
+    found[at] = el('rc-note').value.trim();
+    shot[at] = [].slice.call(document.querySelectorAll('#rc-shots input:checked'))
+      .map(function (x) { return x.value; });
+  }
+
+  function finish() {
+    walk.hidden = true;
+    res.hidden = false;
+    el('rc-fill').style.width = '100%';
+
+    var photos = shot.reduce(function (n, s) { return n + (s ? s.length : 0); }, 0);
+    var noted = found.filter(function (f) { return f; }).length;
+    el('rc-summary').textContent = photos + ' photo' + (photos === 1 ? '' : 's')
+      + ' ticked off across ' + ROOMS.length + ' rooms, and '
+      + (noted ? noted + ' room' + (noted === 1 ? '' : 's') + ' with something already marked.'
+               : 'nothing already marked.');
+
+    var out = el('rc-list');
+    out.innerHTML = '';
+    ROOMS.forEach(function (r, i) {
+      var d = document.createElement('div');
+      d.className = 'rec__out';
+      var h = document.createElement('h3');
+      h.textContent = r.name;
+      var p = document.createElement('p');
+      if (found[i]) { p.textContent = found[i]; }
+      else { p.className = 'none'; p.textContent = 'Nothing noted.'; }
+      d.appendChild(h); d.appendChild(p);
+      out.appendChild(d);
+    });
+
+    build();
+    res.setAttribute('tabindex', '-1');
+    res.focus();
+  }
+
+  var plain = '';
+  function build() {
+    var d = new Date();
+    var when = d.getDate() + ' '
+      + ['January','February','March','April','May','June','July','August',
+         'September','October','November','December'][d.getMonth()] + ' ' + d.getFullYear();
+    var lines = ['Condition of the property at move-in', 'Recorded ' + when, ''];
+    ROOMS.forEach(function (r, i) {
+      lines.push(r.name);
+      lines.push('  ' + (found[i] ? found[i] : 'Nothing noted.'));
+      if (shot[i] && shot[i].length) {
+        lines.push('  Photos taken: ' + shot[i].join(', '));
+      }
+      lines.push('');
+    });
+    lines.push('Photos of the above are attached.');
+    lines.push('Please confirm this matches your own ingoing inspection record,');
+    lines.push('and send me a copy of that report if you have not already.');
+    plain = lines.join('\n');
+  }
+
+  el('rc-next').addEventListener('click', function () {
+    keep();
+    if (at === ROOMS.length - 1) { finish(); }
+    else { at++; paint(); window.scrollTo({ top: document.getElementById('rec').offsetTop - 20 }); }
+  });
+
+  el('rc-back').addEventListener('click', function () {
+    keep();
+    if (at > 0) { at--; paint(); }
+  });
+
+  el('rc-again').addEventListener('click', function () {
+    at = 0; found = []; shot = []; plain = '';
+    res.hidden = true; walk.hidden = false;
+    el('rc-copied').hidden = true;
+    paint();
+  });
+
+  el('rc-copy').addEventListener('click', function () {
+    var done = function () { el('rc-copied').hidden = false; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(plain).then(done, fallback);
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.className = 'rec__ta';
+      ta.value = plain;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {
+        el('rc-copied').textContent = 'Select the list above and copy it.';
+        el('rc-copied').hidden = false;
+      }
+      document.body.removeChild(ta);
+    }
+  });
+
+  paint();
+})();
+</script>
+
+</body>
+</html>
