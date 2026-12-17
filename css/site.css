@@ -2025,3 +2025,25 @@ h2.sidecard__title { font-size: 1.0625rem; line-height: 1.3; letter-spacing: 0; 
 }
 .navdrop__panel .grp:first-child { padding-top: 0.25rem; }
 .nav-toggle__panel .navdrop__panel .grp { padding-left: 0; }
+
+/* Guides & tools is sixteen items now. Two explicit columns, because CSS
+   `columns` flowed a group across the gap and orphaned its heading. */
+@media (min-width: 64rem) {
+  .site-nav .navdrop--wide .navdrop__panel--two {
+    width: 40rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 var(--space-lg);
+    max-height: min(32rem, calc(100vh - 11rem));
+    overflow-y: auto;
+  }
+  .site-nav .navdrop__panel--two .navcol { min-width: 0; }
+  .site-nav .navdrop__panel--two .navcol .grp:first-child { margin-top: 0; }
+  .site-nav .navdrop__panel--two .navdrop__all {
+    grid-column: 1 / -1;
+    margin-top: var(--space-xs);
+    padding-top: var(--space-xs);
+    border-top: 1px solid rgba(20, 40, 58, 0.1);
+    font-weight: 600;
+  }
+}
