@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flat bill splitter: split power and internet by days | FlatOut NZ</title>
+  <meta name="description" content="Split a power, internet or any flat bill by how many days each person was actually there. Handles people who moved in late or left early." />
+  <link rel="canonical" href="https://flatoutnz.co.nz/split-the-bills/" />
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" content="#14283A" />
+
+  <link rel="preload" href="/fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/karla-variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/site.css" />
+  <style>
+    .sb{--s-line:#E2E7EA;--s-ink:#14283A;--s-soft:#3B4A58;--s-muted:#5A6B78;
+      --s-teal:#3D8C82;--s-cream:#F4F0E8;--s-okbg:#EBF2F1;max-width:42rem;margin:0 auto}
+    .sb *{box-sizing:border-box}
+    .sb__q{font-size:.78rem;letter-spacing:.06em;font-weight:700;color:var(--s-muted);
+      text-transform:uppercase;margin:1.3rem 0 .6rem}
+    .sb__q:first-child{margin-top:0}
+    .sb__one{display:grid;grid-template-columns:1fr 8rem;gap:.5rem;align-items:center;margin:0 0 .6rem}
+    .sb__one label{font-size:.95rem;color:var(--s-soft)}
+    .sb__row{display:grid;grid-template-columns:1fr 6rem auto;gap:.5rem;align-items:center;margin:0 0 .5rem}
+    .sb input{border:1.5px solid var(--s-line);border-radius:.5rem;padding:.55rem .65rem;
+      font:inherit;font-size:.96rem;color:var(--s-ink);background:#fff;width:100%}
+    .sb input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+    .sb input:focus-visible{outline:2.5px solid var(--s-teal);outline-offset:1px}
+    .sb .x{background:none;border:0;color:var(--s-muted);font:inherit;font-size:.86rem;
+      cursor:pointer;padding:.3rem .45rem;border-radius:.3rem}
+    .sb .x:hover{color:#C24444;background:#FDF4F4}
+    .sb__out{background:var(--s-cream);border-radius:.8rem;padding:1.1rem 1.25rem;margin:1.4rem 0 0}
+    .sb__res{display:grid;grid-template-columns:1fr auto auto;gap:.4rem 1rem;align-items:baseline;
+      padding:.5rem 0;border-bottom:1px solid rgba(20,40,58,.1);font-size:.95rem}
+    .sb__res:last-of-type{border-bottom:0}
+    .sb__res .nm{color:var(--s-ink);font-weight:700}
+    .sb__res .wk{color:var(--s-muted);font-size:.84rem;font-variant-numeric:tabular-nums}
+    .sb__res .amt{font-weight:700;font-variant-numeric:tabular-nums;font-size:1.05rem}
+    .sb__chk{margin:.9rem 0 0;padding-top:.7rem;border-top:1.5px solid rgba(20,40,58,.15);
+      display:flex;justify-content:space-between;gap:1rem;font-size:.92rem;color:var(--s-soft)}
+    .sb__chk b{font-variant-numeric:tabular-nums}
+    .sb__note{background:var(--s-okbg);border-left:4px solid var(--s-teal);border-radius:.7rem;
+      padding:1rem 1.2rem;margin:1rem 0 0}
+    .sb__note p{margin:0;font-size:.93rem;color:var(--s-soft)}
+    .sb__acts{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:1rem}
+    .sb__said{font-size:.86rem;color:var(--s-teal);font-weight:700}
+  </style>
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FlatOut NZ" />
+  <meta property="og:title" content="Flat bill splitter: split power and internet by days | FlatOut NZ" />
+  <meta property="og:description" content="Split a power, internet or any flat bill by how many days each person was actually there. Handles people who moved in late or left early." />
+  <meta property="og:url" content="https://flatoutnz.co.nz/split-the-bills/" />
+  <meta property="og:image" content="https://flatoutnz.co.nz/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "@id": "https://flatoutnz.co.nz/#business",
+    "name": "FlatOut NZ",
+    "alternateName": "FlatOut",
+    "description": "FlatOut NZ arranges student move-out services in Christchurch — moving, end-of-tenancy cleaning, rubbish removal and storage.",
+    "url": "https://flatoutnz.co.nz/",
+    "telephone": "+64274086895",
+    "email": "enquiries@flatoutnz.co.nz",
+    "logo": "https://flatoutnz.co.nz/images/logo-icon.png",
+    "image": "https://flatoutnz.co.nz/og-image.png",
+    "areaServed": [
+      { "@type": "City", "name": "Christchurch" },
+      { "@type": "Place", "name": "Ilam" },
+      { "@type": "Place", "name": "Riccarton" },
+      { "@type": "Place", "name": "Upper Riccarton" },
+      { "@type": "Place", "name": "Addington" }
+    ],
+    "knowsAbout": [
+      "Moving", "End-of-tenancy cleaning", "Rubbish removal", "Student storage"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home",
+         "item": "https://flatoutnz.co.nz/" },
+      { "@type": "ListItem", "position": 2, "name": "Split the bills",
+         "item": "https://flatoutnz.co.nz/split-the-bills/" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How should flatmates split a power bill fairly?",
+        "acceptedAnswer": { "@type": "Answer", "text": "By how many days each person was in the flat during the billing period, rather than dividing it evenly. Take each person’s days, divide by everyone’s days added together, and multiply by the bill. It matters most at the start and end of the year, when people move in and out partway through a billing period." }
+      },
+      {
+        "@type": "Question",
+        "name": "Should a flatmate pay the power bill while they are away?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Most flats say yes while the room is still theirs, because the flat’s fixed costs carry on regardless. It is worth agreeing this once at the start of the year rather than arguing it every time somebody goes home." }
+      }
+    ]
+  }
+  </script>
+
+</head>
+<body class="">
+  <a class="skip-link" href="#main">Skip to content</a>
+  
+<!-- ===================================================================
+     SEASONAL BANNER
+     TO TURN OFF: add the word  hidden  to the <div> on the next line.
+     TO TURN ON:  remove it.
+     The text works itself out from the date — see /season.js. Nobody
+     needs to come back and change a month in here.
+     =================================================================== -->
+<div class="season-bar" id="season-bar">
+  <div class="container season-bar__inner">
+    <span class="season-bar__tag">Move-out season</span>
+    <span class="season-bar__text">
+      Booking now for the move-out season. Give us two weeks and you'll
+      get the date you want.
+    </span>
+    <a class="season-bar__link" href="/quote/">Get a quote&nbsp;&rarr;</a>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="site-logo" href="/" aria-label="FlatOut home">
+      <img class="site-logo__mark" src="/images/logo-icon.png" width="36" height="36" alt="" />
+      <span class="site-logo__word">FlatOut</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <details class="navdrop"><summary>Services</summary>
+        <div class="navdrop__panel">
+          <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning<span>Bond and exit cleans</span></a>
+          <a href="/rubbish-removal/">Rubbish removal<span>Furniture, junk and tip runs</span></a>
+          <a href="/student-storage/">Storage<span>Over summer, delivered back</span></a>
+          <a href="/services/moving-in/">Moving in<span>For February</span></a>
+          <hr>
+          <a href="/house-clearance/">House clearance<span>Estates and downsizing</span></a>
+          <a href="/services/">All services</a>
+        </div></details><details class="navdrop"><summary>Guides &amp; tools</summary>
+        <div class="navdrop__panel">
+          <a href="/bond-check/">Will you lose your bond?<span>Nine questions, scored here</span></a>
+          <a href="/moving-out-cost/">What it costs to do it yourself<span>With current tip fees</span></a>
+          <a href="/move-out-checklist/">Move-out checklist<span>What to do, in order</span></a>
+        </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+    </nav>
+
+    <div class="site-header__actions">
+      <a class="site-header__phone" href="tel:+64274086895">027 408 6895</a>
+      <a class="btn btn-on-dark" href="/quote/">Get a Quote</a>
+      <details class="nav-toggle">
+        <summary aria-label="Menu">
+          <span class="nav-toggle__icon"><span></span><span></span><span></span></span>
+        </summary>
+        <div class="nav-toggle__panel">
+          <details class="navdrop"><summary>Services</summary>
+            <div class="navdrop__panel">
+              <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning</a>
+              <a href="/rubbish-removal/">Rubbish removal</a>
+              <a href="/student-storage/">Storage</a>
+              <a href="/services/moving-in/">Moving in</a>
+              <a href="/house-clearance/">House clearance</a>
+              <a href="/services/">All services</a>
+            </div></details><details class="navdrop"><summary>Guides &amp; tools</summary>
+            <div class="navdrop__panel">
+              <a href="/bond-check/">Will you lose your bond?</a>
+              <a href="/moving-out-cost/">What it costs to do it yourself</a>
+              <a href="/move-out-checklist/">Move-out checklist</a>
+            </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+          <a class="site-header__phone" href="tel:+64274086895">027 408 6895</a>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+      <main id="main">
+
+<section class="section section--tight section--cream">
+  <div class="container form-intro">
+    <p class="eyebrow muted"><a href="/moving-in-checklist/">Your first week</a> / Splitting bills</p>
+    <h1>Split the bill by who was actually there</h1>
+    <p class="hero__sub">
+      Power and internet bills never line up with when people moved in.
+      Dividing by four is easy and wrong, and it is the sort of wrong that
+      quietly sours a flat.
+    </p>
+  </div>
+</section>
+
+<section class="section section--off-white">
+  <div class="container">
+    <div class="sb" id="sb">
+
+      <p class="sb__q">The bill</p>
+      <div class="sb__one">
+        <label for="sb-amt">Amount</label>
+        <input type="number" id="sb-amt" value="320" min="0" step="10" inputmode="decimal" />
+      </div>
+      <div class="sb__one">
+        <label for="sb-days">Days the bill covers</label>
+        <input type="number" id="sb-days" value="30" min="1" max="400" step="1" inputmode="numeric" />
+      </div>
+
+      <p class="sb__q">Who was there, and for how many of those days</p>
+      <div id="sb-people"></div>
+      <button type="button" class="btn btn-outline" id="sb-add">Add another person</button>
+
+      <div class="sb__out">
+        <div id="sb-results"></div>
+        <div class="sb__chk">
+          <span id="sb-chklabel">Adds back up to</span>
+          <b id="sb-chk">$0</b>
+        </div>
+      </div>
+
+      <div id="sb-notes"></div>
+
+      <div class="sb__acts">
+        <button type="button" class="btn btn-outline" id="sb-copy">Copy for the flat chat</button>
+        <a class="btn btn-outline" href="/downloads/flatout-bill-split-worksheet.pdf" download>
+          Download the worksheet (PDF)
+        </a>
+        <span class="sb__said" id="sb-said" hidden>Copied</span>
+      </div>
+      <p class="muted" style="font-size:.86rem;margin-top:.8rem">
+        Everything stays in this page. Nothing is sent anywhere.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight section--cream">
+  <div class="container split">
+    <div class="split__main">
+      <p class="eyebrow muted">Agree this once, in February</p>
+      <h2 class="section-title">Two questions worth settling early</h2>
+      <p class="muted">
+        <strong>Does somebody away still pay?</strong> Most flats say yes while
+        the room is still theirs, because the fixed charges carry on whether
+        anybody is home or not. Decide it once and it never comes up again.
+      </p>
+      <p class="muted">
+        <strong>Who holds the account?</strong> That person is carrying the
+        flat&rsquo;s debt in their own name, and chasing four people every
+        month. Agree a date everybody pays them by, not just an amount.
+      </p>
+    </div>
+    <aside class="sidecard">
+      <p class="sidecard__title">Where it matters most</p>
+      <ul class="sidecard__list">
+        <li>The first bill of the year</li>
+        <li>The last bill of the year</li>
+        <li>Anyone who moved in late</li>
+        <li>Anyone who left early</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer" id="contact">
+  <div class="container">
+    <div class="site-footer__grid">
+      <div>
+        <a class="site-logo" href="/" aria-label="FlatOut home">
+          <img class="site-logo__mark" src="/images/logo-icon.png" width="32" height="32" alt="" />
+          <span class="site-logo__word">FlatOut</span>
+        </a>
+        <p class="muted" style="margin-top: var(--space-sm); max-width: 26rem;">
+          FlatOut arranges move-out services for Christchurch students —
+          moving, end-of-tenancy cleaning, rubbish removal and storage.
+        </p>
+      </div>
+
+      <div>
+        <h2>Contact</h2>
+        <ul class="site-footer__list">
+          <li><a href="tel:+64274086895">027 408 6895</a></li>
+          <li><a href="mailto:enquiries@flatoutnz.co.nz">enquiries@flatoutnz.co.nz</a></li>
+          <li class="muted">Christchurch, New Zealand</li>
+          <li class="muted">NZBN 9429053975751</li>
+          <li><a href="https://www.facebook.com/profile.php?id=61596260176217" rel="noopener">FlatOut on Facebook</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Explore</h2>
+        <ul class="site-footer__list">
+          <li><a href="/#how-it-works">How It Works</a></li><li><a href="/services/">Services</a></li><li><a href="/house-clearance/">House Clearance</a></li><li><a href="/landlord/">For Landlords</a></li><li><a href="/contact/">Contact</a></li>
+          <li><a href="/terms/">Terms</a></li>
+          <li><a href="/staff/">Employees</a></li>
+          <li><a href="/move-out-checklist/">Move-out checklist</a></li>
+          <li><a href="/quote/">Get a Quote</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="site-footer__bottom">
+      <span>&copy; 2026 FlatOut. All rights reserved.</span>
+      <a href="/privacy/">Privacy</a>
+    </div>
+  </div>
+</footer>
+
+  <!-- Mobile call bar. Phones only; hidden from 48rem up where the
+       header phone number is already visible. -->
+  <div class="call-bar" role="complementary" aria-label="Contact FlatOut">
+    <a class="call-bar__btn call-bar__btn--call" href="tel:+64274086895">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>
+      Call
+    </a>
+    <a class="call-bar__btn call-bar__btn--text" href="sms:+64274086895">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+      Text
+    </a>
+    <a class="call-bar__btn call-bar__btn--quote" href="/quote/">Get a quote</a>
+  </div>
+
+
+<!-- Sticky action bar. Phones only; appears once the hero is scrolled past. -->
+<div class="mobile-cta" id="mobile-cta" aria-hidden="true">
+  <a class="btn btn-primary mobile-cta__quote" href="/quote/">Get a quote</a>
+  <a class="mobile-cta__call" href="tel:+64274086895" aria-label="Call FlatOut">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/>
+    </svg>
+  </a>
+</div>
+<script>
+/* Show the bar once the first screenful is behind us, so it never covers
+   the hero's own call to action. */
+(function () {
+  var bar = document.getElementById('mobile-cta');
+  if (!bar) return;
+  var show = function () {
+    var past = window.scrollY > Math.min(window.innerHeight * 0.8, 520);
+    bar.classList.toggle('is-visible', past);
+    bar.setAttribute('aria-hidden', past ? 'false' : 'true');
+  };
+  window.addEventListener('scroll', show, { passive: true });
+  show();
+})();
+</script>
+<script src="/season.js" defer></script>
+<script src="/nav.js" defer></script>
+
+
+<script>
+/* Flat bill splitter, pro-rata by days. In the page; nothing sent anywhere. */
+(function () {
+  'use strict';
+  var el = function (id) { return document.getElementById(id); };
+  var people = [
+    { name: '', days: 30 }, { name: '', days: 30 },
+    { name: '', days: 30 }, { name: '', days: 30 }
+  ];
+
+  var money2 = function (n) {
+    return '$' + n.toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
+  function drawPeople() {
+    var box = el('sb-people');
+    box.innerHTML = '';
+    people.forEach(function (p, i) {
+      var row = document.createElement('div');
+      row.className = 'sb__row';
+
+      var n = document.createElement('input');
+      n.type = 'text';
+      n.value = p.name;
+      n.placeholder = 'Flatmate ' + (i + 1);
+      n.setAttribute('aria-label', 'Name of person ' + (i + 1));
+      n.addEventListener('input', function () { p.name = n.value; run(); });
+
+      var d = document.createElement('input');
+      d.type = 'number';
+      d.value = p.days;
+      d.min = '0';
+      d.step = '1';
+      d.inputMode = 'numeric';
+      d.setAttribute('aria-label', 'Days person ' + (i + 1) + ' was in the flat');
+      d.addEventListener('input', function () {
+        p.days = Math.max(0, parseInt(d.value, 10) || 0);
+        run();
+      });
+
+      var x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'x';
+      x.textContent = 'Remove';
+      x.setAttribute('aria-label', 'Remove person ' + (i + 1));
+      x.style.visibility = people.length <= 2 ? 'hidden' : 'visible';
+      x.addEventListener('click', function () {
+        people.splice(i, 1);
+        drawPeople();
+        run();
+      });
+
+      row.appendChild(n);
+      row.appendChild(d);
+      row.appendChild(x);
+      box.appendChild(row);
+    });
+  }
+
+  function shares() {
+    var amt = parseFloat(el('sb-amt').value) || 0;
+    var total = people.reduce(function (s, p) { return s + p.days; }, 0);
+    return people.map(function (p, i) {
+      return {
+        name: p.name.trim() || ('Flatmate ' + (i + 1)),
+        days: p.days,
+        owes: total ? (p.days / total) * amt : 0,
+        pct: total ? (p.days / total) * 100 : 0
+      };
+    });
+  }
+
+  function run() {
+    var amt = parseFloat(el('sb-amt').value) || 0;
+    var period = parseInt(el('sb-days').value, 10) || 0;
+    var rows = shares();
+    var out = el('sb-results');
+    out.innerHTML = '';
+
+    var anyDays = rows.some(function (r) { return r.days > 0; });
+    if (!anyDays) {
+      var p0 = document.createElement('p');
+      p0.className = 'muted';
+      p0.style.margin = '0';
+      p0.textContent = 'Put in how many days each person was there.';
+      out.appendChild(p0);
+    } else {
+      rows.forEach(function (r) {
+        var row = document.createElement('div');
+        row.className = 'sb__res';
+        var nm = document.createElement('span');
+        nm.className = 'nm';
+        nm.textContent = r.name;
+        var wk = document.createElement('span');
+        wk.className = 'wk';
+        wk.textContent = r.days + (r.days === 1 ? ' day' : ' days')
+          + ' \u00b7 ' + Math.round(r.pct) + '%';
+        var a = document.createElement('span');
+        a.className = 'amt';
+        a.textContent = money2(r.owes);
+        row.appendChild(nm);
+        row.appendChild(wk);
+        row.appendChild(a);
+        out.appendChild(row);
+      });
+    }
+
+    el('sb-chklabel').textContent = 'Adds back up to';
+    el('sb-chk').textContent = money2(rows.reduce(function (s, r) { return s + r.owes; }, 0));
+
+    var box = el('sb-notes');
+    box.innerHTML = '';
+    var even = rows.every(function (r) { return r.days === rows[0].days; });
+    if (anyDays && even) {
+      note(box, 'Everybody was there the whole time, so this is an even split. '
+        + 'The tool earns its keep in February and November, when somebody '
+        + 'moved in or out partway through.');
+    } else if (anyDays) {
+      var most = rows.slice().sort(function (a, b) { return b.owes - a.owes; })[0];
+      var least = rows.slice().sort(function (a, b) { return a.owes - b.owes; })[0];
+      note(box, 'An even split would be ' + money2(amt / rows.length) + ' each, '
+        + 'which would have ' + most.name + ' paying '
+        + money2(most.owes - amt / rows.length) + ' less than their share and '
+        + least.name + ' paying ' + money2(amt / rows.length - least.owes)
+        + ' more than theirs.');
+    }
+    if (period && rows.some(function (r) { return r.days > period; })) {
+      note(box, 'Somebody is down for more days than the bill covers. Worth a '
+        + 'second look before you send it round.');
+    }
+  }
+
+  function note(box, text) {
+    var d = document.createElement('div');
+    d.className = 'sb__note';
+    var p = document.createElement('p');
+    p.textContent = text;
+    d.appendChild(p);
+    box.appendChild(d);
+  }
+
+  el('sb-copy').addEventListener('click', function () {
+    var rows = shares();
+    var amt = parseFloat(el('sb-amt').value) || 0;
+    var text = 'Bill of ' + money2(amt) + ', split by days in the flat:\n\n'
+      + rows.map(function (r) {
+          return r.name + ': ' + money2(r.owes) + '  (' + r.days + ' days)';
+        }).join('\n') + '\n';
+    var said = el('sb-said');
+    var show = function () {
+      said.hidden = false;
+      setTimeout(function () { said.hidden = true; }, 2200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(show, fallback);
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); show(); } catch (e) { /* nothing to do */ }
+      document.body.removeChild(ta);
+    }
+  });
+
+  el('sb-add').addEventListener('click', function () {
+    if (people.length >= 10) { return; }
+    var d = parseInt(el('sb-days').value, 10) || 30;
+    people.push({ name: '', days: d });
+    drawPeople();
+    run();
+  });
+  el('sb-amt').addEventListener('input', run);
+  el('sb-days').addEventListener('input', run);
+
+  drawPeople();
+  run();
+})();
+</script>
+
+</body>
+</html>
