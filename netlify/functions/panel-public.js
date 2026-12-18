@@ -214,7 +214,7 @@ async function view(store, job, business) {
       web: business.web || 'flatoutnz.co.nz',
       entity: business.entity || 'A partnership',
       nzbn: business.nzbn || '',
-      gstRegistered: !!business.gstRegistered,
+      gstRegistered: gstOnNow(business),
       termsVersion: business.termsVersion || '1.0'
     }
   };
@@ -353,3 +353,9 @@ function json(obj, status = 200) {
    the customer has no password. Everything that protects this one is
    in this file. */
 export const config = { path: '/j/api' };
+
+/* GST from its start date, worked out in New Zealand time. Mirrors
+   gstOnNow() in panel/data.js: the stored tick, and today on or after
+   "Registered from" when one is set. */
+const gstOnNow = b => !!(b && b.gstRegistered) && (!b.gstRegisteredFrom ||
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Auckland' }).format(new Date()) >= b.gstRegisteredFrom);

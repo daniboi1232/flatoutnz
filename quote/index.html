@@ -17,8 +17,6 @@
   <link rel="preload" href="/fonts/karla-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/site.css" />
   
-  <link rel="preload" href="fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/karla-variable.woff2" as="font" type="font/woff2" crossorigin />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="FlatOut NZ" />
@@ -39,7 +37,43 @@
     </a>
 
     <nav class="site-nav" aria-label="Primary">
-      <a href="/#how-it-works">How It Works</a><a href="/services/">Services</a><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+      <details class="navdrop"><summary>Services</summary>
+        <div class="navdrop__panel">
+          <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning<span>Bond and exit cleans</span></a>
+          <a href="/rubbish-removal/">Rubbish removal<span>Furniture, junk and tip runs</span></a>
+          <a href="/student-storage/">Storage<span>Over summer, delivered back</span></a>
+          <a href="/services/moving-in/">Moving in<span>For February</span></a>
+          <hr>
+          <a href="/house-clearance/">House clearance<span>Estates and downsizing</span></a>
+          <a href="/services/">All services</a>
+        </div></details><details class="navdrop navdrop--wide"><summary>Guides &amp; tools</summary>
+        <div class="navdrop__panel navdrop__panel--two">
+          <div class="navcol">
+            <p class="grp">Moving out</p>
+            <a href="/move-out-checklist/">Move-out checklist<span>What to do, in order</span></a>
+            <a href="/move-out-countdown/">Countdown planner<span>Every deadline, with a date on it</span></a>
+            <a href="/how-much-stuff/">How much stuff is there?<span>What will it take to shift it</span></a>
+            <a href="/cleaning-time/">How long cleaning takes<span>The honest number</span></a>
+            <a href="/tip-load-cost/">What the tip will cost<span>Current EcoDrop rates</span></a>
+            <a href="/moving-out-cost/">The whole move-out cost<span>If you do it yourself</span></a>
+            <a href="/storage-or-home/">Store it, or take it home?<span>Five questions</span></a>
+          </div>
+          <div class="navcol">
+            <p class="grp">Moving in</p>
+            <a href="/before-you-sign/">Before you sign<span>What to check, and what they must provide</span></a>
+            <a href="/move-in-inspection/">Move-in record<span>Photograph it before you unpack</span></a>
+            <a href="/moving-in-cost/">What moving in costs<span>Bond, advance and the rest</span></a>
+            <a href="/moving-in-checklist/">Your first week<span>Moving day, power, what to buy</span></a>
+            <p class="grp">While you are flatting</p>
+            <a href="/flat-inventory/">Who owns what<span>Settle it in February, not November</span></a>
+            <a href="/split-the-bills/">Split the bills<span>By who was actually there</span></a>
+            <a href="/wear-or-damage/">Wear and tear, or damage?<span>Where it usually falls, and why</span></a>
+            <p class="grp">Your bond</p>
+            <a href="/bond-check/">Will you lose your bond?<span>Nine questions, scored here</span></a>
+            <a href="/bond-split/">Who gets what back?<span>Splitting the refund</span></a>
+          </div>
+          <a class="navdrop__all" href="/guides/">All guides and tools</a>
+        </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
     </nav>
 
     <div class="site-header__actions">
@@ -50,7 +84,42 @@
           <span class="nav-toggle__icon"><span></span><span></span><span></span></span>
         </summary>
         <div class="nav-toggle__panel">
-          <a href="/#how-it-works">How It Works</a><a href="/services/">Services</a><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+          <details class="navdrop"><summary>Services</summary>
+            <div class="navdrop__panel">
+              <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning</a>
+              <a href="/rubbish-removal/">Rubbish removal</a>
+              <a href="/student-storage/">Storage</a>
+              <a href="/services/moving-in/">Moving in</a>
+              <a href="/house-clearance/">House clearance</a>
+              <a href="/services/">All services</a>
+            </div></details><details class="navdrop"><summary>Guides &amp; tools</summary>
+            <div class="navdrop__panel">
+          <p class="grp">Moving in</p>
+          <a href="/before-you-sign/">Before you sign</a>
+          <a href="/move-in-inspection/">Move-in record</a>
+          <a href="/moving-in-cost/">What moving in costs</a>
+          <a href="/moving-in-checklist/">Your first week</a>
+          <hr>
+          <p class="grp">While you are flatting</p>
+          <a href="/flat-inventory/">Who owns what</a>
+          <a href="/split-the-bills/">Split the bills</a>
+          <a href="/wear-or-damage/">Wear and tear, or damage?</a>
+          <hr>
+          <p class="grp">Moving out</p>
+          <a href="/move-out-checklist/">Move-out checklist</a>
+          <a href="/move-out-countdown/">Countdown planner</a>
+          <a href="/how-much-stuff/">How much stuff is there?</a>
+          <a href="/cleaning-time/">How long cleaning takes</a>
+          <a href="/tip-load-cost/">What the tip will cost</a>
+          <a href="/moving-out-cost/">The whole move-out cost</a>
+          <a href="/storage-or-home/">Store it, or take it home?</a>
+          <hr>
+          <p class="grp">Your bond</p>
+          <a href="/bond-check/">Will you lose your bond?</a>
+          <a href="/bond-split/">Who gets what back?</a>
+          <hr>
+          <a href="/guides/">All guides and tools</a>
+            </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
           <a class="site-header__phone" href="tel:+64274086895">027 408 6895</a>
         </div>
       </details>
@@ -243,7 +312,7 @@
             <p><strong>4. Nothing is owed yet.</strong> The visit, the estimate and the quote are free. You are charged nothing unless and until you accept a written quote. Payment terms are set out in that quote and you agree to them at that point, not this one.</p>
             <p><strong>5. Your information.</strong> We collect your name, contact details, address and what you've told us about the job, so we can quote and deliver the work. We share what's necessary with the contractors carrying out your job. We don't sell your information or use it for anything else. See our <a href="/privacy/">privacy page</a> for how long we keep it and how to ask for a copy or have it deleted.</p>
             <p><strong>6. Age.</strong> This service is for people aged 18 and over. If you're under 18, ask a parent or guardian to make the enquiry.</p>
-            <p><strong>7. Who you're dealing with.</strong> FlatOut NZ, Christchurch. Contact us on 027 408 6895 or admin@flatoutnz.co.nz.</p>
+            <p><strong>7. Who you're dealing with.</strong> FlatOut NZ, Christchurch. Contact us on 027 408 6895 or enquiries@flatoutnz.co.nz.</p>
             <p class="form-terms__version">Version 1.0 — 1 October 2026</p>
           </div>
         </details>
@@ -345,21 +414,42 @@
         <h2>Contact</h2>
         <ul class="site-footer__list">
           <li><a href="tel:+64274086895">027 408 6895</a></li>
-          <li><a href="mailto:admin@flatoutnz.co.nz">admin@flatoutnz.co.nz</a></li>
-          <li class="muted">Christchurch</li>
+          <li><a href="mailto:enquiries@flatoutnz.co.nz">enquiries@flatoutnz.co.nz</a></li>
+          <li class="muted">Christchurch, New Zealand</li>
+          <li class="muted">NZBN 9429053975751</li>
+          <li><a href="https://www.facebook.com/profile.php?id=61596260176217" rel="noopener">FlatOut on Facebook</a></li>
         </ul>
       </div>
 
       <div>
         <h2>Explore</h2>
         <ul class="site-footer__list">
-          <li><a href="/#how-it-works">How It Works</a></li><li><a href="/services/">Services</a></li><li><a href="/landlord/">For Landlords</a></li><li><a href="/contact/">Contact</a></li>
+          <li><a href="/#how-it-works">How It Works</a></li>
+          <li><a href="/services/">Services</a></li>
+          <li><a href="/services/moving-in/">Moving in</a></li>
+          <li><a href="/house-clearance/">House Clearance</a></li>
+          <li><a href="/landlord/">For Landlords</a></li>
+          <li><a href="/contact/">Contact</a></li>
+          <li><a href="/quote/">Get a Quote</a></li>
           <li><a href="/terms/">Terms</a></li>
           <li><a href="/staff/">Employees</a></li>
-          <li><a href="/quote/">Get a Quote</a></li>
         </ul>
       </div>
-    </div>
+
+      <div>
+        <h2>Guides and tools</h2>
+        <ul class="site-footer__list">
+          <li><a href="/bond-check/">Will you lose your bond?</a></li>
+          <li><a href="/wear-or-damage/">Wear and tear, or damage?</a></li>
+          <li><a href="/move-out-checklist/">Move-out checklist</a></li>
+          <li><a href="/cleaning-time/">How long cleaning takes</a></li>
+          <li><a href="/tip-load-cost/">What the tip will cost</a></li>
+          <li><a href="/before-you-sign/">Before you sign</a></li>
+          <li><a href="/flat-inventory/">Who owns what</a></li>
+          <li><a href="/guides/"><strong>All guides and tools</strong></a></li>
+        </ul>
+      </div>
+</div>
 
     <div class="site-footer__bottom">
       <span>&copy; 2026 FlatOut. All rights reserved.</span>
@@ -719,5 +809,6 @@
     
   </div>
 
+<script src="/nav.js" defer></script>
 </body>
 </html>

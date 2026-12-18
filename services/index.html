@@ -17,8 +17,6 @@
   <link rel="preload" href="/fonts/karla-variable.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/site.css" />
   
-  <link rel="preload" href="fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/karla-variable.woff2" as="font" type="font/woff2" crossorigin />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="FlatOut NZ" />
@@ -38,7 +36,7 @@
     "description": "FlatOut NZ arranges student move-out services in Christchurch — moving, end-of-tenancy cleaning, rubbish removal and storage.",
     "url": "https://flatoutnz.co.nz/",
     "telephone": "+64274086895",
-    "email": "admin@flatoutnz.co.nz",
+    "email": "enquiries@flatoutnz.co.nz",
     "logo": "https://flatoutnz.co.nz/images/logo-icon.png",
     "image": "https://flatoutnz.co.nz/og-image.png",
     "areaServed": [
@@ -80,14 +78,15 @@
      SEASONAL BANNER
      TO TURN OFF: add the word  hidden  to the <div> on the next line.
      TO TURN ON:  remove it.
-     Change the dates in the text to match the season.
+     The text works itself out from the date — see /season.js. Nobody
+     needs to come back and change a month in here.
      =================================================================== -->
 <div class="season-bar" id="season-bar">
   <div class="container season-bar__inner">
     <span class="season-bar__tag">Move-out season</span>
     <span class="season-bar__text">
-      Booking now for late November. Give us two weeks and you'll get the
-      date you want.
+      Booking now for the move-out season. Give us two weeks and you'll
+      get the date you want.
     </span>
     <a class="season-bar__link" href="/quote/">Get a quote&nbsp;&rarr;</a>
   </div>
@@ -101,7 +100,43 @@
     </a>
 
     <nav class="site-nav" aria-label="Primary">
-      <a href="/#how-it-works">How It Works</a><a href="/services/">Services</a><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+      <details class="navdrop"><summary>Services</summary>
+        <div class="navdrop__panel">
+          <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning<span>Bond and exit cleans</span></a>
+          <a href="/rubbish-removal/">Rubbish removal<span>Furniture, junk and tip runs</span></a>
+          <a href="/student-storage/">Storage<span>Over summer, delivered back</span></a>
+          <a href="/services/moving-in/">Moving in<span>For February</span></a>
+          <hr>
+          <a href="/house-clearance/">House clearance<span>Estates and downsizing</span></a>
+          <a href="/services/">All services</a>
+        </div></details><details class="navdrop navdrop--wide"><summary>Guides &amp; tools</summary>
+        <div class="navdrop__panel navdrop__panel--two">
+          <div class="navcol">
+            <p class="grp">Moving out</p>
+            <a href="/move-out-checklist/">Move-out checklist<span>What to do, in order</span></a>
+            <a href="/move-out-countdown/">Countdown planner<span>Every deadline, with a date on it</span></a>
+            <a href="/how-much-stuff/">How much stuff is there?<span>What will it take to shift it</span></a>
+            <a href="/cleaning-time/">How long cleaning takes<span>The honest number</span></a>
+            <a href="/tip-load-cost/">What the tip will cost<span>Current EcoDrop rates</span></a>
+            <a href="/moving-out-cost/">The whole move-out cost<span>If you do it yourself</span></a>
+            <a href="/storage-or-home/">Store it, or take it home?<span>Five questions</span></a>
+          </div>
+          <div class="navcol">
+            <p class="grp">Moving in</p>
+            <a href="/before-you-sign/">Before you sign<span>What to check, and what they must provide</span></a>
+            <a href="/move-in-inspection/">Move-in record<span>Photograph it before you unpack</span></a>
+            <a href="/moving-in-cost/">What moving in costs<span>Bond, advance and the rest</span></a>
+            <a href="/moving-in-checklist/">Your first week<span>Moving day, power, what to buy</span></a>
+            <p class="grp">While you are flatting</p>
+            <a href="/flat-inventory/">Who owns what<span>Settle it in February, not November</span></a>
+            <a href="/split-the-bills/">Split the bills<span>By who was actually there</span></a>
+            <a href="/wear-or-damage/">Wear and tear, or damage?<span>Where it usually falls, and why</span></a>
+            <p class="grp">Your bond</p>
+            <a href="/bond-check/">Will you lose your bond?<span>Nine questions, scored here</span></a>
+            <a href="/bond-split/">Who gets what back?<span>Splitting the refund</span></a>
+          </div>
+          <a class="navdrop__all" href="/guides/">All guides and tools</a>
+        </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
     </nav>
 
     <div class="site-header__actions">
@@ -112,7 +147,42 @@
           <span class="nav-toggle__icon"><span></span><span></span><span></span></span>
         </summary>
         <div class="nav-toggle__panel">
-          <a href="/#how-it-works">How It Works</a><a href="/services/">Services</a><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+          <details class="navdrop"><summary>Services</summary>
+            <div class="navdrop__panel">
+              <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning</a>
+              <a href="/rubbish-removal/">Rubbish removal</a>
+              <a href="/student-storage/">Storage</a>
+              <a href="/services/moving-in/">Moving in</a>
+              <a href="/house-clearance/">House clearance</a>
+              <a href="/services/">All services</a>
+            </div></details><details class="navdrop"><summary>Guides &amp; tools</summary>
+            <div class="navdrop__panel">
+          <p class="grp">Moving in</p>
+          <a href="/before-you-sign/">Before you sign</a>
+          <a href="/move-in-inspection/">Move-in record</a>
+          <a href="/moving-in-cost/">What moving in costs</a>
+          <a href="/moving-in-checklist/">Your first week</a>
+          <hr>
+          <p class="grp">While you are flatting</p>
+          <a href="/flat-inventory/">Who owns what</a>
+          <a href="/split-the-bills/">Split the bills</a>
+          <a href="/wear-or-damage/">Wear and tear, or damage?</a>
+          <hr>
+          <p class="grp">Moving out</p>
+          <a href="/move-out-checklist/">Move-out checklist</a>
+          <a href="/move-out-countdown/">Countdown planner</a>
+          <a href="/how-much-stuff/">How much stuff is there?</a>
+          <a href="/cleaning-time/">How long cleaning takes</a>
+          <a href="/tip-load-cost/">What the tip will cost</a>
+          <a href="/moving-out-cost/">The whole move-out cost</a>
+          <a href="/storage-or-home/">Store it, or take it home?</a>
+          <hr>
+          <p class="grp">Your bond</p>
+          <a href="/bond-check/">Will you lose your bond?</a>
+          <a href="/bond-split/">Who gets what back?</a>
+          <hr>
+          <a href="/guides/">All guides and tools</a>
+            </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
           <a class="site-header__phone" href="tel:+64274086895">027 408 6895</a>
         </div>
       </details>
@@ -126,7 +196,7 @@
     <p class="eyebrow muted">What we do</p>
     <h1>Move-out services in Christchurch</h1>
     <p class="hero__sub">
-      Take one service or all four. Whatever you pick, you deal with us —
+      Take one service or the lot. Whatever you pick, you deal with us —
       one quote, one invoice, one number to ring if something goes wrong.
     </p>
   </div>
@@ -182,7 +252,74 @@
       <h3><a href="/student-storage/">Storage</a></h3>
       <p class="muted">Student storage over summer. Rather than hauling everything home for three months, we'll sort storage so it's waiting for you in February.</p>
       <a class="service-card__link" href="/quote/">Get a quote →</a>
+    </li>
+    <li class="card service-card">
+      <svg width="40" height="40" viewBox="0 0 48 48" fill="none" stroke="var(--teal)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <path d="M8 40V22l16-12 16 12v18" />
+    <path d="M18 40V28h12v12" />
+    <path d="M24 20v-8" />
+    <path d="M20 16l4-4 4 4" />
+  </svg>
+      <h3><a href="/services/moving-in/">Moving in</a></h3>
+      <p class="muted">The same four services pointed the other way, for February. Storage back out to the new flat, a clean before you move in, clearing what the last tenants left, and furniture between flats.</p>
+      <a class="service-card__link" href="/quote/">Get a quote →</a>
+    </li>
+    <li class="card service-card">
+      <h3><a href="/bond-check/">Will you lose your bond?</a></h3>
+      <p class="muted">Nine questions on what actually comes up at the final inspection, and a list of what to fix, worst first. Nothing is sent anywhere.</p>
+      <a class="service-card__link" href="/bond-check/">Do the check →</a>
+    </li>
+    <li class="card service-card">
+      <h3><a href="/moving-out-cost/">What it costs to do it yourself</a></h3>
+      <p class="muted">Trailer hire, tip fees at current EcoDrop rates, cleaning gear and your own time. Sometimes it tells you to do it yourself.</p>
+      <a class="service-card__link" href="/moving-out-cost/">Work it out →</a>
+    </li>
+    <li class="card service-card">
+      <h3><a href="/house-clearance/">House clearance</a></h3>
+      <p class="muted">Estates, downsizing and properties left full, across Christchurch, Selwyn and Waimakariri. Sorting, removal, cleaning and storage in one quote.</p>
+      <a class="service-card__link" href="/house-clearance/">Read more →</a>
     </li></ul>
+  </div>
+</section>
+
+<section class="section section--tight section--off-white" id="guides">
+  <div class="container">
+    <p class="eyebrow muted">Nothing to book</p>
+    <h2 class="section-title">Work it out before you ask anyone</h2>
+    <p class="muted">
+      Seven things on this site you can use without asking anyone. Several of
+      them will save you more than we would.
+    </p>
+    <ul class="service-grid">
+      <li class="card service-card">
+        <h3><a href="/bond-check/">Will you lose your bond?</a></h3>
+        <p class="muted">Nine questions, and a list of what to fix worst first.</p>
+      </li>
+      <li class="card service-card">
+        <h3><a href="/moving-out-cost/">What a DIY move-out costs</a></h3>
+        <p class="muted">With current EcoDrop tip fees. Sometimes it says do it yourself.</p>
+      </li>
+      <li class="card service-card">
+        <h3><a href="/move-out-checklist/">Move-out checklist</a></h3>
+        <p class="muted">What to do, and in what order, when the tenancy ends.</p>
+      </li>
+      <li class="card service-card">
+        <h3><a href="/before-you-sign/">Before you sign</a></h3>
+        <p class="muted">What to check at a viewing, and what the law says they must provide.</p>
+      </li>
+      <li class="card service-card">
+        <h3><a href="/move-in-inspection/">The move-in record</a></h3>
+        <p class="muted">Photograph the flat before you unpack, and send it to the manager.</p>
+      </li>
+      <li class="card service-card">
+        <h3><a href="/moving-in-cost/">What moving in costs</a></h3>
+        <p class="muted">Bond, advance, connections, split between the flat.</p>
+      </li>
+      <li class="card service-card">
+        <h3><a href="/moving-in-checklist/">Your first week</a></h3>
+        <p class="muted">Moving day in order, getting connected, what to buy.</p>
+      </li>
+    </ul>
   </div>
 </section>
 
@@ -342,22 +479,42 @@
         <h2>Contact</h2>
         <ul class="site-footer__list">
           <li><a href="tel:+64274086895">027 408 6895</a></li>
-          <li><a href="mailto:admin@flatoutnz.co.nz">admin@flatoutnz.co.nz</a></li>
+          <li><a href="mailto:enquiries@flatoutnz.co.nz">enquiries@flatoutnz.co.nz</a></li>
           <li class="muted">Christchurch, New Zealand</li>
           <li class="muted">NZBN 9429053975751</li>
+          <li><a href="https://www.facebook.com/profile.php?id=61596260176217" rel="noopener">FlatOut on Facebook</a></li>
         </ul>
       </div>
 
       <div>
         <h2>Explore</h2>
         <ul class="site-footer__list">
-          <li><a href="/#how-it-works">How It Works</a></li><li><a href="/services/">Services</a></li><li><a href="/landlord/">For Landlords</a></li><li><a href="/contact/">Contact</a></li>
+          <li><a href="/#how-it-works">How It Works</a></li>
+          <li><a href="/services/">Services</a></li>
+          <li><a href="/services/moving-in/">Moving in</a></li>
+          <li><a href="/house-clearance/">House Clearance</a></li>
+          <li><a href="/landlord/">For Landlords</a></li>
+          <li><a href="/contact/">Contact</a></li>
+          <li><a href="/quote/">Get a Quote</a></li>
           <li><a href="/terms/">Terms</a></li>
           <li><a href="/staff/">Employees</a></li>
-          <li><a href="/quote/">Get a Quote</a></li>
         </ul>
       </div>
-    </div>
+
+      <div>
+        <h2>Guides and tools</h2>
+        <ul class="site-footer__list">
+          <li><a href="/bond-check/">Will you lose your bond?</a></li>
+          <li><a href="/wear-or-damage/">Wear and tear, or damage?</a></li>
+          <li><a href="/move-out-checklist/">Move-out checklist</a></li>
+          <li><a href="/cleaning-time/">How long cleaning takes</a></li>
+          <li><a href="/tip-load-cost/">What the tip will cost</a></li>
+          <li><a href="/before-you-sign/">Before you sign</a></li>
+          <li><a href="/flat-inventory/">Who owns what</a></li>
+          <li><a href="/guides/"><strong>All guides and tools</strong></a></li>
+        </ul>
+      </div>
+</div>
 
     <div class="site-footer__bottom">
       <span>&copy; 2026 FlatOut. All rights reserved.</span>
@@ -406,5 +563,7 @@
   show();
 })();
 </script>
+<script src="/season.js" defer></script>
+<script src="/nav.js" defer></script>
 </body>
 </html>

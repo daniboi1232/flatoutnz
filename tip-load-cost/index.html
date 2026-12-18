@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What will the tip cost? Load estimator | FlatOut NZ</title>
+  <meta name="description" content="Tick what is in the pile and get its weight and what EcoDrop will charge, including the things they take for nothing. Current rates." />
+  <link rel="canonical" href="https://flatoutnz.co.nz/tip-load-cost/" />
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" content="#14283A" />
+
+  <link rel="preload" href="/fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/karla-variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/site.css" />
+  <style>
+    .tip{--t-line:#E2E7EA;--t-ink:#14283A;--t-soft:#3B4A58;--t-muted:#5A6B78;
+      --t-teal:#3D8C82;--t-cream:#F4F0E8;--t-okbg:#EBF2F1;--t-ok:#2C6E66;
+      --t-warnbg:#FBF1E8;--t-warn:#9A5420;max-width:44rem;margin:0 auto}
+    .tip *{box-sizing:border-box}
+    .tip__grp{margin:0 0 1.3rem}
+    .tip__grp h2{margin:0 0 .2rem;font-size:1.02rem}
+    .tip__grp .lede{font-size:.84rem;color:var(--t-muted);margin:0 0 .6rem}
+    .tip__line{display:grid;grid-template-columns:1fr auto;gap:.5rem 1rem;align-items:center;
+      padding:.45rem 0;border-bottom:1px solid var(--t-line)}
+    .tip__line:last-child{border-bottom:0}
+    .tip__line .n{font-size:.94rem;color:var(--t-ink)}
+    .tip__line .m{display:block;font-size:.75rem;color:var(--t-muted)}
+    .tip__pm{display:flex;align-items:center;gap:.3rem}
+    .tip__pm button{width:2rem;height:2rem;border:1.5px solid var(--t-line);background:#fff;
+      border-radius:.45rem;font:700 1rem/1 system-ui;color:var(--t-ink);cursor:pointer}
+    .tip__pm button:hover{border-color:var(--t-teal)}
+    .tip__pm button:focus-visible{outline:2.5px solid var(--t-teal);outline-offset:2px}
+    .tip__pm input{width:2.9rem;border:1.5px solid var(--t-line);border-radius:.45rem;
+      padding:.4rem .25rem;font:inherit;font-size:.98rem;text-align:center;color:var(--t-ink);
+      background:#fff;font-variant-numeric:tabular-nums}
+    .tip__has input{border-color:var(--t-teal);background:var(--t-okbg)}
+    .tip__free{background:var(--t-okbg);border-radius:.7rem;padding:.9rem 1.1rem}
+    .tip__out{background:var(--t-cream);border-radius:.8rem;padding:1.1rem 1.25rem;margin:1.3rem 0 0}
+    .tip__sub{display:flex;justify-content:space-between;gap:1rem;padding:.35rem 0;
+      font-size:.94rem;color:var(--t-soft)}
+    .tip__sub b{font-variant-numeric:tabular-nums}
+    .tip__big{display:flex;justify-content:space-between;gap:1rem;align-items:baseline;
+      border-top:1.5px solid rgba(20,40,58,.15);margin-top:.5rem;padding-top:.6rem}
+    .tip__big span{font-weight:700}
+    .tip__big b{font-size:1.7rem;font-variant-numeric:tabular-nums}
+    .tip__tips{background:var(--t-okbg);border-left:4px solid var(--t-ok);border-radius:.7rem;
+      padding:1rem 1.2rem;margin:1rem 0 0}
+    .tip__tips p{margin:0 0 .5rem;font-size:.94rem;color:var(--t-soft)}
+    .tip__tips p:last-child{margin-bottom:0}
+    @media (max-width:30rem){.tip__line{grid-template-columns:1fr}.tip__pm{justify-self:start}}
+  </style>
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FlatOut NZ" />
+  <meta property="og:title" content="What will the tip cost? Load estimator | FlatOut NZ" />
+  <meta property="og:description" content="Tick what is in the pile and get its weight and what EcoDrop will charge, including the things they take for nothing. Current rates." />
+  <meta property="og:url" content="https://flatoutnz.co.nz/tip-load-cost/" />
+  <meta property="og:image" content="https://flatoutnz.co.nz/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "@id": "https://flatoutnz.co.nz/#business",
+    "name": "FlatOut NZ",
+    "alternateName": "FlatOut",
+    "description": "FlatOut NZ arranges student move-out services in Christchurch — moving, end-of-tenancy cleaning, rubbish removal and storage.",
+    "url": "https://flatoutnz.co.nz/",
+    "telephone": "+64274086895",
+    "email": "enquiries@flatoutnz.co.nz",
+    "logo": "https://flatoutnz.co.nz/images/logo-icon.png",
+    "image": "https://flatoutnz.co.nz/og-image.png",
+    "areaServed": [
+      { "@type": "City", "name": "Christchurch" },
+      { "@type": "Place", "name": "Ilam" },
+      { "@type": "Place", "name": "Riccarton" },
+      { "@type": "Place", "name": "Upper Riccarton" },
+      { "@type": "Place", "name": "Addington" }
+    ],
+    "knowsAbout": [
+      "Moving", "End-of-tenancy cleaning", "Rubbish removal", "Student storage"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home",
+         "item": "https://flatoutnz.co.nz/" },
+      { "@type": "ListItem", "position": 2, "name": "What the tip will cost",
+         "item": "https://flatoutnz.co.nz/tip-load-cost/" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How much does the tip cost in Christchurch?",
+        "acceptedAnswer": { "@type": "Answer", "text": "EcoCentral’s EcoDrop stations charge $458.69 a tonne for general refuse and $152.60 a tonne for green waste, both with an $18.40 minimum, effective 1 July 2026 and GST included. For a small load a prepaid car rate of about $17.30 is usually cheaper than being weighed." }
+      },
+      {
+        "@type": "Question",
+        "name": "What can you take to the tip for free in Christchurch?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Whiteware such as fridges and washing machines, scrap metal, and e-waste including TVs, monitors and computers, all in household quantities. Pulling those out of the load before weighing in is the easiest money you will save on a tip run." }
+      }
+    ]
+  }
+  </script>
+
+</head>
+<body class="">
+  <a class="skip-link" href="#main">Skip to content</a>
+  
+<!-- ===================================================================
+     SEASONAL BANNER
+     TO TURN OFF: add the word  hidden  to the <div> on the next line.
+     TO TURN ON:  remove it.
+     The text works itself out from the date — see /season.js. Nobody
+     needs to come back and change a month in here.
+     =================================================================== -->
+<div class="season-bar" id="season-bar">
+  <div class="container season-bar__inner">
+    <span class="season-bar__tag">Move-out season</span>
+    <span class="season-bar__text">
+      Booking now for the move-out season. Give us two weeks and you'll
+      get the date you want.
+    </span>
+    <a class="season-bar__link" href="/quote/">Get a quote&nbsp;&rarr;</a>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="site-logo" href="/" aria-label="FlatOut home">
+      <img class="site-logo__mark" src="/images/logo-icon.png" width="36" height="36" alt="" />
+      <span class="site-logo__word">FlatOut</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <details class="navdrop"><summary>Services</summary>
+        <div class="navdrop__panel">
+          <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning<span>Bond and exit cleans</span></a>
+          <a href="/rubbish-removal/">Rubbish removal<span>Furniture, junk and tip runs</span></a>
+          <a href="/student-storage/">Storage<span>Over summer, delivered back</span></a>
+          <a href="/services/moving-in/">Moving in<span>For February</span></a>
+          <hr>
+          <a href="/house-clearance/">House clearance<span>Estates and downsizing</span></a>
+          <a href="/services/">All services</a>
+        </div></details><details class="navdrop navdrop--wide"><summary>Guides &amp; tools</summary>
+        <div class="navdrop__panel navdrop__panel--two">
+          <div class="navcol">
+            <p class="grp">Moving out</p>
+            <a href="/move-out-checklist/">Move-out checklist<span>What to do, in order</span></a>
+            <a href="/move-out-countdown/">Countdown planner<span>Every deadline, with a date on it</span></a>
+            <a href="/how-much-stuff/">How much stuff is there?<span>What will it take to shift it</span></a>
+            <a href="/cleaning-time/">How long cleaning takes<span>The honest number</span></a>
+            <a href="/tip-load-cost/">What the tip will cost<span>Current EcoDrop rates</span></a>
+            <a href="/moving-out-cost/">The whole move-out cost<span>If you do it yourself</span></a>
+            <a href="/storage-or-home/">Store it, or take it home?<span>Five questions</span></a>
+          </div>
+          <div class="navcol">
+            <p class="grp">Moving in</p>
+            <a href="/before-you-sign/">Before you sign<span>What to check, and what they must provide</span></a>
+            <a href="/move-in-inspection/">Move-in record<span>Photograph it before you unpack</span></a>
+            <a href="/moving-in-cost/">What moving in costs<span>Bond, advance and the rest</span></a>
+            <a href="/moving-in-checklist/">Your first week<span>Moving day, power, what to buy</span></a>
+            <p class="grp">While you are flatting</p>
+            <a href="/flat-inventory/">Who owns what<span>Settle it in February, not November</span></a>
+            <a href="/split-the-bills/">Split the bills<span>By who was actually there</span></a>
+            <a href="/wear-or-damage/">Wear and tear, or damage?<span>Where it usually falls, and why</span></a>
+            <p class="grp">Your bond</p>
+            <a href="/bond-check/">Will you lose your bond?<span>Nine questions, scored here</span></a>
+            <a href="/bond-split/">Who gets what back?<span>Splitting the refund</span></a>
+          </div>
+          <a class="navdrop__all" href="/guides/">All guides and tools</a>
+        </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+    </nav>
+
+    <div class="site-header__actions">
+      <a class="site-header__phone" href="tel:+64274086895">027 408 6895</a>
+      <a class="btn btn-on-dark" href="/quote/">Get a Quote</a>
+      <details class="nav-toggle">
+        <summary aria-label="Menu">
+          <span class="nav-toggle__icon"><span></span><span></span><span></span></span>
+        </summary>
+        <div class="nav-toggle__panel">
+          <details class="navdrop"><summary>Services</summary>
+            <div class="navdrop__panel">
+              <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning</a>
+              <a href="/rubbish-removal/">Rubbish removal</a>
+              <a href="/student-storage/">Storage</a>
+              <a href="/services/moving-in/">Moving in</a>
+              <a href="/house-clearance/">House clearance</a>
+              <a href="/services/">All services</a>
+            </div></details><details class="navdrop"><summary>Guides &amp; tools</summary>
+            <div class="navdrop__panel">
+          <p class="grp">Moving in</p>
+          <a href="/before-you-sign/">Before you sign</a>
+          <a href="/move-in-inspection/">Move-in record</a>
+          <a href="/moving-in-cost/">What moving in costs</a>
+          <a href="/moving-in-checklist/">Your first week</a>
+          <hr>
+          <p class="grp">While you are flatting</p>
+          <a href="/flat-inventory/">Who owns what</a>
+          <a href="/split-the-bills/">Split the bills</a>
+          <a href="/wear-or-damage/">Wear and tear, or damage?</a>
+          <hr>
+          <p class="grp">Moving out</p>
+          <a href="/move-out-checklist/">Move-out checklist</a>
+          <a href="/move-out-countdown/">Countdown planner</a>
+          <a href="/how-much-stuff/">How much stuff is there?</a>
+          <a href="/cleaning-time/">How long cleaning takes</a>
+          <a href="/tip-load-cost/">What the tip will cost</a>
+          <a href="/moving-out-cost/">The whole move-out cost</a>
+          <a href="/storage-or-home/">Store it, or take it home?</a>
+          <hr>
+          <p class="grp">Your bond</p>
+          <a href="/bond-check/">Will you lose your bond?</a>
+          <a href="/bond-split/">Who gets what back?</a>
+          <hr>
+          <a href="/guides/">All guides and tools</a>
+            </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+          <a class="site-header__phone" href="tel:+64274086895">027 408 6895</a>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+      <main id="main">
+
+<section class="section section--tight section--cream">
+  <div class="container form-intro">
+    <p class="eyebrow muted"><a href="/moving-out-cost/">What a move-out costs</a> / The tip</p>
+    <h1>What will the tip actually cost?</h1>
+    <p class="hero__sub">
+      The tip is charged by weight, and nobody has any idea what their pile
+      weighs. Tick what is in it and find out, at current EcoDrop rates.
+    </p>
+    <p class="muted">
+      It will also tell you what to pull out of the load, because some of it
+      goes for nothing.
+    </p>
+  </div>
+</section>
+
+<section class="section section--off-white">
+  <div class="container">
+    <div class="tip" id="tip">
+        <div class="tip__grp">
+          <h2>General rubbish</h2>
+          <p class="lede">Charged by weight at $458.69 a tonne, with an $18.40 minimum.</p>
+          <div class="tip__line" data-k="bag">
+            <span class="n">Rubbish bag, full<span class="m">8 kg &middot; Kitchen bin liner packed solid</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="bag" aria-label="One fewer Rubbish bag, full">&minus;</button>
+              <input type="number" id="t-bag" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="8" data-stream="general" aria-label="How many Rubbish bag, full" />
+              <button type="button" data-step="1" data-for="bag" aria-label="One more Rubbish bag, full">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="soft">
+            <span class="n">Sack of clothes or bedding<span class="m">6 kg &middot; Bulky but light. Try the op shop first</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="soft" aria-label="One fewer Sack of clothes or bedding">&minus;</button>
+              <input type="number" id="t-soft" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="6" data-stream="general" aria-label="How many Sack of clothes or bedding" />
+              <button type="button" data-step="1" data-for="soft" aria-label="One more Sack of clothes or bedding">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="box">
+            <span class="n">Box of odds and ends<span class="m">10 kg &middot; Heavier than people expect</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="box" aria-label="One fewer Box of odds and ends">&minus;</button>
+              <input type="number" id="t-box" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="10" data-stream="general" aria-label="How many Box of odds and ends" />
+              <button type="button" data-step="1" data-for="box" aria-label="One more Box of odds and ends">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="card">
+            <span class="n">Bundle of flattened cardboard<span class="m">5 kg &middot; Kerbside recycling takes this for nothing</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="card" aria-label="One fewer Bundle of flattened cardboard">&minus;</button>
+              <input type="number" id="t-card" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="5" data-stream="general" aria-label="How many Bundle of flattened cardboard" />
+              <button type="button" data-step="1" data-for="card" aria-label="One more Bundle of flattened cardboard">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="matt1">
+            <span class="n">Single mattress<span class="m">15 kg</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="matt1" aria-label="One fewer Single mattress">&minus;</button>
+              <input type="number" id="t-matt1" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="15" data-stream="general" aria-label="How many Single mattress" />
+              <button type="button" data-step="1" data-for="matt1" aria-label="One more Single mattress">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="matt2">
+            <span class="n">Double or queen mattress<span class="m">30 kg &middot; The classic end-of-year item</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="matt2" aria-label="One fewer Double or queen mattress">&minus;</button>
+              <input type="number" id="t-matt2" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="30" data-stream="general" aria-label="How many Double or queen mattress" />
+              <button type="button" data-step="1" data-for="matt2" aria-label="One more Double or queen mattress">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="sofa2">
+            <span class="n">Two-seat couch<span class="m">45 kg</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="sofa2" aria-label="One fewer Two-seat couch">&minus;</button>
+              <input type="number" id="t-sofa2" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="45" data-stream="general" aria-label="How many Two-seat couch" />
+              <button type="button" data-step="1" data-for="sofa2" aria-label="One more Two-seat couch">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="sofa3">
+            <span class="n">Three-seat couch<span class="m">65 kg &middot; Worth offering away before you pay to bin it</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="sofa3" aria-label="One fewer Three-seat couch">&minus;</button>
+              <input type="number" id="t-sofa3" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="65" data-stream="general" aria-label="How many Three-seat couch" />
+              <button type="button" data-step="1" data-for="sofa3" aria-label="One more Three-seat couch">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="arm">
+            <span class="n">Armchair<span class="m">25 kg</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="arm" aria-label="One fewer Armchair">&minus;</button>
+              <input type="number" id="t-arm" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="25" data-stream="general" aria-label="How many Armchair" />
+              <button type="button" data-step="1" data-for="arm" aria-label="One more Armchair">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="desk">
+            <span class="n">Desk<span class="m">25 kg</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="desk" aria-label="One fewer Desk">&minus;</button>
+              <input type="number" id="t-desk" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="25" data-stream="general" aria-label="How many Desk" />
+              <button type="button" data-step="1" data-for="desk" aria-label="One more Desk">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="chair">
+            <span class="n">Office chair<span class="m">12 kg</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="chair" aria-label="One fewer Office chair">&minus;</button>
+              <input type="number" id="t-chair" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="12" data-stream="general" aria-label="How many Office chair" />
+              <button type="button" data-step="1" data-for="chair" aria-label="One more Office chair">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="draw">
+            <span class="n">Chest of drawers<span class="m">35 kg</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="draw" aria-label="One fewer Chest of drawers">&minus;</button>
+              <input type="number" id="t-draw" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="35" data-stream="general" aria-label="How many Chest of drawers" />
+              <button type="button" data-step="1" data-for="draw" aria-label="One more Chest of drawers">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="ward">
+            <span class="n">Wardrobe<span class="m">45 kg &middot; Flat-pack boards are heavy</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="ward" aria-label="One fewer Wardrobe">&minus;</button>
+              <input type="number" id="t-ward" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="45" data-stream="general" aria-label="How many Wardrobe" />
+              <button type="button" data-step="1" data-for="ward" aria-label="One more Wardrobe">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="shelf">
+            <span class="n">Bookshelf<span class="m">20 kg</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="shelf" aria-label="One fewer Bookshelf">&minus;</button>
+              <input type="number" id="t-shelf" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="20" data-stream="general" aria-label="How many Bookshelf" />
+              <button type="button" data-step="1" data-for="shelf" aria-label="One more Bookshelf">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="table">
+            <span class="n">Dining table<span class="m">30 kg</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="table" aria-label="One fewer Dining table">&minus;</button>
+              <input type="number" id="t-table" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="30" data-stream="general" aria-label="How many Dining table" />
+              <button type="button" data-step="1" data-for="table" aria-label="One more Dining table">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="dchair">
+            <span class="n">Dining chair<span class="m">5 kg &middot; Each</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="dchair" aria-label="One fewer Dining chair">&minus;</button>
+              <input type="number" id="t-dchair" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="5" data-stream="general" aria-label="How many Dining chair" />
+              <button type="button" data-step="1" data-for="dchair" aria-label="One more Dining chair">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="rug">
+            <span class="n">Carpet or rug, rolled<span class="m">20 kg</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="rug" aria-label="One fewer Carpet or rug, rolled">&minus;</button>
+              <input type="number" id="t-rug" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="20" data-stream="general" aria-label="How many Carpet or rug, rolled" />
+              <button type="button" data-step="1" data-for="rug" aria-label="One more Carpet or rug, rolled">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="timber">
+            <span class="n">Bundle of timber or a pallet<span class="m">15 kg</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="timber" aria-label="One fewer Bundle of timber or a pallet">&minus;</button>
+              <input type="number" id="t-timber" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="15" data-stream="general" aria-label="How many Bundle of timber or a pallet" />
+              <button type="button" data-step="1" data-for="timber" aria-label="One more Bundle of timber or a pallet">+</button>
+            </span>
+          </div>
+        </div>
+        <div class="tip__grp">
+          <h2>Green waste</h2>
+          <p class="lede">A third of the price, at $152.60 a tonne. Worth keeping separate.</p>
+          <div class="tip__line" data-k="gbag">
+            <span class="n">Bag of garden waste<span class="m">10 kg &middot; Charged at a third of the general rate</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="gbag" aria-label="One fewer Bag of garden waste">&minus;</button>
+              <input type="number" id="t-gbag" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="10" data-stream="green" aria-label="How many Bag of garden waste" />
+              <button type="button" data-step="1" data-for="gbag" aria-label="One more Bag of garden waste">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="branch">
+            <span class="n">Armful of prunings or branches<span class="m">15 kg</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="branch" aria-label="One fewer Armful of prunings or branches">&minus;</button>
+              <input type="number" id="t-branch" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="15" data-stream="green" aria-label="How many Armful of prunings or branches" />
+              <button type="button" data-step="1" data-for="branch" aria-label="One more Armful of prunings or branches">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="turf">
+            <span class="n">Bag of soil or turf<span class="m">25 kg &middot; Soil is the heaviest thing most people bring</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="turf" aria-label="One fewer Bag of soil or turf">&minus;</button>
+              <input type="number" id="t-turf" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="25" data-stream="green" aria-label="How many Bag of soil or turf" />
+              <button type="button" data-step="1" data-for="turf" aria-label="One more Bag of soil or turf">+</button>
+            </span>
+          </div>
+        </div>
+        <div class="tip__grp tip__free">
+          <h2>Free in household amounts</h2>
+          <p class="lede">Taken for nothing in household amounts. Pull these out before you weigh in.</p>
+          <div class="tip__line" data-k="fridge">
+            <span class="n">Fridge, freezer or washing machine<span class="m">60 kg &middot; Whiteware goes free</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="fridge" aria-label="One fewer Fridge, freezer or washing machine">&minus;</button>
+              <input type="number" id="t-fridge" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="60" data-stream="free" aria-label="How many Fridge, freezer or washing machine" />
+              <button type="button" data-step="1" data-for="fridge" aria-label="One more Fridge, freezer or washing machine">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="metal">
+            <span class="n">Scrap metal, bed frame or bike<span class="m">20 kg &middot; Steel and aluminium go free</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="metal" aria-label="One fewer Scrap metal, bed frame or bike">&minus;</button>
+              <input type="number" id="t-metal" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="20" data-stream="free" aria-label="How many Scrap metal, bed frame or bike" />
+              <button type="button" data-step="1" data-for="metal" aria-label="One more Scrap metal, bed frame or bike">+</button>
+            </span>
+          </div>
+          <div class="tip__line" data-k="ewaste">
+            <span class="n">TV, monitor, computer or printer<span class="m">12 kg &middot; E-waste goes free</span></span>
+            <span class="tip__pm">
+              <button type="button" data-step="-1" data-for="ewaste" aria-label="One fewer TV, monitor, computer or printer">&minus;</button>
+              <input type="number" id="t-ewaste" value="0" min="0" max="99" step="1"
+                     inputmode="numeric" data-kg="12" data-stream="free" aria-label="How many TV, monitor, computer or printer" />
+              <button type="button" data-step="1" data-for="ewaste" aria-label="One more TV, monitor, computer or printer">+</button>
+            </span>
+          </div>
+        </div>
+
+      <div class="tip__out">
+        <div class="tip__sub"><span id="t-l-gen">General refuse</span><b id="t-gen">$0</b></div>
+        <div class="tip__sub"><span id="t-l-grn">Green waste</span><b id="t-grn">$0</b></div>
+        <div class="tip__sub"><span id="t-l-free">Free to drop</span><b id="t-free">$0</b></div>
+        <div class="tip__big"><span>The tip run</span><b id="t-all">$0</b></div>
+      </div>
+
+      <div class="tip__tips" id="t-tips"></div>
+
+      <p class="muted" style="margin-top:var(--space-md)">
+        <a class="btn btn-outline" href="/downloads/flatout-what-rubbish-weighs.pdf" download>
+          Download the weights and charges (PDF)
+        </a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight section--cream">
+  <div class="container split">
+    <div class="split__main">
+      <p class="eyebrow muted">Before you load up</p>
+      <h2 class="section-title">Sort it and pay less</h2>
+      <p class="muted">
+        Green waste is charged at about a third of the general rate, so a
+        trailer with the garden mixed into the furniture costs three times
+        what it needs to for that part of the load.
+      </p>
+      <p class="muted">
+        Whiteware, scrap metal and e-waste go free in household amounts. A
+        fridge is sixty kilograms you do not have to pay for, as long as it
+        goes to the right place rather than onto the general pile.
+      </p>
+      <p class="muted">
+        And for a genuinely small load, the prepaid car rate beats being
+        weighed. There is no point driving onto a weighbridge with four bags.
+      </p>
+      <p class="muted">
+        Charges change. Check
+        <a href="https://ecocentral.co.nz/" rel="noopener">ecocentral.co.nz</a>
+        before you go.
+      </p>
+    </div>
+    <aside class="sidecard">
+      <p class="sidecard__title">Three stations</p>
+      <ul class="sidecard__list">
+        <li>Metro Place, Bromley</li>
+        <li>Styx Mill Road, Redwood</li>
+        <li>Parkhouse Road, Wigram</li>
+        <li>7:00am to 4:30pm, most days</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<section class="section section--navy band-centre">
+  <div class="container">
+    <p class="eyebrow">Or do not do the tip run</p>
+    <h2 class="section-title section-title--on-dark">We will take it away</h2>
+    <p class="band-centre__copy">
+      Now you know what the tip would charge, it is worth having the other
+      number to compare it with.
+    </p>
+    <a class="btn btn-on-dark" href="/quote/">Get a Quote</a>
+    <p class="band-centre__note">Takes about a minute. The visit and the quote are free.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer" id="contact">
+  <div class="container">
+    <div class="site-footer__grid">
+      <div>
+        <a class="site-logo" href="/" aria-label="FlatOut home">
+          <img class="site-logo__mark" src="/images/logo-icon.png" width="32" height="32" alt="" />
+          <span class="site-logo__word">FlatOut</span>
+        </a>
+        <p class="muted" style="margin-top: var(--space-sm); max-width: 26rem;">
+          FlatOut arranges move-out services for Christchurch students —
+          moving, end-of-tenancy cleaning, rubbish removal and storage.
+        </p>
+      </div>
+
+      <div>
+        <h2>Contact</h2>
+        <ul class="site-footer__list">
+          <li><a href="tel:+64274086895">027 408 6895</a></li>
+          <li><a href="mailto:enquiries@flatoutnz.co.nz">enquiries@flatoutnz.co.nz</a></li>
+          <li class="muted">Christchurch, New Zealand</li>
+          <li class="muted">NZBN 9429053975751</li>
+          <li><a href="https://www.facebook.com/profile.php?id=61596260176217" rel="noopener">FlatOut on Facebook</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Explore</h2>
+        <ul class="site-footer__list">
+          <li><a href="/#how-it-works">How It Works</a></li>
+          <li><a href="/services/">Services</a></li>
+          <li><a href="/services/moving-in/">Moving in</a></li>
+          <li><a href="/house-clearance/">House Clearance</a></li>
+          <li><a href="/landlord/">For Landlords</a></li>
+          <li><a href="/contact/">Contact</a></li>
+          <li><a href="/quote/">Get a Quote</a></li>
+          <li><a href="/terms/">Terms</a></li>
+          <li><a href="/staff/">Employees</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Guides and tools</h2>
+        <ul class="site-footer__list">
+          <li><a href="/bond-check/">Will you lose your bond?</a></li>
+          <li><a href="/wear-or-damage/">Wear and tear, or damage?</a></li>
+          <li><a href="/move-out-checklist/">Move-out checklist</a></li>
+          <li><a href="/cleaning-time/">How long cleaning takes</a></li>
+          <li><a href="/tip-load-cost/">What the tip will cost</a></li>
+          <li><a href="/before-you-sign/">Before you sign</a></li>
+          <li><a href="/flat-inventory/">Who owns what</a></li>
+          <li><a href="/guides/"><strong>All guides and tools</strong></a></li>
+        </ul>
+      </div>
+</div>
+
+    <div class="site-footer__bottom">
+      <span>&copy; 2026 FlatOut. All rights reserved.</span>
+      <a href="/privacy/">Privacy</a>
+    </div>
+  </div>
+</footer>
+<script>
+/* What the tip will cost. In the page; nothing sent anywhere.
+
+   EcoDrop charges effective 1 July 2026, GST included. Three streams,
+   because the stream a thing goes in is what decides the price. */
+(function () {
+  'use strict';
+  var GENERAL = 458.69, GREEN = 152.6;
+  var MINIMUM = 18.4, CAR = 17.3;
+
+  var el = function (id) { return document.getElementById(id); };
+  var inputs = [].slice.call(document.querySelectorAll('#tip input[type=number]'));
+  var money = function (n) {
+    return '$' + n.toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
+  function run() {
+    var kg = { general: 0, green: 0, free: 0 };
+    var n = { general: 0, green: 0, free: 0 };
+    inputs.forEach(function (i) {
+      var q = parseInt(i.value, 10);
+      if (!isFinite(q) || q < 0) { q = 0; }
+      var s = i.getAttribute('data-stream');
+      kg[s] += q * parseFloat(i.getAttribute('data-kg'));
+      n[s] += q;
+      i.closest('.tip__line').classList.toggle('tip__has', q > 0);
+    });
+
+    var gen = kg.general ? Math.max(MINIMUM, (kg.general / 1000) * GENERAL) : 0;
+    var grn = kg.green ? Math.max(MINIMUM, (kg.green / 1000) * GREEN) : 0;
+
+    el('t-l-gen').textContent = 'General refuse' + (kg.general ? ' (' + Math.round(kg.general) + ' kg)' : '');
+    el('t-l-grn').textContent = 'Green waste' + (kg.green ? ' (' + Math.round(kg.green) + ' kg)' : '');
+    el('t-l-free').textContent = 'Free to drop' + (kg.free ? ' (' + Math.round(kg.free) + ' kg)' : '');
+    el('t-gen').textContent = money(gen);
+    el('t-grn').textContent = money(grn);
+    el('t-free').textContent = money(0);
+    el('t-all').textContent = money(gen + grn);
+
+    advise(kg, n, gen, grn);
+  }
+
+  function advise(kg, n, gen, grn) {
+    var box = el('t-tips');
+    box.innerHTML = '';
+    var total = kg.general + kg.green + kg.free;
+    if (!total) {
+      add(box, 'Tick what is in the pile and this will work out what the tip charges for it.');
+      return;
+    }
+
+    /* The saving nobody knows about, said first because it is the biggest. */
+    if (kg.free) {
+      add(box, Math.round(kg.free) + ' kg of that goes for nothing, as long as it goes to '
+        + 'the right part of the station rather than onto the general pile. On the general '
+        + 'rate that would have been about ' + money((kg.free / 1000) * GENERAL) + '.');
+    }
+
+    if (kg.green) {
+      var asGeneral = Math.max(MINIMUM, (kg.green / 1000) * GENERAL);
+      if (asGeneral - grn > 2) {
+        add(box, 'Keeping the garden waste separate saves about '
+          + money(asGeneral - grn) + ' on this load. Mixed in with the furniture it is '
+          + 'charged at the general rate.');
+      }
+    }
+
+    /* For a small load the weighbridge is the wrong queue to join. */
+    if (kg.general && kg.general <= 120 && gen <= MINIMUM + 0.01) {
+      add(box, 'That is under the minimum charge either way, so a prepaid car load at about '
+        + money(CAR) + ' is the cheaper way in. No weighbridge, no queue.');
+    } else if (kg.general && gen > MINIMUM && gen < CAR + 6) {
+      add(box, 'This is close to the prepaid car rate of about ' + money(CAR)
+        + '. If it fits in a boot, that is probably the simpler option.');
+    }
+
+    if (kg.general > 400) {
+      add(box, 'At ' + Math.round(kg.general) + ' kg this is more than one trailer load, so '
+        + 'count the trip twice, or price having it taken away in one go.');
+    }
+
+    add(box, 'These are typical weights, not your pile on a weighbridge. Treat the figure as '
+      + 'the right order of magnitude rather than the number on the docket.');
+  }
+
+  function add(box, text) {
+    var p = document.createElement('p');
+    p.textContent = text;
+    box.appendChild(p);
+  }
+
+  document.querySelectorAll('#tip [data-step]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var i = el('t-' + b.getAttribute('data-for'));
+      var q = (parseInt(i.value, 10) || 0) + parseInt(b.getAttribute('data-step'), 10);
+      i.value = Math.max(0, Math.min(99, q));
+      run();
+    });
+  });
+  inputs.forEach(function (i) {
+    i.addEventListener('input', run);
+    i.addEventListener('change', run);
+  });
+  run();
+})();
+</script>
+
+<script src="/season.js" defer></script>
+<script src="/nav.js" defer></script>
+</body>
+</html>

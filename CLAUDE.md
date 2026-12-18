@@ -37,7 +37,7 @@ Contractors that must never be named publicly: GECS, Happy Helpers.
 
 ## Facts used in structured data (all already on the site)
 - Name: FlatOut NZ (alternate: FlatOut) — a partnership, NZBN 9429053975751
-- Phone +64 27 408 6895, email admin@flatoutnz.co.nz
+- Phone +64 27 408 6895, email enquiries@flatoutnz.co.nz (Terms and Privacy keep admin@flatoutnz.co.nz as the formal contact)
 - Area: Christchurch — Ilam, Riccarton, Upper Riccarton, Addington
 - Services: moving, end-of-tenancy cleaning, rubbish removal, storage
 

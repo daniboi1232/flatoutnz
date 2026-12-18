@@ -374,7 +374,10 @@ h3 { font-size: 1.25rem; }
   grid-template-columns: 1fr;
 }
 @media (min-width: 48rem) {
-  .site-footer__grid { grid-template-columns: 1.2fr 1fr 1fr; }
+  .site-footer__grid { grid-template-columns: 1.3fr 1fr 1fr 1fr; }
+}
+@media (min-width: 48rem) and (max-width: 64rem) {
+  .site-footer__grid { grid-template-columns: 1fr 1fr; }
 }
 .site-footer h2 {
   font-size: 1.125rem;
@@ -1841,3 +1844,213 @@ body:has(#quote-form) .mobile-cta { display: none !important; }
    .hero__sub, which is white for the dark homepage hero. On their light
    sections that made the intro sentence white-on-white and unreadable. */
 .form-intro .hero__sub { color: var(--blue); }
+
+/* Landlord page: the aside titles are now real <h2>s (they were the page's
+   only section headings). Keep their small card-title look. */
+h2.sidecard__title { font-size: 1.0625rem; line-height: 1.3; letter-spacing: 0; }
+
+/* Form "sent" message: was an <h2> sitting hidden in the page, so it was the
+   landlord page's main heading as far as Google could tell. Same look, no
+   longer a document heading. */
+.form-success__title {
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 600;
+  font-size: 1.6rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--navy-deep);
+  margin: 0 0 var(--space-2xs);
+}
+
+/* Move-out checklist guide: numbered step cards. */
+.checklist { list-style: none; margin: var(--space-md) 0 0; padding: 0; display: grid; gap: var(--space-sm); }
+.checklist-step { display: grid; grid-template-columns: auto 1fr; gap: var(--space-sm); align-items: start; }
+.checklist-step h3 { margin: 0 0 var(--space-2xs); }
+.checklist-step p { margin: 0; }
+.checklist-step__num {
+  display: inline-grid; place-items: center;
+  width: 2rem; height: 2rem; border-radius: 50%;
+  background: var(--navy-deep); color: var(--white);
+  font-weight: 700; font-size: 0.95rem;
+}
+@media (min-width: 48rem) { .checklist { grid-template-columns: 1fr 1fr; } }
+
+/* ===================================================================
+   NAV DROPDOWNS
+   Two menus — Services, and Guides & tools — built on <details>, so
+   they open with a click, work with the keyboard, and work with no
+   JavaScript at all. /nav.js only adds the niceties: closing one when
+   another opens, on an outside click, and on Escape.
+   =================================================================== */
+.site-nav .navdrop { position: relative; }
+.site-nav .navdrop > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--white);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  padding-block: var(--space-3xs);
+  border-bottom: 2px solid transparent;
+  transition: border-color 0.15s ease;
+}
+.site-nav .navdrop > summary::-webkit-details-marker { display: none; }
+.site-nav .navdrop > summary::after {
+  content: "";
+  width: 0.375rem;
+  height: 0.375rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translate(-0.0625rem, -0.0625rem);
+  transition: transform 0.15s ease;
+}
+.site-nav .navdrop > summary:hover,
+.site-nav .navdrop > summary:focus-visible { border-color: var(--teal); }
+.site-nav .navdrop[open] > summary { border-color: var(--teal); }
+.site-nav .navdrop[open] > summary::after {
+  transform: rotate(225deg) translate(-0.125rem, -0.125rem);
+}
+
+.navdrop__panel {
+  position: absolute;
+  top: calc(100% + 0.75rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  min-width: 17rem;
+  background: var(--white);
+  border: 1px solid var(--line, #E2E7EA);
+  border-radius: 0.75rem;
+  box-shadow: 0 1rem 2.5rem rgba(20, 40, 58, 0.2);
+  padding: 0.5rem;
+}
+.navdrop__panel a {
+  display: block;
+  color: var(--navy-deep);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.5rem;
+  border-bottom: 0;
+  text-decoration: none;
+}
+.navdrop__panel a:hover,
+.navdrop__panel a:focus-visible {
+  background: var(--cream);
+  border-color: transparent;
+}
+.navdrop__panel a span {
+  display: block;
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: var(--blue);
+  margin-top: 0.0625rem;
+}
+.navdrop__panel hr {
+  border: 0;
+  border-top: 1px solid var(--line, #E2E7EA);
+  margin: 0.5rem 0.25rem;
+}
+
+/* The same two menus inside the phone sheet, stacked rather than floating. */
+.nav-toggle__panel .navdrop > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+.nav-toggle__panel .navdrop > summary::-webkit-details-marker { display: none; }
+.nav-toggle__panel .navdrop > summary::after {
+  content: "";
+  margin-left: auto;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.6;
+}
+.nav-toggle__panel .navdrop[open] > summary::after { transform: rotate(225deg); }
+.nav-toggle__panel .navdrop__panel {
+  position: static;
+  transform: none;
+  min-width: 0;
+  box-shadow: none;
+  border: 0;
+  background: transparent;
+  padding: 0 0 0.25rem 0.75rem;
+}
+.nav-toggle__panel .navdrop__panel a { font-weight: 500; }
+.nav-toggle__panel .navdrop__panel a span { display: none; }
+
+/* ===================================================================
+   READING
+   Two changes, both asked for: hold running text to a readable
+   measure, and calm the rhythm of the colour bands down the page.
+   =================================================================== */
+
+/* A line of body text stops being easy to read somewhere past 70
+   characters, because the eye loses its place coming back. */
+.section p,
+.section li { max-width: 34rem; }
+.section .sidecard p,
+.section .sidecard li,
+.section .card p,
+.section .card li,
+.band-centre p { max-width: none; }
+.band-centre__copy { max-width: 36rem; margin-inline: auto; }
+
+/* Two bands of the same colour next to each other read as one longer,
+   calmer stretch instead of a stripe every screenful. */
+.section--cream + .section--cream,
+.section--off-white + .section--off-white { padding-block-start: 0; }
+
+@media (min-width: 48rem) {
+  .section { padding-block: calc(var(--space-2xl) * 1.2); }
+}
+
+/* A heading inside a dropdown. Seven items in one list is a wall; the
+   same seven under "Moving out" and "Moving in" is two short lists. */
+.navdrop__panel .grp {
+  font-size: 0.7rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--blue);
+  padding: 0.55rem 0.75rem 0.2rem;
+}
+.navdrop__panel .grp:first-child { padding-top: 0.25rem; }
+.nav-toggle__panel .navdrop__panel .grp { padding-left: 0; }
+
+/* Guides & tools is sixteen items now. Two explicit columns, because CSS
+   `columns` flowed a group across the gap and orphaned its heading. */
+@media (min-width: 64rem) {
+  .site-nav .navdrop--wide .navdrop__panel--two {
+    width: 40rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 var(--space-lg);
+    max-height: min(32rem, calc(100vh - 11rem));
+    overflow-y: auto;
+  }
+  .site-nav .navdrop__panel--two .navcol { min-width: 0; }
+  .site-nav .navdrop__panel--two .navcol .grp:first-child { margin-top: 0; }
+  .site-nav .navdrop__panel--two .navdrop__all {
+    grid-column: 1 / -1;
+    margin-top: var(--space-xs);
+    padding-top: var(--space-xs);
+    border-top: 1px solid rgba(20, 40, 58, 0.1);
+    font-weight: 600;
+  }
+}
+
+/* A long unbreakable string (the email address) was setting the contact
+   card's min-content width, pushing the grid item wider than the viewport
+   at 320px. Let the value wrap and stop the track being forced open. */
+.contact-grid > * { min-width: 0; }
+.contact-card__value,
+.contact-card__note { overflow-wrap: anywhere; }

@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Will you lose your bond? Bond check | FlatOut NZ</title>
+  <meta name="description" content="Nine questions on the things that actually cost people their bond at the final inspection. Get a list of what to fix, worst first." />
+  <link rel="canonical" href="https://flatoutnz.co.nz/bond-check/" />
+
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <meta name="theme-color" content="#14283A" />
+
+  <link rel="preload" href="/fonts/fraunces-600.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/karla-variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/css/site.css" />
+  <style>
+    .bondq{--bq-line:#E2E7EA;--bq-ink:#14283A;--bq-soft:#3B4A58;--bq-muted:#5A6B78;
+      --bq-teal:#3D8C82;--bq-orange:#D97A35;--bq-cream:#F4F0E8;--bq-red:#C24444;
+      --bq-ok:#2C6E66;--bq-okbg:#EBF2F1;--bq-warnbg:#FBF1E8;--bq-warn:#9A5420;
+      max-width:40rem;margin:0 auto}
+    .bondq *{box-sizing:border-box}
+    .bondq__bar{height:6px;border-radius:999px;background:var(--bq-line);overflow:hidden;margin-bottom:1.25rem}
+    .bondq__bar i{display:block;height:100%;background:var(--bq-teal);width:0;transition:width .25s ease}
+    .bondq__step{font-size:.8rem;letter-spacing:.06em;font-weight:700;color:var(--bq-muted);
+      text-transform:uppercase;margin:0 0 .4rem}
+    .bondq__q{font-size:1.35rem;line-height:1.3;margin:0 0 1.25rem;font-weight:600}
+    .bondq__opts{display:flex;flex-direction:column;gap:.6rem;margin:0 0 1.25rem}
+    .bondq__opt{display:block;width:100%;text-align:left;border:1.5px solid var(--bq-line);
+      background:#fff;border-radius:.7rem;padding:.95rem 1.1rem;font:inherit;font-size:1rem;
+      color:var(--bq-ink);cursor:pointer;min-height:3rem}
+    .bondq__opt:hover{border-color:var(--bq-teal)}
+    .bondq__opt:focus-visible{outline:2.5px solid var(--bq-teal);outline-offset:2px}
+    .bondq__nav{display:flex;gap:.6rem;align-items:center}
+    .bondq__back{background:none;border:0;padding:.4rem 0;font:inherit;font-size:.9rem;
+      color:var(--bq-muted);cursor:pointer;text-decoration:underline}
+    .bondq__band{border-radius:.8rem;padding:1.1rem 1.25rem;margin:0 0 1.25rem}
+    .bondq__band h2{margin:0 0 .35rem;font-size:1.5rem}
+    .bondq__band p{margin:0}
+    .bondq__band--low{background:var(--bq-okbg);border-left:4px solid var(--bq-ok)}
+    .bondq__band--some{background:var(--bq-warnbg);border-left:4px solid var(--bq-orange)}
+    .bondq__band--high{background:#FDF4F4;border-left:4px solid var(--bq-red)}
+    .bondq__score{font-size:.9rem;color:var(--bq-muted);margin:.35rem 0 0}
+    .bondq__fix{border:1px solid var(--bq-line);border-radius:.7rem;padding:1rem 1.15rem;margin:0 0 .7rem;background:#fff}
+    .bondq__fix h3{margin:0 0 .35rem;font-size:1.05rem}
+    .bondq__fix p{margin:0;font-size:.95rem;color:var(--bq-soft)}
+    .bondq__clear{background:var(--bq-okbg);border-left:4px solid var(--bq-ok);
+      border-radius:.7rem;padding:1rem 1.15rem;margin:0 0 1.25rem}
+    .bondq__clear p{margin:0;font-size:.95rem;color:var(--bq-soft)}
+    .bondq__acts{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.25rem 0 0}
+    .bondq__copied{font-size:.9rem;color:var(--bq-ok);font-weight:700;margin:.6rem 0 0}
+    .bondq__ta{position:absolute;left:-9999px;top:0}
+    @media (prefers-reduced-motion:reduce){.bondq__bar i{transition:none}}
+  </style>
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FlatOut NZ" />
+  <meta property="og:title" content="Will you lose your bond? Bond check | FlatOut NZ" />
+  <meta property="og:description" content="Nine questions on the things that actually cost people their bond at the final inspection. Get a list of what to fix, worst first." />
+  <meta property="og:url" content="https://flatoutnz.co.nz/bond-check/" />
+  <meta property="og:image" content="https://flatoutnz.co.nz/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "@id": "https://flatoutnz.co.nz/#business",
+    "name": "FlatOut NZ",
+    "alternateName": "FlatOut",
+    "description": "FlatOut NZ arranges student move-out services in Christchurch — moving, end-of-tenancy cleaning, rubbish removal and storage.",
+    "url": "https://flatoutnz.co.nz/",
+    "telephone": "+64274086895",
+    "email": "enquiries@flatoutnz.co.nz",
+    "logo": "https://flatoutnz.co.nz/images/logo-icon.png",
+    "image": "https://flatoutnz.co.nz/og-image.png",
+    "areaServed": [
+      { "@type": "City", "name": "Christchurch" },
+      { "@type": "Place", "name": "Ilam" },
+      { "@type": "Place", "name": "Riccarton" },
+      { "@type": "Place", "name": "Upper Riccarton" },
+      { "@type": "Place", "name": "Addington" }
+    ],
+    "knowsAbout": [
+      "Moving", "End-of-tenancy cleaning", "Rubbish removal", "Student storage"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home",
+         "item": "https://flatoutnz.co.nz/" },
+      { "@type": "ListItem", "position": 2, "name": "Bond check",
+         "item": "https://flatoutnz.co.nz/bond-check/" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How clean does a flat have to be to get the bond back?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The standard is reasonably clean and tidy, not better than you found it. Fair wear and tear is not the tenant's problem."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What causes people to lose part of their bond?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Most often the oven, window tracks, carpets, the lawn or garden where the agreement makes it the tenant's, missing keys, and anything left behind. Not having photos from when you moved in makes every one of those harder to argue."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What happens if the landlord and tenant disagree about the bond?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Tenancy Services runs a free mediation service, and most disagreements are settled there before anything goes near the Tenancy Tribunal."
+        }
+      }
+    ]
+  }
+  </script>
+
+</head>
+<body class="">
+  <a class="skip-link" href="#main">Skip to content</a>
+  
+<!-- ===================================================================
+     SEASONAL BANNER
+     TO TURN OFF: add the word  hidden  to the <div> on the next line.
+     TO TURN ON:  remove it.
+     The text works itself out from the date — see /season.js. Nobody
+     needs to come back and change a month in here.
+     =================================================================== -->
+<div class="season-bar" id="season-bar">
+  <div class="container season-bar__inner">
+    <span class="season-bar__tag">Move-out season</span>
+    <span class="season-bar__text">
+      Booking now for the move-out season. Give us two weeks and you'll
+      get the date you want.
+    </span>
+    <a class="season-bar__link" href="/quote/">Get a quote&nbsp;&rarr;</a>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="site-logo" href="/" aria-label="FlatOut home">
+      <img class="site-logo__mark" src="/images/logo-icon.png" width="36" height="36" alt="" />
+      <span class="site-logo__word">FlatOut</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <details class="navdrop"><summary>Services</summary>
+        <div class="navdrop__panel">
+          <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning<span>Bond and exit cleans</span></a>
+          <a href="/rubbish-removal/">Rubbish removal<span>Furniture, junk and tip runs</span></a>
+          <a href="/student-storage/">Storage<span>Over summer, delivered back</span></a>
+          <a href="/services/moving-in/">Moving in<span>For February</span></a>
+          <hr>
+          <a href="/house-clearance/">House clearance<span>Estates and downsizing</span></a>
+          <a href="/services/">All services</a>
+        </div></details><details class="navdrop navdrop--wide"><summary>Guides &amp; tools</summary>
+        <div class="navdrop__panel navdrop__panel--two">
+          <div class="navcol">
+            <p class="grp">Moving out</p>
+            <a href="/move-out-checklist/">Move-out checklist<span>What to do, in order</span></a>
+            <a href="/move-out-countdown/">Countdown planner<span>Every deadline, with a date on it</span></a>
+            <a href="/how-much-stuff/">How much stuff is there?<span>What will it take to shift it</span></a>
+            <a href="/cleaning-time/">How long cleaning takes<span>The honest number</span></a>
+            <a href="/tip-load-cost/">What the tip will cost<span>Current EcoDrop rates</span></a>
+            <a href="/moving-out-cost/">The whole move-out cost<span>If you do it yourself</span></a>
+            <a href="/storage-or-home/">Store it, or take it home?<span>Five questions</span></a>
+          </div>
+          <div class="navcol">
+            <p class="grp">Moving in</p>
+            <a href="/before-you-sign/">Before you sign<span>What to check, and what they must provide</span></a>
+            <a href="/move-in-inspection/">Move-in record<span>Photograph it before you unpack</span></a>
+            <a href="/moving-in-cost/">What moving in costs<span>Bond, advance and the rest</span></a>
+            <a href="/moving-in-checklist/">Your first week<span>Moving day, power, what to buy</span></a>
+            <p class="grp">While you are flatting</p>
+            <a href="/flat-inventory/">Who owns what<span>Settle it in February, not November</span></a>
+            <a href="/split-the-bills/">Split the bills<span>By who was actually there</span></a>
+            <a href="/wear-or-damage/">Wear and tear, or damage?<span>Where it usually falls, and why</span></a>
+            <p class="grp">Your bond</p>
+            <a href="/bond-check/">Will you lose your bond?<span>Nine questions, scored here</span></a>
+            <a href="/bond-split/">Who gets what back?<span>Splitting the refund</span></a>
+          </div>
+          <a class="navdrop__all" href="/guides/">All guides and tools</a>
+        </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+    </nav>
+
+    <div class="site-header__actions">
+      <a class="site-header__phone" href="tel:+64274086895">027 408 6895</a>
+      <a class="btn btn-on-dark" href="/quote/">Get a Quote</a>
+      <details class="nav-toggle">
+        <summary aria-label="Menu">
+          <span class="nav-toggle__icon"><span></span><span></span><span></span></span>
+        </summary>
+        <div class="nav-toggle__panel">
+          <details class="navdrop"><summary>Services</summary>
+            <div class="navdrop__panel">
+              <a href="/end-of-tenancy-cleaning/">End of tenancy cleaning</a>
+              <a href="/rubbish-removal/">Rubbish removal</a>
+              <a href="/student-storage/">Storage</a>
+              <a href="/services/moving-in/">Moving in</a>
+              <a href="/house-clearance/">House clearance</a>
+              <a href="/services/">All services</a>
+            </div></details><details class="navdrop"><summary>Guides &amp; tools</summary>
+            <div class="navdrop__panel">
+          <p class="grp">Moving in</p>
+          <a href="/before-you-sign/">Before you sign</a>
+          <a href="/move-in-inspection/">Move-in record</a>
+          <a href="/moving-in-cost/">What moving in costs</a>
+          <a href="/moving-in-checklist/">Your first week</a>
+          <hr>
+          <p class="grp">While you are flatting</p>
+          <a href="/flat-inventory/">Who owns what</a>
+          <a href="/split-the-bills/">Split the bills</a>
+          <a href="/wear-or-damage/">Wear and tear, or damage?</a>
+          <hr>
+          <p class="grp">Moving out</p>
+          <a href="/move-out-checklist/">Move-out checklist</a>
+          <a href="/move-out-countdown/">Countdown planner</a>
+          <a href="/how-much-stuff/">How much stuff is there?</a>
+          <a href="/cleaning-time/">How long cleaning takes</a>
+          <a href="/tip-load-cost/">What the tip will cost</a>
+          <a href="/moving-out-cost/">The whole move-out cost</a>
+          <a href="/storage-or-home/">Store it, or take it home?</a>
+          <hr>
+          <p class="grp">Your bond</p>
+          <a href="/bond-check/">Will you lose your bond?</a>
+          <a href="/bond-split/">Who gets what back?</a>
+          <hr>
+          <a href="/guides/">All guides and tools</a>
+            </div></details><a href="/landlord/">For Landlords</a><a href="/about/">About</a><a href="/contact/">Contact</a>
+          <a class="site-header__phone" href="tel:+64274086895">027 408 6895</a>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+      <main id="main">
+
+<section class="section section--tight section--cream">
+  <div class="container form-intro">
+    <p class="eyebrow muted"><a href="/end-of-tenancy-cleaning/">Cleaning</a> / Bond check</p>
+    <h1>Will you lose your bond?</h1>
+    <p class="hero__sub">
+      Nine questions on the things that actually come up at the final
+      inspection. Answer them and you get a list of what to fix, worst
+      first, that you can paste into the flat group chat.
+    </p>
+    <p class="muted">
+      Worth knowing before you start: the standard is &ldquo;reasonably clean
+      and tidy&rdquo;, not better than you found it, and fair wear and tear is
+      not the tenant&rsquo;s problem.
+    </p>
+  </div>
+</section>
+
+<section class="section section--off-white">
+  <div class="container">
+    <div class="bondq" id="bondq">
+      <div class="bondq__bar" aria-hidden="true"><i id="bq-fill"></i></div>
+
+      <div id="bq-quiz">
+        <p class="bondq__step" id="bq-step">Question 1 of 9</p>
+        <h2 class="bondq__q" id="bq-q">&nbsp;</h2>
+        <div class="bondq__opts" id="bq-opts" role="group" aria-labelledby="bq-q"></div>
+        <div class="bondq__nav">
+          <button type="button" class="bondq__back" id="bq-back" hidden>Back a question</button>
+        </div>
+      </div>
+
+      <div id="bq-result" hidden>
+        <div class="bondq__band" id="bq-band">
+          <h2 id="bq-bandtitle">&nbsp;</h2>
+          <p id="bq-bandcopy">&nbsp;</p>
+          <p class="bondq__score" id="bq-score">&nbsp;</p>
+        </div>
+        <div id="bq-fixes"></div>
+        <div class="bondq__acts">
+          <button type="button" class="btn btn-outline" id="bq-copy">Copy the list</button>
+          <a class="btn btn-primary" href="/quote/">Get a quote</a>
+          <button type="button" class="bondq__back" id="bq-again">Start again</button>
+        </div>
+        <p class="bondq__copied" id="bq-copied" hidden>Copied. Paste it into the flat chat.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight section--cream">
+  <div class="container split">
+    <div class="split__main">
+      <p class="eyebrow muted">The other half of it</p>
+      <h2 class="section-title">Doing it yourself, and what that costs</h2>
+      <p class="muted">
+        Most of this list is work you can do yourself with a weekend and a
+        trailer. Whether that is actually cheaper depends on how many tip
+        runs it takes and what your own time is worth, which is a number
+        worth doing before you decide.
+      </p>
+      <p class="muted">
+        <a class="btn btn-outline" href="/moving-out-cost/">Work out what doing it yourself costs</a>
+      </p>
+    </div>
+    <aside class="sidecard">
+      <p class="sidecard__title">If you would rather not</p>
+      <ul class="sidecard__list">
+        <li>End of tenancy cleaning</li>
+        <li>Rubbish and furniture taken away</li>
+        <li>Storage if you are coming back</li>
+        <li>One quote covering the lot</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<section class="section section--tight section--off-white">
+  <div class="container form-intro">
+    <h2 class="section-title">Where to go if it goes wrong</h2>
+    <p class="muted">
+      This is general information about moving out in New Zealand, not legal
+      advice. Your tenancy agreement is what applies to your flat, so read
+      that first. If you and the landlord cannot agree about the bond,
+      Tenancy Services runs a free mediation service, and most things are
+      settled there before they go anywhere near the Tenancy Tribunal.
+    </p>
+    <p class="muted">
+      <a href="https://www.tenancy.govt.nz/" rel="noopener">tenancy.govt.nz</a>
+    </p>
+  </div>
+</section>
+
+<section class="section section--navy band-centre">
+  <div class="container">
+    <p class="eyebrow">Rather hand it over</p>
+    <h2 class="section-title section-title--on-dark">Get the whole list quoted</h2>
+    <p class="band-centre__copy">
+      Tell us what the quiz turned up and we will scope it with you.
+      One quote, one invoice, one number to ring.
+    </p>
+    <a class="btn btn-on-dark" href="/quote/">Get a Quote</a>
+    <p class="band-centre__note">Takes about a minute. The visit and the quote are free.</p>
+  </div>
+</section>
+
+<script>
+/* Bond check.
+   Everything happens in this page. No answer is sent anywhere, nothing is
+   stored, and there is no form to submit — reload the page and it is gone. */
+(function () {
+  'use strict';
+
+  var QS = [
+    { q: 'Have you got the photos and the ingoing inspection report from when you moved in?',
+      a: [['Yes', 0], ['No', 3], ['Not sure', 3]],
+      fix: ['Photos from the day you moved in',
+            'Without them it is your word against theirs about what was already marked or stained. Ask the property manager for the ingoing inspection report now, and check your phone and the flat chat for photos from moving-in day.'] },
+    { q: 'Has the oven been properly cleaned, racks and rangehood filter included?',
+      a: [['Yes, done properly', 0], ['Sort of', 2], ['Not touched', 3]],
+      fix: ['The oven, the racks and the rangehood filter',
+            'The oven is the single most argued-about item at a final inspection. Racks and the rangehood filter can soak overnight in hot water and dishwasher powder while you do the rest.'] },
+    { q: 'Window tracks and the inside of the windows?',
+      a: [['Done', 0], ['Not yet', 2], ["Hadn't thought about it", 2]],
+      fix: ['Window tracks and the inside of the glass',
+            'Tracks collect grit and get noticed because they are at eye level during an inspection. A vacuum nozzle then a damp cloth does it, and the glass takes a few minutes a room.'] },
+    { q: 'Any holes, hooks or scuff marks on the walls?',
+      a: [['None, or already sorted', 0], ['A few marks', 1], ['Holes or hooks', 2]],
+      fix: ['Marks, hooks and holes in the walls',
+            'Scuffs usually come off with a damp magic eraser, worked gently so the paint stays put. Holes and hooks are worth asking the property manager about before you fill anything, because a bad patch job can cost more than the hole.'] },
+    { q: 'Carpets — any stains, and does your agreement ask for a professional clean?',
+      a: [['Clean, or receipt in hand', 0], ['Clean, but no receipt', 1], ['Stained, or not sure what the agreement says', 2]],
+      fix: ['The carpets, and whether you need a receipt',
+            'Check the agreement for a professional cleaning clause, because some ask for one and some do not. If it does, keep the receipt — that piece of paper is the whole point.'] },
+    { q: 'Is the lawn or the garden yours under the agreement, and is it done?',
+      a: [['Done, or not mine', 0], ['Mine, not done', 2], ["Not sure whose it is", 1]],
+      fix: ['The lawn and the garden',
+            'Whether it is yours depends on the agreement, so read that clause rather than guessing. If it is yours, mow and edge it close to the day you hand the keys back so it still looks done.'] },
+    { q: 'Do you have every key, including the ones your flatmates had?',
+      a: [['All accounted for', 0], ['Chasing a flatmate', 2], ['One is definitely gone', 3]],
+      fix: ['Every key, including the flatmates who left early',
+            'A missing key can mean re-keying the locks, which is charged to the tenants. Round them all up now, including garage remotes and window keys, rather than on the day.'] },
+    { q: 'Is anything being left behind — furniture, rubbish, or stuff in the shed?',
+      a: [['Nothing, place is empty', 0], ['A bit', 2], ['A whole pile', 3]],
+      fix: ['Everything that is not leaving with you',
+            'Anything left behind gets removed and charged, usually at more than it would cost you to deal with it. Check the shed, the garage, under the house and the top of the wardrobes.'] },
+    { q: 'Once it is empty, will you take timestamped photos or video of every room?',
+      a: [['Yes, planning to', 0], ["Hadn't planned to", 2], ['Already moved out', 3]],
+      fix: ['Photos of the empty flat',
+            'Photos of an empty, clean flat are what settles an argument weeks later, and they take five minutes. If you have already moved out, ask whoever still has access, or ask for a copy of the outgoing inspection report.'] }
+  ];
+
+  var MAX = QS.reduce(function (n, q) {
+    return n + Math.max.apply(null, q.a.map(function (x) { return x[1]; }));
+  }, 0);
+
+  var at = 0;
+  var picked = [];
+
+  var el = function (id) { return document.getElementById(id); };
+  var quiz = el('bq-quiz'), res = el('bq-result');
+
+  function paint() {
+    var q = QS[at];
+    el('bq-fill').style.width = ((at / QS.length) * 100) + '%';
+    el('bq-step').textContent = 'Question ' + (at + 1) + ' of ' + QS.length;
+    el('bq-q').textContent = q.q;
+    var box = el('bq-opts');
+    box.innerHTML = '';
+    q.a.forEach(function (opt, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bondq__opt';
+      b.textContent = opt[0];
+      if (picked[at] === i) { b.setAttribute('aria-pressed', 'true'); }
+      b.addEventListener('click', function () {
+        picked[at] = i;
+        if (at === QS.length - 1) { finish(); } else { at++; paint(); }
+      });
+      box.appendChild(b);
+    });
+    el('bq-back').hidden = at === 0;
+  }
+
+  function finish() {
+    var score = picked.reduce(function (n, choice, i) {
+      return n + QS[i].a[choice][1];
+    }, 0);
+    var pct = Math.round((score / MAX) * 100);
+
+    el('bq-fill').style.width = '100%';
+    quiz.hidden = true;
+    res.hidden = false;
+
+    var band = el('bq-band'), title = el('bq-bandtitle'), copy = el('bq-bandcopy');
+    band.className = 'bondq__band';
+    if (pct <= 20) {
+      band.classList.add('bondq__band--low');
+      title.textContent = 'Low risk';
+      copy.textContent = 'On what you have told us, you are in good shape. Anything below is worth a look, but none of it is the sort of thing that usually costs people money.';
+    } else if (pct <= 55) {
+      band.classList.add('bondq__band--some');
+      title.textContent = 'Some risk';
+      copy.textContent = 'There are a few things here that come up at inspections. None of them are hard to deal with, and all of them are cheaper to sort now than to argue about later.';
+    } else {
+      band.classList.add('bondq__band--high');
+      title.textContent = 'High risk';
+      copy.textContent = 'There is a decent chance some of your bond gets held back as things stand. The list below is in the order worth working through.';
+    }
+    el('bq-score').textContent = pct + '% of the things that cost people their bond, based on nine questions.';
+
+    var items = [];
+    picked.forEach(function (choice, i) {
+      var points = QS[i].a[choice][1];
+      if (points > 0) { items.push({ points: points, fix: QS[i].fix }); }
+    });
+    items.sort(function (a, b) { return b.points - a.points; });
+
+    var out = el('bq-fixes');
+    out.innerHTML = '';
+    if (!items.length) {
+      var clear = document.createElement('div');
+      clear.className = 'bondq__clear';
+      clear.innerHTML = '<p>Nothing came up. Take the photos of the empty flat anyway, and keep them somewhere you can find them in three months.</p>';
+      out.appendChild(clear);
+    }
+    items.forEach(function (item) {
+      var d = document.createElement('div');
+      d.className = 'bondq__fix';
+      var h = document.createElement('h3');
+      h.textContent = item.fix[0];
+      var p = document.createElement('p');
+      p.textContent = item.fix[1];
+      d.appendChild(h); d.appendChild(p);
+      out.appendChild(d);
+    });
+
+    el('bq-copy').hidden = !items.length;
+    el('bq-copied').hidden = true;
+    res.setAttribute('tabindex', '-1');
+    res.focus();
+
+    buildText(items, pct);
+  }
+
+  var plain = '';
+  function buildText(items, pct) {
+    var lines = ['Bond check — ' + pct + '%', ''];
+    if (!items.length) {
+      lines.push('Nothing flagged. Still take photos of the empty flat.');
+    } else {
+      items.forEach(function (item, i) {
+        lines.push((i + 1) + '. ' + item.fix[0]);
+        lines.push('   ' + item.fix[1]);
+        lines.push('');
+      });
+    }
+    lines.push('From flatoutnz.co.nz/bond-check');
+    plain = lines.join('\n');
+  }
+
+  el('bq-back').addEventListener('click', function () {
+    if (at > 0) { at--; paint(); }
+  });
+
+  el('bq-again').addEventListener('click', function () {
+    at = 0; picked = []; plain = '';
+    res.hidden = true; quiz.hidden = false;
+    el('bq-copied').hidden = true;
+    paint();
+  });
+
+  el('bq-copy').addEventListener('click', function () {
+    var done = function () {
+      el('bq-copied').hidden = false;
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(plain).then(done, fallback);
+    } else { fallback(); }
+    function fallback() {
+      /* Older phone browsers, and anywhere the clipboard call is refused. */
+      var ta = document.createElement('textarea');
+      ta.className = 'bondq__ta';
+      ta.value = plain;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {
+        el('bq-copied').textContent = 'Select the list above and copy it.';
+        el('bq-copied').hidden = false;
+      }
+      document.body.removeChild(ta);
+    }
+  });
+
+  paint();
+})();
+</script>
+
+</main>
+
+<footer class="site-footer" id="contact">
+  <div class="container">
+    <div class="site-footer__grid">
+      <div>
+        <a class="site-logo" href="/" aria-label="FlatOut home">
+          <img class="site-logo__mark" src="/images/logo-icon.png" width="32" height="32" alt="" />
+          <span class="site-logo__word">FlatOut</span>
+        </a>
+        <p class="muted" style="margin-top: var(--space-sm); max-width: 26rem;">
+          FlatOut arranges move-out services for Christchurch students —
+          moving, end-of-tenancy cleaning, rubbish removal and storage.
+        </p>
+      </div>
+
+      <div>
+        <h2>Contact</h2>
+        <ul class="site-footer__list">
+          <li><a href="tel:+64274086895">027 408 6895</a></li>
+          <li><a href="mailto:enquiries@flatoutnz.co.nz">enquiries@flatoutnz.co.nz</a></li>
+          <li class="muted">Christchurch, New Zealand</li>
+          <li class="muted">NZBN 9429053975751</li>
+          <li><a href="https://www.facebook.com/profile.php?id=61596260176217" rel="noopener">FlatOut on Facebook</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Explore</h2>
+        <ul class="site-footer__list">
+          <li><a href="/#how-it-works">How It Works</a></li>
+          <li><a href="/services/">Services</a></li>
+          <li><a href="/services/moving-in/">Moving in</a></li>
+          <li><a href="/house-clearance/">House Clearance</a></li>
+          <li><a href="/landlord/">For Landlords</a></li>
+          <li><a href="/contact/">Contact</a></li>
+          <li><a href="/quote/">Get a Quote</a></li>
+          <li><a href="/terms/">Terms</a></li>
+          <li><a href="/staff/">Employees</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2>Guides and tools</h2>
+        <ul class="site-footer__list">
+          <li><a href="/bond-check/">Will you lose your bond?</a></li>
+          <li><a href="/wear-or-damage/">Wear and tear, or damage?</a></li>
+          <li><a href="/move-out-checklist/">Move-out checklist</a></li>
+          <li><a href="/cleaning-time/">How long cleaning takes</a></li>
+          <li><a href="/tip-load-cost/">What the tip will cost</a></li>
+          <li><a href="/before-you-sign/">Before you sign</a></li>
+          <li><a href="/flat-inventory/">Who owns what</a></li>
+          <li><a href="/guides/"><strong>All guides and tools</strong></a></li>
+        </ul>
+      </div>
+</div>
+
+    <div class="site-footer__bottom">
+      <span>&copy; 2026 FlatOut. All rights reserved.</span>
+      <a href="/privacy/">Privacy</a>
+    </div>
+  </div>
+</footer>
+<script src="/season.js" defer></script>
+<script src="/nav.js" defer></script>
+</body>
+</html>
